@@ -100,6 +100,7 @@ export const DEFAULT_CONFIG = {
     light: { brandMid: "#b45309", brandEnd: "#be123c", glowSecondary: "#e11d48" },
   },
   sourceJson: false,
+  renderMark,
 };
 
 /** Generated asset filenames relative to docs/assets/. */
@@ -244,6 +245,20 @@ export function defaultMark({ markId, size }) {
       <rect x="6" y="45" width="76" height="22" rx="11" fill="url(#${markId})" opacity="0.86"/>
       <rect x="6" y="82" width="54" height="22" rx="11" fill="url(#${markId})" opacity="0.76"/>
       <circle cx="91" cy="93" r="11" fill="url(#${markId})"/>
+    </g>`;
+}
+
+/**
+ * Two braces around two bars: words inside braces.
+ * @param {{ markId: string, size: number }} opts
+ */
+function renderMark({ markId, size }) {
+  const stroke = `fill="none" stroke="url(#${markId})" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"`;
+  return `    <g aria-hidden="true" transform="scale(${(size / 120).toFixed(4)})">
+      <path d="M30,14 C16,14 20,34 19,44 C18,54 14,58 6,60 C14,62 18,66 19,76 C20,86 16,106 30,106" ${stroke}/>
+      <path d="M90,14 C104,14 100,34 101,44 C102,54 106,58 114,60 C106,62 102,66 101,76 C100,86 104,106 90,106" ${stroke}/>
+      <rect x="40" y="41" width="40" height="14" rx="7" fill="url(#${markId})"/>
+      <rect x="40" y="65" width="26" height="14" rx="7" fill="url(#${markId})" opacity="0.86"/>
     </g>`;
 }
 

@@ -34,11 +34,11 @@
   <rect width="1280" height="640" fill="url(#wordbrace-social-preview-glow-a)"/>
   <rect width="1280" height="640" fill="url(#wordbrace-social-preview-glow-b)"/>
   <g transform="translate(80, 48)">
-    <g aria-hidden="true" transform="scale(1.2143)">
-      <rect x="6" y="8" width="100" height="22" rx="11" fill="url(#wordbrace-social-preview-mark)" opacity="0.96"/>
-      <rect x="6" y="45" width="76" height="22" rx="11" fill="url(#wordbrace-social-preview-mark)" opacity="0.86"/>
-      <rect x="6" y="82" width="54" height="22" rx="11" fill="url(#wordbrace-social-preview-mark)" opacity="0.76"/>
-      <circle cx="91" cy="93" r="11" fill="url(#wordbrace-social-preview-mark)"/>
+    <g aria-hidden="true" transform="scale(1.1333)">
+      <path d="M30,14 C16,14 20,34 19,44 C18,54 14,58 6,60 C14,62 18,66 19,76 C20,86 16,106 30,106" fill="none" stroke="url(#wordbrace-social-preview-mark)" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M90,14 C104,14 100,34 101,44 C102,54 106,58 114,60 C106,62 102,66 101,76 C100,86 104,106 90,106" fill="none" stroke="url(#wordbrace-social-preview-mark)" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="40" y="41" width="40" height="14" rx="7" fill="url(#wordbrace-social-preview-mark)"/>
+      <rect x="40" y="65" width="26" height="14" rx="7" fill="url(#wordbrace-social-preview-mark)" opacity="0.86"/>
     </g>
     <text x="172" y="114" font-size="128" font-weight="800" letter-spacing="-3.08" fill="url(#wordbrace-social-preview-brand)">Wordbrace</text>
     <text x="2" y="226" font-size="50" font-weight="400" fill="#cbd5e1">Templates that people can</text>
