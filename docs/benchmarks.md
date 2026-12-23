@@ -24,106 +24,106 @@ ask for a first use with nothing kept, so its speeds at first use are explorator
 
 | Engine                | Generates code |    Title ↑ |     Link ↑ | E-mail with a condition ↑ | E-mail with 10 items ↑ | E-mail with 1,000 items ↑ |
 | --------------------- | -------------- | ---------: | ---------: | ------------------------: | ---------------------: | ------------------------: |
-| **Wordbrace**         | no             | 10,900,000 | 32,800,000 |                 6,830,000 |              1,570,000 |                    17,800 |
-| **Wordbrace, built**  | in the build   | 13,300,000 | 35,800,000 |                10,500,000 |              2,020,000 |                    22,400 |
-| Hand-written function | no engine      | 15,300,000 | 25,400,000 |                11,900,000 |              2,150,000 |                    25,800 |
-| Tempura               | yes            |  7,990,000 | 30,600,000 |                 6,250,000 |              1,120,000 |                    14,100 |
-| Eta                   | yes            |  5,010,000 | 27,600,000 |                 4,330,000 |                826,000 |                     9,420 |
-| Mustache              | no             |  3,310,000 |  6,190,000 |                 1,680,000 |                485,000 |                     5,870 |
-| Handlebars            | yes            |  2,680,000 |  5,040,000 |                 1,740,000 |                487,000 |                     6,410 |
-| LiquidJS              | no             |  1,470,000 |  2,610,000 |                   890,000 |                146,000 |                     1,730 |
-| Goatee                | no             |    601,000 |  1,070,000 |                   164,000 |                184,000 |                     4,400 |
+| **Wordbrace**         | no             |  9,830,000 | 30,700,000 |                 6,160,000 |              1,410,000 |                    16,200 |
+| **Wordbrace, built**  | in the build   | 12,500,000 | 37,400,000 |                 9,510,000 |              1,840,000 |                    20,100 |
+| Hand-written function | no engine      | 13,500,000 | 23,800,000 |                10,800,000 |              1,920,000 |                    22,300 |
+| Tempura               | yes            |  6,990,000 | 27,000,000 |                 5,240,000 |              1,040,000 |                    12,600 |
+| Eta                   | yes            |  4,630,000 | 23,500,000 |                 3,890,000 |                769,000 |                     8,640 |
+| Mustache              | no             |  3,060,000 |  5,720,000 |                 1,570,000 |                453,000 |                     5,420 |
+| Handlebars            | yes            |  2,410,000 |  4,030,000 |                 1,480,000 |                455,000 |                     6,020 |
+| LiquidJS              | no             |  1,380,000 |  2,330,000 |                   805,000 |                137,000 |                     1,620 |
+| Goatee                | no             |    538,000 |    919,000 |                   150,000 |                167,000 |                     4,010 |
 
 | Wordbrace against                   | Title              | Link               | E-mail with a condition | E-mail with 10 items | E-mail with 1,000 items |
 | ----------------------------------- | ------------------ | ------------------ | ----------------------- | -------------------- | ----------------------- |
-| @huggingface/jinja                  | not compared       | 12.1 times as fast | not compared            | not compared         | not compared            |
-| Eta                                 | 2.2 times as fast  | 1.2 times as fast  | 1.6 times as fast       | 1.9 times as fast    | 1.9 times as fast       |
-| Goatee                              | 18.2 times as fast | 30.7 times as fast | 41.6 times as fast      | 8.6 times as fast    | 4.0 times as fast       |
-| Handlebars                          | 4.1 times as fast  | 6.5 times as fast  | 3.9 times as fast       | 3.2 times as fast    | 2.8 times as fast       |
-| LiquidJS                            | 7.4 times as fast  | 12.5 times as fast | 7.7 times as fast       | 10.8 times as fast   | 10.3 times as fast      |
-| micromustache                       | not compared       | 1.4 times as fast  | not compared            | not compared         | not compared            |
-| model-language                      | not compared       | 5.2 times as fast  | not compared            | not compared         | not compared            |
-| Mustache                            | 3.3 times as fast  | 5.3 times as fast  | 4.1 times as fast       | 3.2 times as fast    | 3.0 times as fast       |
-| Tempura                             | 1.4 times as fast  | 1.1 times as fast  | 1.1 times as fast       | 1.4 times as fast    | 1.3 times as fast       |
-| Wordbrace, built, against Wordbrace | 1.2 times as fast  | 1.1 times as fast  | 1.5 times as fast       | 1.3 times as fast    | 1.3 times as fast       |
+| @huggingface/jinja                  | not compared       | 13.2 times as fast | not compared            | not compared         | not compared            |
+| Eta                                 | 2.1 times as fast  | 1.3 times as fast  | 1.6 times as fast       | 1.8 times as fast    | 1.9 times as fast       |
+| Goatee                              | 18.3 times as fast | 33.4 times as fast | 41.2 times as fast      | 8.4 times as fast    | 4.0 times as fast       |
+| Handlebars                          | 4.1 times as fast  | 7.6 times as fast  | 4.2 times as fast       | 3.1 times as fast    | 2.7 times as fast       |
+| LiquidJS                            | 7.1 times as fast  | 13.2 times as fast | 7.7 times as fast       | 10.3 times as fast   | 10.0 times as fast      |
+| micromustache                       | not compared       | 1.5 times as fast  | not compared            | not compared         | not compared            |
+| model-language                      | not compared       | 5.6 times as fast  | not compared            | not compared         | not compared            |
+| Mustache                            | 3.2 times as fast  | 5.4 times as fast  | 3.9 times as fast       | 3.1 times as fast    | 3.0 times as fast       |
+| Tempura                             | 1.4 times as fast  | 1.1 times as fast  | 1.2 times as fast       | 1.4 times as fast    | 1.3 times as fast       |
+| Wordbrace, built, against Wordbrace | 1.3 times as fast  | 1.2 times as fast  | 1.5 times as fast       | 1.3 times as fast    | 1.2 times as fast       |
 
 These engines do not escape HTML. They do less work for the same template, so they are compared only for the link, which has no HTML:
 
 | Engine             | Generates code |    Title ↑ |     Link ↑ | E-mail with a condition ↑ | E-mail with 10 items ↑ | E-mail with 1,000 items ↑ |
 | ------------------ | -------------- | ---------: | ---------: | ------------------------: | ---------------------: | ------------------------: |
-| micromustache      | no             | 15,700,000 | 24,000,000 |             not supported |          not supported |             not supported |
-| model-language     | no             |  5,180,000 |  6,280,000 |                 2,390,000 |                384,000 |                     4,560 |
-| @huggingface/jinja | no             |  2,200,000 |  2,710,000 |                 1,920,000 |                326,000 |                     4,880 |
+| micromustache      | no             | 13,200,000 | 20,000,000 |             not supported |          not supported |             not supported |
+| model-language     | no             |  4,730,000 |  5,510,000 |                 2,180,000 |                356,000 |                     4,190 |
+| @huggingface/jinja | no             |  2,010,000 |  2,330,000 |                 1,680,000 |                292,000 |                     4,230 |
 
 The median of all blocks, where the tables above have the fastest tenth:
 
 | Engine                | Generates code |    Title ↑ |     Link ↑ | E-mail with a condition ↑ | E-mail with 10 items ↑ | E-mail with 1,000 items ↑ |
 | --------------------- | -------------- | ---------: | ---------: | ------------------------: | ---------------------: | ------------------------: |
-| **Wordbrace**         | no             | 10,400,000 | 31,400,000 |                 6,470,000 |              1,490,000 |                    17,200 |
-| **Wordbrace, built**  | in the build   | 12,600,000 | 31,800,000 |                10,100,000 |              1,920,000 |                    20,800 |
-| Hand-written function | no engine      | 14,400,000 | 24,100,000 |                11,300,000 |              2,070,000 |                    24,200 |
-| Tempura               | yes            |  6,920,000 | 28,700,000 |                 5,730,000 |              1,090,000 |                    13,000 |
-| Eta                   | yes            |  4,880,000 | 25,000,000 |                 4,130,000 |                800,000 |                     9,160 |
-| Mustache              | no             |  3,190,000 |  5,820,000 |                 1,640,000 |                467,000 |                     5,680 |
-| Handlebars            | yes            |  2,310,000 |  4,460,000 |                 1,510,000 |                476,000 |                     6,220 |
-| LiquidJS              | no             |  1,420,000 |  2,490,000 |                   867,000 |                143,000 |                     1,690 |
-| Goatee                | no             |    538,000 |    949,000 |                   155,000 |                178,000 |                     4,220 |
+| **Wordbrace**         | no             |  9,250,000 | 28,600,000 |                 5,770,000 |              1,350,000 |                    15,300 |
+| **Wordbrace, built**  | in the build   | 11,700,000 | 34,900,000 |                 8,740,000 |              1,690,000 |                    18,300 |
+| Hand-written function | no engine      | 12,700,000 | 22,100,000 |                 9,950,000 |              1,810,000 |                    20,400 |
+| Tempura               | yes            |  5,940,000 | 24,000,000 |                 4,750,000 |                980,000 |                    11,500 |
+| Eta                   | yes            |  4,360,000 | 19,600,000 |                 3,660,000 |                735,000 |                     8,180 |
+| Mustache              | no             |  2,830,000 |  5,220,000 |                 1,500,000 |                432,000 |                     5,170 |
+| Handlebars            | yes            |  1,840,000 |  3,070,000 |                 1,160,000 |                434,000 |                     5,730 |
+| LiquidJS              | no             |  1,170,000 |  2,090,000 |                   763,000 |                132,000 |                     1,560 |
+| Goatee                | no             |    480,000 |    816,000 |                   136,000 |                160,000 |                     3,700 |
 
 | Engine             | Generates code |    Title ↑ |     Link ↑ | E-mail with a condition ↑ | E-mail with 10 items ↑ | E-mail with 1,000 items ↑ |
 | ------------------ | -------------- | ---------: | ---------: | ------------------------: | ---------------------: | ------------------------: |
-| micromustache      | no             | 13,600,000 | 21,900,000 |             not supported |          not supported |             not supported |
-| model-language     | no             |  4,420,000 |  5,850,000 |                 2,290,000 |                374,000 |                     4,420 |
-| @huggingface/jinja | no             |  2,050,000 |  2,370,000 |                 1,680,000 |                290,000 |                     4,280 |
+| micromustache      | no             | 11,300,000 | 17,000,000 |             not supported |          not supported |             not supported |
+| model-language     | no             |  3,910,000 |  4,730,000 |                 2,030,000 |                341,000 |                     3,920 |
+| @huggingface/jinja | no             |  1,620,000 |  1,860,000 |                 1,410,000 |                252,000 |                     3,660 |
 
 ### First use
 
 | Engine        | Generates code |   Title ↑ |    Link ↑ | E-mail with a condition ↑ | E-mail with 10 items ↑ | E-mail with 1,000 items ↑ |
 | ------------- | -------------- | --------: | --------: | ------------------------: | ---------------------: | ------------------------: |
-| **Wordbrace** | no             | 2,400,000 | 8,250,000 |                   498,000 |                341,000 |                    15,200 |
-| Tempura       | yes            |   698,000 |   917,000 |                   425,000 |                332,000 |                    12,200 |
-| Eta           | yes            |   679,000 | 1,000,000 |                   432,000 |                278,000 |                     7,770 |
-| Mustache      | no             |   598,000 |   577,000 |                   144,000 |                188,000 |                     5,720 |
-| Goatee        | no             |   571,000 | 1,030,000 |                   164,000 |                174,000 |                     4,440 |
-| LiquidJS      | no             |   389,000 |   636,000 |                   164,000 |                 85,800 |                     1,690 |
-| Handlebars    | yes            |    39,300 |    91,700 |                    11,400 |                 17,100 |                     3,080 |
+| **Wordbrace** | no             | 1,970,000 | 7,540,000 |                   427,000 |                307,000 |                    13,300 |
+| Tempura       | yes            |   602,000 |   816,000 |                   363,000 |                291,000 |                    10,700 |
+| Eta           | yes            |   545,000 |   853,000 |                   370,000 |                247,000 |                     6,980 |
+| Mustache      | no             |   521,000 |   520,000 |                   122,000 |                172,000 |                     5,180 |
+| Goatee        | no             |   500,000 |   930,000 |                   147,000 |                158,000 |                     3,850 |
+| LiquidJS      | no             |   327,000 |   575,000 |                   139,000 |                 79,200 |                     1,540 |
+| Handlebars    | yes            |    28,900 |    80,900 |                     9,080 |                 14,400 |                     2,660 |
 
 | Wordbrace against  | Title              | Link               | E-mail with a condition | E-mail with 10 items | E-mail with 1,000 items |
 | ------------------ | ------------------ | ------------------ | ----------------------- | -------------------- | ----------------------- |
-| @huggingface/jinja | not compared       | 8.6 times as fast  | not compared            | not compared         | not compared            |
-| Eta                | 3.5 times as fast  | 8.2 times as fast  | no clear difference     | 1.2 times as fast    | 2.0 times as fast       |
-| Goatee             | 4.2 times as fast  | 8.0 times as fast  | 3.0 times as fast       | 2.0 times as fast    | 3.4 times as fast       |
-| Handlebars         | 61.2 times as fast | 89.9 times as fast | 43.8 times as fast      | 19.9 times as fast   | 4.9 times as fast       |
-| LiquidJS           | 6.2 times as fast  | 13.0 times as fast | 3.0 times as fast       | 4.0 times as fast    | 9.0 times as fast       |
+| @huggingface/jinja | not compared       | 9.3 times as fast  | not compared            | not compared         | not compared            |
+| Eta                | 3.6 times as fast  | 8.8 times as fast  | 1.2 times as fast       | 1.2 times as fast    | 1.9 times as fast       |
+| Goatee             | 3.9 times as fast  | 8.1 times as fast  | 2.9 times as fast       | 1.9 times as fast    | 3.4 times as fast       |
+| Handlebars         | 68.2 times as fast | 93.3 times as fast | 47.1 times as fast      | 21.3 times as fast   | 5.0 times as fast       |
+| LiquidJS           | 6.0 times as fast  | 13.1 times as fast | 3.1 times as fast       | 3.9 times as fast    | 8.6 times as fast       |
 | micromustache      | not compared       | not compared       | not compared            | not compared         | not compared            |
 | model-language     | not compared       | 6.7 times as fast  | not compared            | not compared         | not compared            |
-| Mustache           | 4.0 times as fast  | 14.3 times as fast | 3.5 times as fast       | 1.8 times as fast    | 2.7 times as fast       |
-| Tempura            | 3.4 times as fast  | 9.0 times as fast  | 1.2 times as fast       | no clear difference  | 1.2 times as fast       |
+| Mustache           | 3.8 times as fast  | 14.5 times as fast | 3.5 times as fast       | 1.8 times as fast    | 2.6 times as fast       |
+| Tempura            | 3.3 times as fast  | 9.2 times as fast  | 1.2 times as fast       | no clear difference  | 1.2 times as fast       |
 
 These engines do not escape HTML. They do less work for the same template, so they are compared only for the link, which has no HTML:
 
 | Engine             | Generates code |   Title ↑ |    Link ↑ | E-mail with a condition ↑ | E-mail with 10 items ↑ | E-mail with 1,000 items ↑ |
 | ------------------ | -------------- | --------: | --------: | ------------------------: | ---------------------: | ------------------------: |
-| micromustache      | no             | 3,360,000 | 7,920,000 |             not supported |          not supported |             not supported |
-| @huggingface/jinja | no             |   560,000 |   955,000 |                   321,000 |                161,000 |                     4,680 |
-| model-language     | no             |   333,000 | 1,240,000 |                   177,000 |                135,000 |                     4,420 |
+| micromustache      | no             | 2,880,000 | 6,800,000 |             not supported |          not supported |             not supported |
+| @huggingface/jinja | no             |   455,000 |   807,000 |                   266,000 |                144,000 |                     4,110 |
+| model-language     | no             |   282,000 | 1,130,000 |                   157,000 |                122,000 |                     3,940 |
 
 The median of all blocks, where the tables above have the fastest tenth:
 
 | Engine        | Generates code |   Title ↑ |    Link ↑ | E-mail with a condition ↑ | E-mail with 10 items ↑ | E-mail with 1,000 items ↑ |
 | ------------- | -------------- | --------: | --------: | ------------------------: | ---------------------: | ------------------------: |
-| **Wordbrace** | no             | 2,260,000 | 7,680,000 |                   443,000 |                324,000 |                    14,300 |
-| Tempura       | yes            |   650,000 |   861,000 |                   391,000 |                314,000 |                    11,100 |
-| Eta           | yes            |   601,000 |   908,000 |                   400,000 |                265,000 |                     7,420 |
-| Mustache      | no             |   570,000 |   546,000 |                   129,000 |                182,000 |                     5,470 |
-| Goatee        | no             |   524,000 |   991,000 |                   151,000 |                167,000 |                     4,190 |
-| LiquidJS      | no             |   350,000 |   602,000 |                   149,000 |                 83,200 |                     1,650 |
-| Handlebars    | yes            |    33,200 |    83,400 |                    10,300 |                 16,100 |                     2,890 |
+| **Wordbrace** | no             | 1,730,000 | 6,470,000 |                   389,000 |                289,000 |                    12,500 |
+| Tempura       | yes            |   514,000 |   700,000 |                   310,000 |                268,000 |                     9,590 |
+| Mustache      | no             |   462,000 |   467,000 |                   108,000 |                160,000 |                     4,890 |
+| Eta           | yes            |   425,000 |   734,000 |                   296,000 |                219,000 |                     6,430 |
+| Goatee        | no             |   423,000 |   844,000 |                   132,000 |                151,000 |                     3,480 |
+| LiquidJS      | no             |   285,000 |   490,000 |                   132,000 |                 74,600 |                     1,450 |
+| Handlebars    | yes            |    23,300 |    70,000 |                     7,470 |                 12,800 |                     2,250 |
 
 | Engine             | Generates code |   Title ↑ |    Link ↑ | E-mail with a condition ↑ | E-mail with 10 items ↑ | E-mail with 1,000 items ↑ |
 | ------------------ | -------------- | --------: | --------: | ------------------------: | ---------------------: | ------------------------: |
-| micromustache      | no             | 2,990,000 | 6,690,000 |             not supported |          not supported |             not supported |
-| @huggingface/jinja | no             |   481,000 |   815,000 |                   280,000 |                149,000 |                     4,080 |
-| model-language     | no             |   305,000 | 1,180,000 |                   167,000 |                129,000 |                     4,290 |
+| micromustache      | no             | 2,400,000 | 5,690,000 |             not supported |          not supported |             not supported |
+| @huggingface/jinja | no             |   346,000 |   666,000 |                   223,000 |                130,000 |                     3,510 |
+| model-language     | no             |   248,000 | 1,020,000 |                   145,000 |                116,000 |                     3,640 |
 
 ## In a compiled program
 
@@ -131,100 +131,100 @@ The median of all blocks, where the tables above have the fastest tenth:
 
 | Engine                | Generates code |      Title ↑ |       Link ↑ | E-mail with a condition ↑ | E-mail with 10 items ↑ | E-mail with 1,000 items ↑ |
 | --------------------- | -------------- | -----------: | -----------: | ------------------------: | ---------------------: | ------------------------: |
-| **Wordbrace**         | no             |   10,300,000 |   33,700,000 |                 5,760,000 |              1,360,000 |                    15,800 |
-| **Wordbrace, built**  | in the build   |   12,100,000 |   27,000,000 |                 9,400,000 |              2,940,000 |                    36,000 |
-| Hand-written function | no engine      |   14,300,000 |   44,500,000 |                11,500,000 |              3,470,000 |                    43,200 |
-| Mustache              | no             |    3,280,000 |    5,550,000 |                 1,500,000 |                483,000 |                     5,780 |
-| LiquidJS              | no             |      854,000 |    1,800,000 |                   514,000 |                 91,200 |                     1,060 |
-| Goatee                | no             |      740,000 |    1,460,000 |                   269,000 |                211,000 |                     3,550 |
+| **Wordbrace**         | no             |    9,780,000 |   29,500,000 |                 5,250,000 |              1,180,000 |                    13,500 |
+| **Wordbrace, built**  | in the build   |   10,800,000 |   29,200,000 |                 8,400,000 |              2,390,000 |                    30,800 |
+| Hand-written function | no engine      |   13,200,000 |   38,500,000 |                10,500,000 |              2,990,000 |                    37,600 |
+| Mustache              | no             |    3,050,000 |    5,150,000 |                 1,400,000 |                450,000 |                     5,300 |
+| LiquidJS              | no             |      833,000 |    1,700,000 |                   499,000 |                 92,100 |                     1,070 |
+| Goatee                | no             |      700,000 |    1,360,000 |                   251,000 |                195,000 |                     3,270 |
 | Eta                   | yes            | does not run | does not run |              does not run |           does not run |              does not run |
 | Handlebars            | yes            | does not run | does not run |              does not run |           does not run |              does not run |
 | Tempura               | yes            | does not run | does not run |              does not run |           does not run |              does not run |
 
-| Wordbrace against                   | Title              | Link               | E-mail with a condition | E-mail with 10 items | E-mail with 1,000 items |
-| ----------------------------------- | ------------------ | ------------------ | ----------------------- | -------------------- | ----------------------- |
-| @huggingface/jinja                  | not compared       | 13.8 times as fast | not compared            | not compared         | not compared            |
-| Goatee                              | 14.0 times as fast | 23.0 times as fast | 21.4 times as fast      | 6.5 times as fast    | 4.4 times as fast       |
-| LiquidJS                            | 12.1 times as fast | 18.7 times as fast | 11.2 times as fast      | 15.0 times as fast   | 14.8 times as fast      |
-| micromustache                       | not compared       | 1.5 times as fast  | not compared            | not compared         | not compared            |
-| model-language                      | not compared       | 4.1 times as fast  | not compared            | not compared         | not compared            |
-| Mustache                            | 3.2 times as fast  | 6.1 times as fast  | 3.8 times as fast       | 2.8 times as fast    | 2.7 times as fast       |
-| Wordbrace, built, against Wordbrace | 1.2 times as fast  | slower: 0.80 times | 1.6 times as fast       | 2.2 times as fast    | 2.3 times as fast       |
+| Wordbrace against                   | Title               | Link                | E-mail with a condition | E-mail with 10 items | E-mail with 1,000 items |
+| ----------------------------------- | ------------------- | ------------------- | ----------------------- | -------------------- | ----------------------- |
+| @huggingface/jinja                  | not compared        | 12.7 times as fast  | not compared            | not compared         | not compared            |
+| Goatee                              | 14.0 times as fast  | 21.7 times as fast  | 20.9 times as fast      | 6.0 times as fast    | 4.1 times as fast       |
+| LiquidJS                            | 11.7 times as fast  | 17.3 times as fast  | 10.5 times as fast      | 12.8 times as fast   | 12.6 times as fast      |
+| micromustache                       | not compared        | 1.4 times as fast   | not compared            | not compared         | not compared            |
+| model-language                      | not compared        | 3.6 times as fast   | not compared            | not compared         | not compared            |
+| Mustache                            | 3.2 times as fast   | 5.7 times as fast   | 3.7 times as fast       | 2.6 times as fast    | 2.5 times as fast       |
+| Wordbrace, built, against Wordbrace | no clear difference | no clear difference | 1.6 times as fast       | 2.0 times as fast    | 2.3 times as fast       |
 
 These engines do not escape HTML. They do less work for the same template, so they are compared only for the link, which has no HTML:
 
 | Engine             | Generates code |    Title ↑ |     Link ↑ | E-mail with a condition ↑ | E-mail with 10 items ↑ | E-mail with 1,000 items ↑ |
 | ------------------ | -------------- | ---------: | ---------: | ------------------------: | ---------------------: | ------------------------: |
-| micromustache      | no             | 20,400,000 | 22,900,000 |             not supported |          not supported |             not supported |
-| model-language     | no             |  6,600,000 |  8,260,000 |                 4,040,000 |                661,000 |                     7,810 |
-| @huggingface/jinja | no             |  2,250,000 |  2,440,000 |                 1,790,000 |                274,000 |                     3,500 |
+| micromustache      | no             | 20,200,000 | 21,600,000 |             not supported |          not supported |             not supported |
+| model-language     | no             |  6,790,000 |  8,080,000 |                 3,850,000 |                598,000 |                     6,590 |
+| @huggingface/jinja | no             |  2,160,000 |  2,320,000 |                 1,680,000 |                267,000 |                     3,230 |
 
 The median of all blocks, where the tables above have the fastest tenth:
 
 | Engine                | Generates code |      Title ↑ |       Link ↑ | E-mail with a condition ↑ | E-mail with 10 items ↑ | E-mail with 1,000 items ↑ |
 | --------------------- | -------------- | -----------: | -----------: | ------------------------: | ---------------------: | ------------------------: |
-| **Wordbrace**         | no             |    9,610,000 |   30,500,000 |                 5,230,000 |              1,250,000 |                    15,200 |
-| **Wordbrace, built**  | in the build   |   11,000,000 |   24,100,000 |                 8,710,000 |              2,780,000 |                    34,300 |
-| Hand-written function | no engine      |   13,200,000 |   41,700,000 |                10,500,000 |              3,210,000 |                    40,000 |
-| Mustache              | no             |    3,230,000 |    5,410,000 |                 1,470,000 |                472,000 |                     5,570 |
-| LiquidJS              | no             |      831,000 |    1,670,000 |                   499,000 |                 88,700 |                     1,040 |
-| Goatee                | no             |      684,000 |    1,360,000 |                   250,000 |                203,000 |                     3,220 |
+| **Wordbrace**         | no             |    9,300,000 |   27,100,000 |                 4,730,000 |              1,050,000 |                    12,700 |
+| **Wordbrace, built**  | in the build   |   10,400,000 |   27,100,000 |                 7,670,000 |              2,250,000 |                    28,400 |
+| Hand-written function | no engine      |   12,300,000 |   36,500,000 |                 9,190,000 |              2,690,000 |                    34,100 |
+| Mustache              | no             |    2,930,000 |    5,000,000 |                 1,370,000 |                432,000 |                     5,110 |
+| LiquidJS              | no             |      797,000 |    1,570,000 |                   481,000 |                 88,700 |                     1,050 |
+| Goatee                | no             |      667,000 |    1,250,000 |                   225,000 |                177,000 |                     2,910 |
 | Eta                   | yes            | does not run | does not run |              does not run |           does not run |              does not run |
 | Handlebars            | yes            | does not run | does not run |              does not run |           does not run |              does not run |
 | Tempura               | yes            | does not run | does not run |              does not run |           does not run |              does not run |
 
 | Engine             | Generates code |    Title ↑ |     Link ↑ | E-mail with a condition ↑ | E-mail with 10 items ↑ | E-mail with 1,000 items ↑ |
 | ------------------ | -------------- | ---------: | ---------: | ------------------------: | ---------------------: | ------------------------: |
-| micromustache      | no             | 20,100,000 | 22,100,000 |             not supported |          not supported |             not supported |
-| model-language     | no             |  6,420,000 |  8,120,000 |                 3,680,000 |                640,000 |                     7,410 |
-| @huggingface/jinja | no             |  2,200,000 |  2,400,000 |                 1,750,000 |                253,000 |                     3,070 |
+| micromustache      | no             | 19,700,000 | 20,700,000 |             not supported |          not supported |             not supported |
+| model-language     | no             |  5,990,000 |  7,740,000 |                 3,380,000 |                546,000 |                     6,150 |
+| @huggingface/jinja | no             |  2,070,000 |  2,260,000 |                 1,620,000 |                232,000 |                     2,720 |
 
 ### First use
 
 | Engine        | Generates code |      Title ↑ |       Link ↑ | E-mail with a condition ↑ | E-mail with 10 items ↑ | E-mail with 1,000 items ↑ |
 | ------------- | -------------- | -----------: | -----------: | ------------------------: | ---------------------: | ------------------------: |
-| **Wordbrace** | no             |    3,550,000 |    7,420,000 |                   419,000 |                304,000 |                    14,700 |
-| Goatee        | no             |      731,000 |    1,470,000 |                   273,000 |                206,000 |                     3,530 |
-| Mustache      | no             |      506,000 |      476,000 |                   128,000 |                174,000 |                     5,560 |
-| LiquidJS      | no             |      263,000 |      415,000 |                   119,000 |                 60,300 |                     1,040 |
+| **Wordbrace** | no             |    3,290,000 |    6,970,000 |                   374,000 |                275,000 |                    12,400 |
+| Goatee        | no             |      687,000 |    1,300,000 |                   242,000 |                192,000 |                     3,230 |
+| Mustache      | no             |      478,000 |      438,000 |                   109,000 |                163,000 |                     5,090 |
+| LiquidJS      | no             |      252,000 |      390,000 |                   109,000 |                 58,700 |                     1,040 |
 | Eta           | yes            | does not run | does not run |              does not run |           does not run |              does not run |
 | Handlebars    | yes            | does not run | does not run |              does not run |           does not run |              does not run |
 | Tempura       | yes            | does not run | does not run |              does not run |           does not run |              does not run |
 
 | Wordbrace against  | Title              | Link               | E-mail with a condition | E-mail with 10 items | E-mail with 1,000 items |
 | ------------------ | ------------------ | ------------------ | ----------------------- | -------------------- | ----------------------- |
-| @huggingface/jinja | not compared       | 6.1 times as fast  | not compared            | not compared         | not compared            |
-| Goatee             | 4.9 times as fast  | 5.1 times as fast  | 1.5 times as fast       | 1.5 times as fast    | 4.2 times as fast       |
-| LiquidJS           | 13.5 times as fast | 17.9 times as fast | 3.5 times as fast       | 5.0 times as fast    | 14.1 times as fast      |
+| @huggingface/jinja | not compared       | 6.3 times as fast  | not compared            | not compared         | not compared            |
+| Goatee             | 4.8 times as fast  | 5.3 times as fast  | 1.5 times as fast       | 1.4 times as fast    | 3.8 times as fast       |
+| LiquidJS           | 13.1 times as fast | 17.8 times as fast | 3.4 times as fast       | 4.7 times as fast    | 12.0 times as fast      |
 | micromustache      | not compared       | not compared       | not compared            | not compared         | not compared            |
-| model-language     | not compared       | 5.5 times as fast  | not compared            | not compared         | not compared            |
-| Mustache           | 7.0 times as fast  | 15.6 times as fast | 3.3 times as fast       | 1.7 times as fast    | 2.6 times as fast       |
+| model-language     | not compared       | 5.2 times as fast  | not compared            | not compared         | not compared            |
+| Mustache           | 6.9 times as fast  | 15.9 times as fast | 3.4 times as fast       | 1.7 times as fast    | 2.4 times as fast       |
 
 These engines do not escape HTML. They do less work for the same template, so they are compared only for the link, which has no HTML:
 
 | Engine             | Generates code |   Title ↑ |    Link ↑ | E-mail with a condition ↑ | E-mail with 10 items ↑ | E-mail with 1,000 items ↑ |
 | ------------------ | -------------- | --------: | --------: | ------------------------: | ---------------------: | ------------------------: |
-| micromustache      | no             | 5,690,000 | 8,280,000 |             not supported |          not supported |             not supported |
-| @huggingface/jinja | no             |   822,000 | 1,220,000 |                   424,000 |                171,000 |                     3,450 |
-| model-language     | no             |   399,000 | 1,340,000 |                   218,000 |                176,000 |                     7,440 |
+| micromustache      | no             | 5,340,000 | 7,300,000 |             not supported |          not supported |             not supported |
+| @huggingface/jinja | no             |   760,000 | 1,110,000 |                   366,000 |                163,000 |                     3,100 |
+| model-language     | no             |   386,000 | 1,330,000 |                   191,000 |                165,000 |                     6,200 |
 
 The median of all blocks, where the tables above have the fastest tenth:
 
 | Engine        | Generates code |      Title ↑ |       Link ↑ | E-mail with a condition ↑ | E-mail with 10 items ↑ | E-mail with 1,000 items ↑ |
 | ------------- | -------------- | -----------: | -----------: | ------------------------: | ---------------------: | ------------------------: |
-| **Wordbrace** | no             |    3,360,000 |    7,260,000 |                   405,000 |                275,000 |                    13,800 |
-| Goatee        | no             |      714,000 |    1,380,000 |                   251,000 |                190,000 |                     3,160 |
-| Mustache      | no             |      469,000 |      458,000 |                   120,000 |                158,000 |                     5,270 |
-| LiquidJS      | no             |      249,000 |      384,000 |                   114,000 |                 58,500 |                     1,020 |
+| **Wordbrace** | no             |    2,970,000 |    6,680,000 |                   349,000 |                244,000 |                    11,500 |
+| Goatee        | no             |      623,000 |    1,220,000 |                   228,000 |                174,000 |                     2,980 |
+| Mustache      | no             |      453,000 |      412,000 |                   104,000 |                145,000 |                     4,880 |
+| LiquidJS      | no             |      246,000 |      361,000 |                   105,000 |                 57,000 |                     1,000 |
 | Eta           | yes            | does not run | does not run |              does not run |           does not run |              does not run |
 | Handlebars    | yes            | does not run | does not run |              does not run |           does not run |              does not run |
 | Tempura       | yes            | does not run | does not run |              does not run |           does not run |              does not run |
 
 | Engine             | Generates code |   Title ↑ |    Link ↑ | E-mail with a condition ↑ | E-mail with 10 items ↑ | E-mail with 1,000 items ↑ |
 | ------------------ | -------------- | --------: | --------: | ------------------------: | ---------------------: | ------------------------: |
-| micromustache      | no             | 5,280,000 | 8,000,000 |             not supported |          not supported |             not supported |
-| @huggingface/jinja | no             |   758,000 | 1,180,000 |                   385,000 |                155,000 |                     3,040 |
-| model-language     | no             |   359,000 | 1,220,000 |                   207,000 |                162,000 |                     6,940 |
+| micromustache      | no             | 4,790,000 | 7,080,000 |             not supported |          not supported |             not supported |
+| @huggingface/jinja | no             |   687,000 | 1,050,000 |                   327,000 |                146,000 |                     2,630 |
+| model-language     | no             |   350,000 | 1,190,000 |                   179,000 |                148,000 |                     5,800 |
 
 The program was made with `bun build --compile --aot`, and may not make code from text.
 
@@ -234,63 +234,63 @@ The program was made with `bun build --compile --aot`, and may not make code fro
 
 | Engine               | Generates code |      Title ↑ |       Link ↑ | E-mail with a condition ↑ | E-mail with 10 items ↑ | E-mail with 1,000 items ↑ |
 | -------------------- | -------------- | -----------: | -----------: | ------------------------: | ---------------------: | ------------------------: |
-| **Wordbrace**        | no             |    5,770,000 |   19,900,000 |                 4,690,000 |              1,180,000 |                    11,600 |
-| **Wordbrace, built** | in the build   |    5,470,000 |   19,300,000 |                 5,620,000 |              1,280,000 |                    14,400 |
-| Mustache             | no             |    2,810,000 |    5,500,000 |                 1,580,000 |                522,000 |                     6,200 |
-| LiquidJS             | no             |    1,060,000 |    1,900,000 |                   650,000 |                105,000 |                     1,160 |
-| Goatee               | no             |      506,000 |    1,090,000 |                   192,000 |                160,000 |                     3,270 |
+| **Wordbrace**        | no             |    6,620,000 |   22,500,000 |                 3,090,000 |              1,070,000 |                    11,100 |
+| **Wordbrace, built** | in the build   |    7,150,000 |   20,200,000 |                 5,160,000 |              1,190,000 |                    14,400 |
+| Mustache             | no             |    2,800,000 |    5,680,000 |                 1,410,000 |                504,000 |                     6,000 |
+| LiquidJS             | no             |    1,220,000 |    2,150,000 |                   619,000 |                103,000 |                     1,070 |
+| Goatee               | no             |      517,000 |    1,190,000 |                   176,000 |                150,000 |                     2,900 |
 | Eta                  | yes            | does not run | does not run |              does not run |           does not run |              does not run |
 | Handlebars           | yes            | does not run | does not run |              does not run |           does not run |              does not run |
 | Tempura              | yes            | does not run | does not run |              does not run |           does not run |              does not run |
 
 | Wordbrace against                   | Title               | Link                | E-mail with a condition | E-mail with 10 items | E-mail with 1,000 items |
 | ----------------------------------- | ------------------- | ------------------- | ----------------------- | -------------------- | ----------------------- |
-| @huggingface/jinja                  | not compared        | 8.6 times as fast   | not compared            | not compared         | not compared            |
-| Goatee                              | 11.4 times as fast  | 18.3 times as fast  | 24.4 times as fast      | 7.3 times as fast    | 3.5 times as fast       |
-| LiquidJS                            | 5.4 times as fast   | 10.5 times as fast  | 7.2 times as fast       | 11.2 times as fast   | 9.9 times as fast       |
+| @huggingface/jinja                  | not compared        | 9.1 times as fast   | not compared            | not compared         | not compared            |
+| Goatee                              | 12.8 times as fast  | 18.8 times as fast  | 17.6 times as fast      | 7.2 times as fast    | 3.8 times as fast       |
+| LiquidJS                            | 5.4 times as fast   | 10.4 times as fast  | 5.0 times as fast       | 10.4 times as fast   | 10.4 times as fast      |
 | micromustache                       | not compared        | no clear difference | not compared            | not compared         | not compared            |
-| model-language                      | not compared        | 3.8 times as fast   | not compared            | not compared         | not compared            |
-| Mustache                            | 2.1 times as fast   | 3.6 times as fast   | 3.0 times as fast       | 2.3 times as fast    | 1.9 times as fast       |
-| Wordbrace, built, against Wordbrace | no clear difference | no clear difference | no clear difference     | no clear difference  | 1.2 times as fast       |
+| model-language                      | not compared        | 3.1 times as fast   | not compared            | not compared         | not compared            |
+| Mustache                            | 2.4 times as fast   | 4.0 times as fast   | 2.2 times as fast       | 2.1 times as fast    | 1.8 times as fast       |
+| Wordbrace, built, against Wordbrace | no clear difference | no clear difference | no clear difference     | no clear difference  | no clear difference     |
 
 These engines do not escape HTML. They do less work for the same template, so they are compared only for the link, which has no HTML:
 
 | Engine             | Generates code |    Title ↑ |     Link ↑ | E-mail with a condition ↑ | E-mail with 10 items ↑ | E-mail with 1,000 items ↑ |
 | ------------------ | -------------- | ---------: | ---------: | ------------------------: | ---------------------: | ------------------------: |
-| micromustache      | no             | 11,000,000 | 23,300,000 |             not supported |          not supported |             not supported |
-| model-language     | no             |  4,230,000 |  5,220,000 |                 2,240,000 |                289,000 |                     3,420 |
-| @huggingface/jinja | no             |  1,980,000 |  2,310,000 |                 1,920,000 |                388,000 |                     5,460 |
+| micromustache      | no             | 13,200,000 | 24,700,000 |             not supported |          not supported |             not supported |
+| model-language     | no             |  4,610,000 |  7,350,000 |                 2,150,000 |                268,000 |                     3,270 |
+| @huggingface/jinja | no             |  2,430,000 |  2,460,000 |                 1,650,000 |                315,000 |                     4,940 |
 
 ### First use
 
 | Engine        | Generates code |      Title ↑ |       Link ↑ | E-mail with a condition ↑ | E-mail with 10 items ↑ | E-mail with 1,000 items ↑ |
 | ------------- | -------------- | -----------: | -----------: | ------------------------: | ---------------------: | ------------------------: |
-| **Wordbrace** | no             |    2,180,000 |    5,630,000 |                   390,000 |                348,000 |                    11,000 |
-| Mustache      | no             |      534,000 |      551,000 |                   155,000 |                201,000 |                     6,090 |
-| Goatee        | no             |      506,000 |    1,190,000 |                   189,000 |                161,000 |                     3,260 |
-| LiquidJS      | no             |      340,000 |      552,000 |                   157,000 |                 72,100 |                     1,140 |
+| **Wordbrace** | no             |    2,400,000 |    6,560,000 |                   366,000 |                285,000 |                    10,500 |
+| Mustache      | no             |      561,000 |      563,000 |                   143,000 |                190,000 |                     5,670 |
+| Goatee        | no             |      515,000 |    1,150,000 |                   178,000 |                153,000 |                     3,070 |
+| LiquidJS      | no             |      333,000 |      575,000 |                   147,000 |                 72,000 |                     1,070 |
 | Eta           | yes            | does not run | does not run |              does not run |           does not run |              does not run |
 | Handlebars    | yes            | does not run | does not run |              does not run |           does not run |              does not run |
 | Tempura       | yes            | does not run | does not run |              does not run |           does not run |              does not run |
 
 | Wordbrace against  | Title             | Link               | E-mail with a condition | E-mail with 10 items | E-mail with 1,000 items |
 | ------------------ | ----------------- | ------------------ | ----------------------- | -------------------- | ----------------------- |
-| @huggingface/jinja | not compared      | 6.4 times as fast  | not compared            | not compared         | not compared            |
-| Goatee             | 4.3 times as fast | 4.7 times as fast  | 2.1 times as fast       | 2.2 times as fast    | 3.4 times as fast       |
-| LiquidJS           | 6.4 times as fast | 10.2 times as fast | 2.5 times as fast       | 4.8 times as fast    | 9.6 times as fast       |
+| @huggingface/jinja | not compared      | 7.2 times as fast  | not compared            | not compared         | not compared            |
+| Goatee             | 4.7 times as fast | 5.7 times as fast  | 2.1 times as fast       | 1.9 times as fast    | 3.4 times as fast       |
+| LiquidJS           | 7.2 times as fast | 11.4 times as fast | 2.5 times as fast       | 4.0 times as fast    | 9.8 times as fast       |
 | micromustache      | not compared      | not compared       | not compared            | not compared         | not compared            |
-| model-language     | not compared      | 3.7 times as fast  | not compared            | not compared         | not compared            |
-| Mustache           | 4.1 times as fast | 10.2 times as fast | 2.5 times as fast       | 1.7 times as fast    | 1.8 times as fast       |
+| model-language     | not compared      | 4.4 times as fast  | not compared            | not compared         | not compared            |
+| Mustache           | 4.3 times as fast | 11.6 times as fast | 2.6 times as fast       | 1.5 times as fast    | 1.9 times as fast       |
 
 These engines do not escape HTML. They do less work for the same template, so they are compared only for the link, which has no HTML:
 
 | Engine             | Generates code |   Title ↑ |    Link ↑ | E-mail with a condition ↑ | E-mail with 10 items ↑ | E-mail with 1,000 items ↑ |
 | ------------------ | -------------- | --------: | --------: | ------------------------: | ---------------------: | ------------------------: |
-| micromustache      | no             | 2,750,000 | 8,200,000 |             not supported |          not supported |             not supported |
-| @huggingface/jinja | no             |   591,000 |   877,000 |                   331,000 |                195,000 |                     5,400 |
-| model-language     | no             |   479,000 | 1,510,000 |                   250,000 |                150,000 |                     3,370 |
+| micromustache      | no             | 3,710,000 | 7,780,000 |             not supported |          not supported |             not supported |
+| @huggingface/jinja | no             |   658,000 |   910,000 |                   303,000 |                183,000 |                     5,000 |
+| model-language     | no             |   510,000 | 1,480,000 |                   234,000 |                130,000 |                     3,250 |
 
-Measured with `workerd` on this computer. One request renders a template 1,000 times, or 20 times for 1,000 items; the
+Measured with `workerd` on this computer. One request renders an e-mail 1,000 times, the one with 1,000 items 20 times, and a title or a link 10,000 times; the
 time of an empty request is subtracted. Templates are read and checked before that, except where first use is measured.
 
 ## The same text again
@@ -300,10 +300,10 @@ Wordbrace and Mustache remember the text and read it once. In all other tests th
 
 | Engine        |  In Bun ↑ | In Bun, median ↑ | Compiled ↑ | Compiled, median ↑ | Wordbrace is, in Bun | Wordbrace is, compiled |
 | ------------- | --------: | ---------------: | ---------: | -----------------: | -------------------- | ---------------------- |
-| **Wordbrace** | 4,190,000 |        4,030,000 |  4,150,000 |          3,900,000 |                      |                        |
-| Goatee        |   156,000 |          150,000 |    260,000 |            238,000 | 26.8 times as fast   | 15.9 times as fast     |
-| LiquidJS      |   147,000 |          141,000 |    118,000 |            112,000 | 28.5 times as fast   | 35.2 times as fast     |
-| Mustache      | 1,450,000 |        1,410,000 |  1,380,000 |          1,340,000 | 2.9 times as fast    | 3.0 times as fast      |
+| **Wordbrace** | 3,660,000 |        3,360,000 |  3,470,000 |          3,050,000 |                      |                        |
+| Goatee        |   141,000 |          127,000 |    236,000 |            210,000 | 26.0 times as fast   | 14.7 times as fast     |
+| LiquidJS      |   129,000 |          120,000 |    110,000 |            101,000 | 28.3 times as fast   | 31.5 times as fast     |
+| Mustache      | 1,300,000 |        1,210,000 |  1,250,000 |          1,220,000 | 2.8 times as fast    | 2.8 times as fast      |
 
 ## Checking names
 
@@ -314,9 +314,9 @@ here; it does not list the names of list items.
 
 | Engine         | In Bun ↑ | In Bun, median ↑ | Compiled ↑ | Compiled, median ↑ | Wordbrace is, in Bun | Wordbrace is, compiled |
 | -------------- | -------: | ---------------: | ---------: | -----------------: | -------------------- | ---------------------- |
-| **Wordbrace**  |  451,000 |          433,000 |    345,000 |            333,000 |                      |                        |
-| LiquidJS       |   87,000 |           84,000 |     69,700 |             65,200 | 5.2 times as fast    | 5.0 times as fast      |
-| model-language |  141,000 |          136,000 |    142,000 |            134,000 | 3.2 times as fast    | 2.4 times as fast      |
+| **Wordbrace**  |  412,000 |          387,000 |    313,000 |            298,000 |                      |                        |
+| LiquidJS       |   80,200 |           74,900 |     65,400 |             60,800 | 5.1 times as fast    | 4.8 times as fast      |
+| model-language |  120,000 |          111,000 |    134,000 |            117,000 | 3.4 times as fast    | 2.3 times as fast      |
 
 ## A date
 
@@ -325,16 +325,16 @@ for dates.
 
 | Engine        |   In Bun ↑ | In Bun, median ↑ | Compiled ↑ | Compiled, median ↑ | Wordbrace is, in Bun | Wordbrace is, compiled |
 | ------------- | ---------: | ---------------: | ---------: | -----------------: | -------------------- | ---------------------- |
-| **Wordbrace** | 12,100,000 |       11,500,000 | 14,200,000 |         13,900,000 |                      |                        |
-| LiquidJS      |  1,090,000 |        1,060,000 |    850,000 |            779,000 | 11.1 times as fast   | 16.7 times as fast     |
+| **Wordbrace** | 11,000,000 |        9,680,000 | 13,900,000 |         13,600,000 |                      |                        |
+| LiquidJS      |    943,000 |          845,000 |    802,000 |            721,000 | 11.7 times as fast   | 17.3 times as fast     |
 
 Wordbrace remembers the days that it wrote, up to 1,000 for each format, and this is the same day every time. It
 never remembers a time. Here 20,000 of them take turns, such as "2027-01-05T10:00:00.000Z":
 
 | Engine        |  In Bun ↑ | In Bun, median ↑ | Compiled ↑ | Compiled, median ↑ | Wordbrace is, in Bun | Wordbrace is, compiled |
 | ------------- | --------: | ---------------: | ---------: | -----------------: | -------------------- | ---------------------- |
-| **Wordbrace** | 3,230,000 |        3,180,000 |  3,370,000 |          3,310,000 |                      |                        |
-| LiquidJS      |   952,000 |          931,000 |    826,000 |            743,000 | 3.4 times as fast    | 4.1 times as fast      |
+| **Wordbrace** | 3,090,000 |        2,990,000 |  3,230,000 |          3,160,000 |                      |                        |
+| LiquidJS      |   867,000 |          825,000 |    727,000 |            642,000 | 3.6 times as fast    | 4.4 times as fast      |
 
 ## Memory
 
@@ -343,15 +343,15 @@ memory that stays in use for 1,000 different templates that were read and used o
 
 | Engine             | Peak memory, MB ↓ | 1,000 different templates, MB ↓ |
 | ------------------ | ----------------: | ------------------------------: |
-| **Wordbrace**      |              62.5 |                             1.4 |
-| Tempura            |              64.5 |                             2.2 |
+| **Wordbrace**      |              62.3 |                             1.5 |
+| Tempura            |              66.0 |                             2.2 |
 | Eta                |              68.9 |                             7.2 |
-| Mustache           |              72.0 |                             6.8 |
-| model-language     |              72.1 |                             2.4 |
-| Handlebars         |              75.7 |                            31.3 |
-| Goatee             |              78.9 |                             0.6 |
-| @huggingface/jinja |              81.9 |                             2.5 |
-| LiquidJS           |              99.3 |                             6.8 |
+| Mustache           |              72.3 |                             6.8 |
+| model-language     |              72.9 |                             2.4 |
+| Handlebars         |              76.1 |                            31.3 |
+| Goatee             |              79.9 |                             0.6 |
+| @huggingface/jinja |              81.0 |                             2.5 |
+| LiquidJS           |              98.9 |                             6.8 |
 | micromustache      |     not supported |                   not supported |
 | _No rendering_     |              31.2 |                                 |
 
@@ -361,18 +361,18 @@ A new Bun process that loads the engine from a bundle, reads one title, renders 
 
 | Engine               | Median, ms ↓ | Fastest to slowest, ms |
 | -------------------- | -----------: | ---------------------- |
-| **Wordbrace**        |         4.50 | 4.11 to 5.37           |
-| **Wordbrace, built** |         3.00 | 2.75 to 3.42           |
-| micromustache        |         2.92 | 2.69 to 3.83           |
-| Mustache             |         3.09 | 2.86 to 3.70           |
-| Tempura              |         3.17 | 2.89 to 3.96           |
-| Goatee               |         3.57 | 3.09 to 7.20           |
-| model-language       |         3.89 | 3.59 to 4.47           |
-| Eta                  |         4.21 | 3.86 to 4.90           |
-| @huggingface/jinja   |         4.62 | 4.35 to 5.15           |
-| Handlebars           |         7.96 | 7.56 to 9.03           |
-| LiquidJS             |        10.68 | 10.15 to 11.68         |
-| _No engine_          |         1.50 |                        |
+| **Wordbrace**        |         4.67 | 4.36 to 5.26           |
+| **Wordbrace, built** |         2.96 | 2.70 to 3.89           |
+| micromustache        |         2.95 | 2.72 to 3.69           |
+| Mustache             |         3.23 | 2.99 to 4.05           |
+| Tempura              |         3.49 | 3.26 to 4.36           |
+| Goatee               |         3.59 | 3.33 to 3.96           |
+| model-language       |         3.87 | 3.49 to 4.31           |
+| Eta                  |         4.62 | 4.25 to 5.80           |
+| @huggingface/jinja   |         5.00 | 4.68 to 5.63           |
+| Handlebars           |         8.67 | 8.35 to 11.71          |
+| LiquidJS             |        11.19 | 10.84 to 12.72         |
+| _No engine_          |         1.43 |                        |
 
 ## Size
 
@@ -380,8 +380,8 @@ Everything that the package exports, built by `bun build` for a browser. In the 
 
 | Engine                                      | Minified and gzip, kB ↓ | Minified, kB ↓ |
 | ------------------------------------------- | ----------------------: | -------------: |
-| **Wordbrace**                               |                    17.4 |           50.6 |
-| **Wordbrace, built**, without the templates |                     4.1 |            9.8 |
+| **Wordbrace**                               |                    18.6 |           54.7 |
+| **Wordbrace, built**, without the templates |                     4.1 |            9.9 |
 | micromustache                               |                     2.2 |            5.7 |
 | Tempura                                     |                     2.6 |            5.6 |
 | Mustache                                    |                     2.8 |            6.8 |

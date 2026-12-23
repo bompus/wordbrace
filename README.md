@@ -78,8 +78,8 @@ Then the program needs only 4.1 kB of Wordbrace. [The guide](docs/guide.md) show
 ## Speed
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/speed-dark.svg?v=1">
-  <img src="docs/assets/speed-light.svg?v=1" alt="Bar chart of e-mails per second for an e-mail with a condition, used again and again, in Bun: Wordbrace 6,830,000, Tempura 6,250,000, Eta 4,330,000, Handlebars 1,740,000, Mustache 1,680,000, LiquidJS 890,000 and Goatee 164,000. Tempura, Eta and Handlebars generate code." width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/speed-dark.svg?v=2">
+  <img src="docs/assets/speed-light.svg?v=2" alt="Bar chart of e-mails per second for an e-mail with a condition, used again and again, in Bun: Wordbrace 6,160,000, Tempura 5,240,000, Eta 3,890,000, Mustache 1,570,000, Handlebars 1,480,000, LiquidJS 805,000 and Goatee 150,000. Tempura, Eta and Handlebars generate code." width="100%">
 </picture>
 
 This is one of 30 tests: five templates, each used again and also read and used once, in Bun, in a compiled Bun program
@@ -88,12 +88,14 @@ engines that generate code were not faster in any test, and cannot run stored te
 
 Where it loses:
 
-- **Size and start.** Wordbrace is 17.4 kB (minified and gzip), with its checker, its safety rules and its messages. A
-  process that loads it and renders one title takes 4.5 ms. Tempura, Mustache, Goatee and Eta are all smaller and start
-  sooner, such as Mustache with 2.8 kB and 3.1 ms. LiquidJS has 25.5 kB and takes 10.7 ms.
-- **Memory of templates that are kept.** 1,000 different templates take 1.4 MB, and 0.6 MB with Goatee.
+- **Size and start.** Wordbrace is 18.6 kB (minified and gzip), with its checker, its safety rules and its messages. A
+  process that loads it and renders one title takes 4.7 ms. Tempura, Mustache, Goatee and Eta are all smaller, and all
+  but Eta start sooner, such as Mustache with 2.8 kB and 3.2 ms. LiquidJS has 25.5 kB and takes 11.2 ms.
+- **Memory of templates that are kept.** 1,000 different templates take 1.5 MB, and 0.6 MB with Goatee.
 - **Titles, and some links that are read and used once.** micromustache has higher numbers there. It does not escape HTML
-  and remembers names from one template to the next, so our rules do not compare it in these tests.
+  and remembers names from one template to the next, so our rules do not compare it in these tests. For a
+  link that is used again they do: Wordbrace is faster in Bun and in a compiled program, and there is no clear
+  difference in `workerd`.
 
 [All results](docs/benchmarks.md) have every test, the versions, the computer and how to repeat them.
 

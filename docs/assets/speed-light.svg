@@ -1,15 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="760" height="308" viewBox="0 0 760 308" role="img" aria-labelledby="speed-light-title speed-light-desc" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif">
-<title id="speed-light-title">An e-mail with a condition, used again and again</title><desc id="speed-light-desc">E-mails per second: Wordbrace 6,830,000, Tempura (generates code) 6,250,000, Eta (generates code) 4,330,000, Handlebars (generates code) 1,740,000, Mustache 1,680,000, LiquidJS 890,000, Goatee 164,000</desc>
+<title id="speed-light-title">An e-mail with a condition, used again and again</title><desc id="speed-light-desc">E-mails per second: Wordbrace 6,160,000, Tempura (generates code) 5,240,000, Eta (generates code) 3,890,000, Mustache 1,570,000, Handlebars (generates code) 1,480,000, LiquidJS 805,000, Goatee 150,000</desc>
 <rect width="760" height="308" rx="8" fill="#ffffff"/>
 <text x="20" y="30" font-size="16" fill="#1f2328" font-weight="700">An e-mail with a condition, used again and again</text>
 <text x="20" y="50" font-size="12" fill="#59636e">Engines that escape HTML, in Bun 1.5.0, measured on 2026-12-23. Those that generate code cannot run stored templates in Workers.</text>
 <line x1="190" y1="72" x2="190" y2="270" stroke="#d1d9e0"/>
-<text x="180" y="92" font-size="12" fill="#1f2328" text-anchor="end" font-weight="700">Wordbrace</text><rect x="190" y="78" width="450" height="19" rx="3" fill="#0f766e"/><text x="646" y="92" font-size="12" fill="#1f2328" font-weight="700">6,830,000</text>
-<text x="180" y="120" font-size="12" fill="#59636e" text-anchor="end">Tempura (generates code)</text><rect x="190" y="106" width="412" height="19" rx="3" fill="#6e7681"/><text x="608" y="120" font-size="12" fill="#1f2328">6,250,000</text>
-<text x="180" y="148" font-size="12" fill="#59636e" text-anchor="end">Eta (generates code)</text><rect x="190" y="134" width="285" height="19" rx="3" fill="#6e7681"/><text x="481" y="148" font-size="12" fill="#1f2328">4,330,000</text>
-<text x="180" y="176" font-size="12" fill="#59636e" text-anchor="end">Handlebars (generates code)</text><rect x="190" y="162" width="115" height="19" rx="3" fill="#6e7681"/><text x="311" y="176" font-size="12" fill="#1f2328">1,740,000</text>
-<text x="180" y="204" font-size="12" fill="#59636e" text-anchor="end">Mustache</text><rect x="190" y="190" width="111" height="19" rx="3" fill="#6e7681"/><text x="307" y="204" font-size="12" fill="#1f2328">1,680,000</text>
-<text x="180" y="232" font-size="12" fill="#59636e" text-anchor="end">LiquidJS</text><rect x="190" y="218" width="59" height="19" rx="3" fill="#6e7681"/><text x="255" y="232" font-size="12" fill="#1f2328">890,000</text>
-<text x="180" y="260" font-size="12" fill="#59636e" text-anchor="end">Goatee</text><rect x="190" y="246" width="11" height="19" rx="3" fill="#6e7681"/><text x="207" y="260" font-size="12" fill="#1f2328">164,000</text>
+<text x="180" y="92" font-size="12" fill="#1f2328" text-anchor="end" font-weight="700">Wordbrace</text><rect x="190" y="78" width="450" height="19" rx="3" fill="#0f766e"/><text x="646" y="92" font-size="12" fill="#1f2328" font-weight="700">6,160,000</text>
+<text x="180" y="120" font-size="12" fill="#59636e" text-anchor="end">Tempura (generates code)</text><rect x="190" y="106" width="383" height="19" rx="3" fill="#6e7681"/><text x="579" y="120" font-size="12" fill="#1f2328">5,240,000</text>
+<text x="180" y="148" font-size="12" fill="#59636e" text-anchor="end">Eta (generates code)</text><rect x="190" y="134" width="284" height="19" rx="3" fill="#6e7681"/><text x="480" y="148" font-size="12" fill="#1f2328">3,890,000</text>
+<text x="180" y="176" font-size="12" fill="#59636e" text-anchor="end">Mustache</text><rect x="190" y="162" width="114" height="19" rx="3" fill="#6e7681"/><text x="310" y="176" font-size="12" fill="#1f2328">1,570,000</text>
+<text x="180" y="204" font-size="12" fill="#59636e" text-anchor="end">Handlebars (generates code)</text><rect x="190" y="190" width="108" height="19" rx="3" fill="#6e7681"/><text x="304" y="204" font-size="12" fill="#1f2328">1,480,000</text>
+<text x="180" y="232" font-size="12" fill="#59636e" text-anchor="end">LiquidJS</text><rect x="190" y="218" width="59" height="19" rx="3" fill="#6e7681"/><text x="255" y="232" font-size="12" fill="#1f2328">805,000</text>
+<text x="180" y="260" font-size="12" fill="#59636e" text-anchor="end">Goatee</text><rect x="190" y="246" width="11" height="19" rx="3" fill="#6e7681"/><text x="207" y="260" font-size="12" fill="#1f2328">150,000</text>
 <text x="190" y="294" font-size="11" fill="#59636e">E-mails per second, higher is better</text>
 </svg>
