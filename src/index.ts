@@ -6,6 +6,7 @@ import type { Names, ValuesOf } from "./names.ts";
 import { hasDate, readNames } from "./names.ts";
 import type { Shared } from "./parts.ts";
 import { Made } from "./parts.ts";
+import { readPlain } from "./plain.ts";
 import type { Problem } from "./problem.ts";
 import type { Rendered, Setup } from "./render.ts";
 
@@ -115,14 +116,22 @@ export function templates<const N extends Names>(options: Options<N>): Engine<N>
   };
   const shared: Shared = { rules, setup, added };
   const checkOne = (source: string): Checked<N> => {
+    const plain = readPlain(source, shared);
+    if (plain !== undefined) {
+      return { ok: true, template: plain, warnings: [] };
+    }
     const { steps, uses, mistakes, warnings } = check(source, rules);
     return mistakes.length > 0
       ? { ok: false, mistakes, warnings }
-      : { ok: true, template: new Made(source, uses, steps, shared), warnings };
+      : { ok: true, template: new Made(source, uses, shared, steps), warnings };
   };
   return {
     check: checkOne,
     compile: (source) => {
+      const plain = readPlain(source, shared);
+      if (plain !== undefined) {
+        return plain;
+      }
       const checked = checkOne(source);
       if (!checked.ok) {
         throw new TemplateError(checked.mistakes);

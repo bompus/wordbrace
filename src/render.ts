@@ -26,7 +26,9 @@ export type Rendered =
 
 /** What one render knows. */
 class Run {
-  out = "";
+  private out = "";
+  /** Fixed text that is joined together with the value behind it, in one step. */
+  private before = "";
   steps = 0;
   /** What the host gave, and the item of each list around the place that is being written. */
   readonly slots: unknown[];
@@ -38,6 +40,8 @@ class Run {
   /** Whether anything in it is not plain, so that it has to be looked at when it is complete. */
   isLoose = false;
   problems: Map<string, Problem> | undefined;
+  /** All steps, when a long list may end this render. */
+  leaves: readonly Step[] | undefined;
 
   constructor(values: unknown, source: string, setup: Setup) {
     this.slots = [values];
@@ -56,14 +60,34 @@ class Run {
 
   /** Makes sure that this many characters more still fit. */
   fit(length: number): void {
-    if (this.out.length + length > this.setup.maxOutput) {
+    if (this.length + length > this.setup.maxOutput) {
       throw new Stop(`The text has more than ${this.setup.maxOutput} characters.`);
     }
   }
 
+  get length(): number {
+    return this.out.length + this.before.length;
+  }
+
   add(text: string): void {
     this.fit(text.length);
-    this.out += text;
+    this.out = `${this.out}${this.before}${text}`;
+    this.before = "";
+  }
+
+  addFixed(text: string): void {
+    this.fit(text.length);
+    if (this.before !== "") {
+      this.out += this.before;
+    }
+    this.before = text;
+  }
+
+  /** All that was written so far. */
+  text(): string {
+    this.out += this.before;
+    this.before = "";
+    return this.out;
   }
 
   /** Escaping makes a text longer, never shorter, so a text that does not fit is not escaped. */
@@ -113,6 +137,49 @@ export const NOT_IN_A_LINE = /\r\n|[\p{Cc}\u2028\u2029]/gu;
 /** Ends a render that is over a limit. */
 class Stop extends Error {}
 
+/** Thrown at a long list, for which functions are worth it in one render. */
+const LONG_LIST: unknown = {};
+const LONG = 50;
+
+/** Whether a tag in it writes a whole list, as in `{{papers as "list"}}`. */
+export const writesList = (step: Step): boolean => {
+  switch (step.type) {
+    case "value":
+      return step.parts.some((part) => typeof part !== "string" && part.shape.kind === "list");
+    case "if":
+      return (
+        step.otherwise.some(writesList) || step.branches.some((one) => one.body.some(writesList))
+      );
+    case "each":
+      return step.body.some(writesList) || step.otherwise.some(writesList);
+    case "text":
+    case "address-start":
+    case "slash":
+    case "loose":
+    case "address-end":
+      return false;
+  }
+};
+
+/** Writes a checked template with these values, or gives `undefined` when there is a long list in them. */
+export function renderShort(
+  source: string,
+  steps: readonly Step[],
+  setup: Setup,
+  values: unknown,
+): Rendered | undefined {
+  const run = new Run(values, source, setup);
+  run.leaves = steps;
+  try {
+    return finish(run, steps);
+  } catch (error) {
+    if (error !== LONG_LIST) {
+      throw error;
+    }
+    return undefined;
+  }
+}
+
 /** Writes a checked template with these values. */
 export function render(
   source: string,
@@ -120,7 +187,11 @@ export function render(
   setup: Setup,
   values: unknown,
 ): Rendered {
-  const run = new Run(values, source, setup);
+  return finish(new Run(values, source, setup), steps);
+}
+
+function finish(run: Run, steps: readonly Step[]): Rendered {
+  const { source, setup } = run;
   try {
     writeAll(run, steps);
     if (setup.output === "url") {
@@ -137,12 +208,12 @@ export function render(
     return { ok: false, problems: [...run.problems.values()] };
   }
   // Every line break and control character, wherever it came from.
-  const text = setup.output === "line" ? run.out.replace(NOT_IN_A_LINE, " ") : run.out;
+  const text = setup.output === "line" ? run.text().replace(NOT_IN_A_LINE, " ") : run.text();
   return { ok: true, text };
 }
 
 function endAddress(run: Run, span: Span): void {
-  if (run.hasPart && run.isLoose && !staysInPlace(run.out.slice(run.addressAt))) {
+  if (run.hasPart && run.isLoose && !staysInPlace(run.text().slice(run.addressAt))) {
     const message = "With these values, the address would lead somewhere else.";
     run.report(span, "wrong-value", message);
   }
@@ -169,7 +240,7 @@ function writeAll(run: Run, steps: readonly Step[]): void {
     const step = steps[index]!;
     switch (step.type) {
       case "text":
-        run.add(step.text);
+        run.addFixed(step.text);
         break;
       case "value":
         run.count(1);
@@ -182,11 +253,11 @@ function writeAll(run: Run, steps: readonly Step[]): void {
         repeat(run, step);
         break;
       case "address-start":
-        run.addressAt = run.out.length;
+        run.addressAt = run.length;
         break;
       case "slash":
         // Its length says enough. To look at the text, all of it would have to be put together.
-        if (run.out.length - run.addressAt === 1) {
+        if (run.length - run.addressAt === 1) {
           run.isLoose = true;
         }
         break;
@@ -366,6 +437,13 @@ function repeat(run: Run, { access, slot, body, otherwise }: StepOf<"each">): vo
   if (!Array.isArray(value) || value.length === 0 || shape.kind !== "list") {
     writeAll(run, otherwise);
     return;
+  }
+  if (run.leaves !== undefined && value.length > LONG) {
+    // Without functions, nothing would be won, and what ran so far would run twice.
+    if (!run.leaves.some(writesList)) {
+      throw LONG_LIST;
+    }
+    run.leaves = undefined;
   }
   const { item } = shape;
   for (const one of value as readonly unknown[]) {

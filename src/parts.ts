@@ -3,7 +3,7 @@ import { check } from "./check.ts";
 import { makeFast } from "./fast.ts";
 import type { KnownFormat } from "./formats.ts";
 import type { Rendered, Setup } from "./render.ts";
-import { render } from "./render.ts";
+import { render, renderShort } from "./render.ts";
 
 /** What all templates of one engine share. */
 export interface Shared {
@@ -33,35 +33,65 @@ export class Made {
    * Reading a template takes a few thousandths of a millisecond, so one that is not in use keeps only its text: the
    * steps go when the memory is needed, and are read again.
    */
-  #steps: WeakRef<readonly Step[]>;
-  #fast: ((values: unknown) => string | undefined) | undefined = undefined;
+  #steps: WeakRef<readonly Step[]> | undefined;
+  #fast: ((values: unknown) => string | undefined) | undefined;
   #kept: readonly Step[] | undefined = undefined;
   #times = 0;
 
-  constructor(source: string, uses: readonly string[], steps: readonly Step[], shared: Shared) {
+  /** Of a template that has its function already, the steps are read when somebody asks for them. */
+  constructor(
+    source: string,
+    uses: readonly string[],
+    shared: Shared,
+    made: readonly Step[] | ((values: unknown) => Rendered | undefined),
+  ) {
     this.source = source;
     this.uses = uses;
     this.#shared = shared;
-    this.#steps = new WeakRef(steps);
-    // It also works without its template, as in `const { render } = template`.
-    this.render = (values) => this.#render(values);
+    // Both also work without their template, as in `const { render } = template`. They are made in methods of their
+    // own: a function made here would keep `made`, and with it the steps.
+    if (typeof made === "function") {
+      this.render = this.#rendersWith(made);
+    } else {
+      this.#steps = new WeakRef(made);
+      this.render = this.#renders();
+    }
+  }
+
+  #rendersWith(write: (values: unknown) => Rendered | undefined): Made["render"] {
+    return (values) => write(values) ?? this.#explain(values);
+  }
+
+  #renders(): Made["render"] {
+    return (values) => this.#render(values);
   }
 
   #render(values: unknown): Rendered {
-    if (this.#times <= FEW && ++this.#times > FEW) {
+    if (this.#times <= FEW) {
+      const rendered =
+        ++this.#times > FEW
+          ? undefined
+          : renderShort(this.source, this.#read(), this.#shared.setup, values);
+      if (rendered !== undefined) {
+        return rendered;
+      }
+      this.#times = FEW + 1;
       const steps = this.#read();
       this.#fast = makeFast(steps, this.#shared.setup);
       // A template that is in use without functions keeps its steps.
       this.#kept = this.#fast === undefined ? steps : undefined;
     }
     const text = this.#fast?.(values);
-    return text === undefined
-      ? render(this.source, this.#read(), this.#shared.setup, values)
-      : { ok: true, text };
+    return text === undefined ? this.#explain(values) : { ok: true, text };
+  }
+
+  /** The ordinary renderer writes every template, and says what is wrong. */
+  #explain(values: unknown): Rendered {
+    return render(this.source, this.#read(), this.#shared.setup, values);
   }
 
   #read(): readonly Step[] {
-    let steps = this.#kept ?? this.#steps.deref();
+    let steps = this.#kept ?? this.#steps?.deref();
     if (steps === undefined) {
       ({ steps } = check(this.source, this.#shared.rules));
       this.#steps = new WeakRef(steps);

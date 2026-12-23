@@ -436,6 +436,13 @@ describe("the engine", () => {
       expect(template.render(values)).toEqual({ ok: true, text: "ab" });
       expect(written).toBe(use);
     }
+    const students = Array.from({ length: 60 }, () => ({ name: "a", papers: [] }));
+    const long = engine("text", { formats }).compile(
+      '{{first_name as "count"}}{{each s in students}}{{s.name}}{{/each}}{{papers as "list"}}',
+    );
+    written = 0;
+    expect(long.render({ first_name: "x", students, papers: ["b"] }).ok).toBe(true);
+    expect(written).toBe(1);
   });
 
   test("everything in a group that is missing is missing", () => {
@@ -497,6 +504,23 @@ describe("the engine", () => {
       expect(template.render({ first_name: "Ann" })).toEqual({ ok: true, text: `Ann ${index}` });
       expect(template.render({}).ok).toBe(false);
     }
+  });
+
+  test("a template that is not in use lets go of its steps", async () => {
+    const all = Array.from({ length: 200 }, (_, index) =>
+      engine("text").compile(`{{if approved}}{{first_name}}{{/if}} ${index}`),
+    );
+    const before = new WeakSet(
+      all.map((template) => {
+        template.render({ first_name: "Ann", approved: true });
+        return Made.partsOf(template)!.steps;
+      }),
+    );
+    await Bun.sleep(1);
+    Bun.gc(true);
+    // One or two can still be on the stack.
+    const kept = all.filter((template) => before.has(Made.partsOf(template)!.steps));
+    expect(kept.length).toBeLessThan(20);
   });
 
   test("the types of the values follow the names", () => {

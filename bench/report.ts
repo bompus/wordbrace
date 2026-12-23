@@ -247,7 +247,8 @@ templates, made into functions by \`wordbrace/build\` before the program started
 
 In the link, ${encoding} encode the value for an address, each in the way that its documentation
 shows. The others document no way of their own, so they escape the value for HTML or put it in as it is. Only Wordbrace
-also checks where the address leads.
+also checks where the address leads. micromustache remembers the names that it read, also for other templates,
+and has no way to turn that off, so its first use is a little faster here than the rules mean.
 
 ${speedSection("In Bun", fromSpeeds(results.bunSpeed), fromSpeeds(results.bunSpeed, "median"))}
 ${speedSection("In a compiled program", fromSpeeds(results.compiledSpeed), fromSpeeds(results.compiledSpeed, "median"))}

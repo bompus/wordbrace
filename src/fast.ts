@@ -2,7 +2,7 @@ import { encodePart, isPlainPart, staysInPlace } from "./address.ts";
 import type { Access, Step } from "./check.ts";
 import { escapeHtml } from "./escape.ts";
 import type { Setup } from "./render.ts";
-import { NOT_IN_A_LINE } from "./render.ts";
+import { NOT_IN_A_LINE, writesList } from "./render.ts";
 import { isMet, readOne, stateOf, textOf } from "./values.ts";
 
 /** What one render knows, besides its text. */
@@ -175,7 +175,7 @@ class Maker {
           if (typeof value !== "number" || !Number.isFinite(value)) {
             throw LEAVE;
           }
-          return out + before + value;
+          return `${out}${before}${value}`;
         };
       }
       const wrap = writing === "text" || this.setup.output !== "html" ? asIs : escapeHtml;
@@ -185,7 +185,7 @@ class Maker {
         if (typeof value !== "string" || value === "" || out.length + value.length > room) {
           throw LEAVE;
         }
-        return out + before + wrap(value);
+        return `${out}${before}${wrap(value)}`;
       };
     }
     const choices = parts.map((part, index) =>
@@ -206,7 +206,7 @@ class Maker {
           if (out.length + text.length > room) {
             throw LEAVE;
           }
-          return out + before + wrap(state, text, parts[index]);
+          return `${out}${before}${wrap(state, text, parts[index])}`;
         }
       }
       if (!isLeft) {
@@ -335,26 +335,6 @@ class Maker {
     };
   }
 }
-
-/** Whether a tag in it writes a whole list, as in `{{papers as "list"}}`. */
-const writesList = (step: Step): boolean => {
-  switch (step.type) {
-    case "value":
-      return step.parts.some((part) => typeof part !== "string" && part.shape.kind === "list");
-    case "if":
-      return (
-        step.otherwise.some(writesList) || step.branches.some((one) => one.body.some(writesList))
-      );
-    case "each":
-      return step.body.some(writesList) || step.otherwise.some(writesList);
-    case "text":
-    case "address-start":
-    case "slash":
-    case "loose":
-    case "address-end":
-      return false;
-  }
-};
 
 const holdsList = (step: Step): boolean =>
   step.type === "each" ||

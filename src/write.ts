@@ -67,7 +67,8 @@ class Writer {
   private flush(): void {
     if (this.pending.length > 0) {
       this.lines.push(
-        `o += ${this.pending.join(" + ")};`,
+        // In one step: "+" would make a text for each of them.
+        `o = \`\${o}${this.pending.map((one) => `\${${one}}`).join("")}\`;`,
         `if (o.length > ${this.setup.maxOutput}) return;`,
       );
       this.pending = [];
