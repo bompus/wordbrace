@@ -1,0 +1,119 @@
+# Guide
+
+## Check a template and render it
+
+Say which names a template may use and what each of them is. The engine then checks what somebody wrote.
+
+```ts
+import { templates } from "wordbrace";
+
+const welcome = templates({
+  output: "html",
+  names: {
+    first_name: "text",
+    approved: "yes-no",
+    start_date: "date",
+    students: { list: { name: "text", grade: "number" } },
+  },
+  locale: "en-US",
+  timeZone: "America/Denver",
+});
+
+const checked = welcome.check(`<p>Hello {{first_name or "there"}},</p>
+<ul>
+{{each student in students}}
+  <li>{{student.name}}, grade {{student.grade}}</li>
+{{/each}}
+</ul>`);
+
+if (checked.ok) {
+  const result = checked.template.render({
+    first_name: "Kay",
+    approved: true,
+    start_date: "2027-01-05",
+    students: [{ name: "Ann & Bo", grade: 3 }],
+  });
+  console.log(result.ok ? result.text : result.problems);
+} else {
+  console.log(checked.mistakes);
+}
+```
+
+A mistake has a `message` for people, a `code` for programs, its `line`, `column` and `length`, and often a
+`suggestion` that can replace the marked part.
+
+`checked.template.uses` lists every name in the template, such as `students.name`. Compare it with what the
+reader may see before you render.
+
+For a template in your own code, `welcome.compile(source)` returns the template and throws a `TemplateError` when
+there is a mistake.
+
+## What people can write
+
+| To do this                 | Write                                                        |
+| -------------------------- | ------------------------------------------------------------ |
+| Print a value              | `{{first_name}}` or `{{family.teacher.name}}`                |
+| Use something else instead | `{{nickname or first_name or "there"}}`                      |
+| Choose a format            | `{{start_date as "long date"}}`                              |
+| Ask if something is there  | `{{if approved}} … {{else if waiting}} … {{else}} … {{/if}}` |
+| Ask the opposite           | `{{if not approved}} … {{/if}}`                              |
+| Compare with a text        | `{{if status is "paid"}}` or `{{if status is not "paid"}}`   |
+| Repeat for a list          | `{{each student in students}} … {{else}} none {{/each}}`     |
+| Print braces               | `{{"{{"}}`                                                   |
+
+## Kinds of names
+
+| Kind                                 | The value                                                  |
+| ------------------------------------ | ---------------------------------------------------------- |
+| `"text"`                             | text                                                       |
+| `"number"`                           | a number                                                   |
+| `"yes-no"`                           | `true` or `false`; only for `if`                           |
+| `"date"`                             | a `Date`, a day such as `"2027-01-05"`, or a full ISO time |
+| `"link"`                             | an `http`, `https`, `mailto` or `tel` address              |
+| `"html"`                             | HTML that you made safe; it is written as it is            |
+| `{ kind: "choice", of: ["a", "b"] }` | one of these texts                                         |
+| `{ list: … }`                        | a list of any kind                                         |
+| `{ group: { … } }`, or only `{ … }`  | an object with names of its own                            |
+
+Add `optional: true` when a value can be missing: `{ kind: "text", optional: true }`. The check then warns where
+nothing takes its place.
+
+## Outputs
+
+- `"text"`: plain text.
+- `"line"`: one line, for titles and subjects. Line breaks become spaces.
+- `"html"`: values are escaped, and refused where no value is safe, such as in a script.
+- `"url"`: one web address. Values are encoded and cannot choose the host.
+
+Wordbrace does not clean the HTML of the template itself. Clean it when you do not trust its author.
+
+## Missing values
+
+A value is missing when it is absent, `null` or empty text. Without a fallback, `render` returns
+`{ ok: false, problems }`, so that you can hold an e-mail back. With `missing: "empty"` it leaves nothing there.
+
+## Formats
+
+There are `"date"`, `"long date"`, `"time"`, `"date and time"`, `"number"` and `"list"`. Add your own:
+
+```ts
+const invoice = templates({
+  output: "text",
+  names: { total: "number" },
+  locale: "en-US",
+  timeZone: "America/Denver",
+  formats: {
+    money: { for: "number", write: (value) => `$${value.toFixed(2)}` },
+  },
+});
+invoice.compile('Total: {{total as "money"}}').render({ total: 12 });
+// { ok: true, text: "Total: $12.00" }
+```
+
+A format gets a checked value, and what it returns is escaped like any other value.
+
+## Limits
+
+A template can have 100,000 characters and 10 blocks inside each other. One render can run 100,000 tags and list
+items and write 1,000,000 characters. Change them with `limits: { source, depth, steps, output }`. A format that
+you add is your own code, and these limits do not stop it.

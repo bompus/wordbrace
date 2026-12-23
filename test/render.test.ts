@@ -1,0 +1,359 @@
+import { describe, expect, test } from "bun:test";
+import { escapeHtml, escapeInJs } from "../src/escape.ts";
+import type { Output } from "../src/index.ts";
+import { TemplateError, templates } from "../src/index.ts";
+
+const names = {
+  first_name: "text",
+  nickname: { kind: "text", optional: true },
+  approved: "yes-no",
+  waiting: { kind: "yes-no", optional: true },
+  start_date: "date",
+  grade: "number",
+  status: { kind: "choice", of: ["open", "paid"] },
+  site: "link",
+  body: "html",
+  papers: { list: "text" },
+  guests: { list: "text", optional: true },
+  family: { group: { teacher: { name: "text" } }, optional: true },
+  students: { list: { name: "text", papers: { list: "text" } } },
+} as const;
+
+const place = { locale: "en-US", timeZone: "America/Denver" };
+const engine = (output: Output, more: object = {}): any =>
+  templates({ names, output, ...place, ...more } as any);
+
+const render = (source: string, values: object, output: Output = "text", more = {}): any =>
+  engine(output, more).compile(source).render(values);
+
+const text = (source: string, values: object, output: Output = "text", more = {}): string => {
+  const result = render(source, values, output, more);
+  expect(result.problems).toBeUndefined();
+  return result.text;
+};
+
+const messages = (source: string, values: object, output: Output = "text", more = {}): string[] =>
+  render(source, values, output, more).problems.map((one: any) => one.message);
+
+describe("the examples of the design", () => {
+  test("an e-mail with a list", () => {
+    const source = `<p>Hello {{first_name or "there"}},</p>
+<ul>
+{{each student in students}}
+  <li>{{student.name}}: {{student.papers as "list"}}</li>
+{{/each}}
+</ul>`;
+    const values = {
+      first_name: "",
+      students: [
+        { name: "Ann & Bo", papers: ["<b>", "photo", "x"] },
+        { name: 'O\'Neil "Q"', papers: ["y"] },
+      ],
+    };
+    expect(text(source, values, "html")).toBe(`<p>Hello there,</p>
+<ul>
+  <li>Ann &amp; Bo: &lt;b&gt;, photo, and x</li>
+  <li>O&#x27;Neil &quot;Q&quot;: y</li>
+</ul>`);
+  });
+
+  test("an e-mail with a condition", () => {
+    const source = `{{if approved}}
+Your place is confirmed. School starts on {{start_date as "long date"}}.
+{{else}}
+We still need: {{papers as "list"}}.
+{{/if}}`;
+    expect(text(source, { approved: true, start_date: "2027-01-05" })).toBe(
+      "Your place is confirmed. School starts on January 5, 2027.\n",
+    );
+    expect(text(source, { approved: false, papers: ["birth certificate", "photo"] })).toBe(
+      "We still need: birth certificate and photo.\n",
+    );
+  });
+
+  test("a title and a link", () => {
+    expect(text("{{first_name}} ({{grade}})", { first_name: "A\r\nB\tC", grade: 0 }, "line")).toBe(
+      "A B C (0)",
+    );
+    const link = "https://school.example/search?name={{first_name}}";
+    expect(text(link, { first_name: "O'Neil & Lee" }, "url")).toBe(
+      "https://school.example/search?name=O%27Neil%20%26%20Lee",
+    );
+  });
+});
+
+describe("conditions", () => {
+  const isYes = (condition: string, values: object): boolean =>
+    text(`{{if ${condition}}}y{{else}}n{{/if}}`, values) === "y";
+
+  test.each([
+    ["approved", { approved: true }, true],
+    ["approved", { approved: false }, false],
+    ["not approved", { approved: false }, true],
+    ["waiting", {}, false],
+    ["first_name", { first_name: "no" }, true],
+    ["first_name", { first_name: "" }, false],
+    ["first_name", {}, false],
+    ["grade", { grade: 0 }, true],
+    ["papers", { papers: [] }, false],
+    ["papers", { papers: ["x"] }, true],
+    ["family", { family: { teacher: {} } }, true],
+    ["family", {}, false],
+    ["family.teacher.name", { family: null }, false],
+    ['status is "paid"', { status: "paid" }, true],
+    ['status is not "paid"', { status: "open" }, true],
+    ['status is "paid"', {}, false],
+    ['status is not "paid"', {}, true],
+    ['first_name is ""', { first_name: "" }, false],
+    ['first_name is not ""', { first_name: "" }, true],
+  ])("%s with %j", (condition, values, expected) => {
+    expect(isYes(condition, values)).toBe(expected);
+  });
+
+  test("the first that is true is used", () => {
+    const source = "{{if approved}}1{{else if waiting}}2{{else if first_name}}3{{/if}}";
+    expect(text(source, { approved: false, waiting: true, first_name: "x" })).toBe("2");
+    expect(text(source, { approved: false })).toBe("");
+  });
+});
+
+describe("missing and wrong values", () => {
+  test("a missing value holds the text back, with its place", () => {
+    const result = render("Hi {{first_name}}\n{{grade}}", {});
+    expect(result.ok).toBe(false);
+    expect(result.problems).toEqual([
+      {
+        code: "missing-value",
+        message: 'There is no value for "first_name".',
+        line: 1,
+        column: 6,
+        length: 10,
+      },
+      {
+        code: "missing-value",
+        message: 'There is no value for "grade".',
+        line: 2,
+        column: 3,
+        length: 5,
+      },
+    ]);
+  });
+
+  test("a yes-no or a list that is not there is reported, unless it is optional", () => {
+    expect(messages("{{if approved}}{{/if}}", {})).toHaveLength(1);
+    expect(messages("{{each p in papers}}{{/each}}", {})).toHaveLength(1);
+    expect(text("{{each g in guests}}{{else}}none{{/each}}", {})).toBe("none");
+  });
+
+  test("with `empty`, a missing value leaves nothing", () => {
+    const more = { missing: "empty" };
+    const source = "[{{first_name}}{{if approved}}x{{/if}}{{each p in papers}}{{/each}}]";
+    expect(text(source, {}, "text", more)).toBe("[]");
+  });
+
+  test("a fallback takes its place, also one that is empty", () => {
+    expect(text('{{nickname or first_name or "x"}}', { first_name: "F" })).toBe("F");
+    expect(text('{{nickname or first_name or "x"}}', {})).toBe("x");
+    expect(text('[{{nickname or ""}}]', {})).toBe("[]");
+  });
+
+  test.each([
+    ["{{first_name}}", { first_name: 3 }, 'The value of "first_name" is not text.'],
+    ["{{grade}}", { grade: "3" }, 'The value of "grade" is not a number.'],
+    ["{{grade}}", { grade: Number.NaN }, 'The value of "grade" is not a number.'],
+    ["{{start_date}}", { start_date: "2027-02-30" }, 'The value of "start_date" is not a date.'],
+    ["{{start_date}}", { start_date: "5 May" }, 'The value of "start_date" is not a date.'],
+    ["{{status}}", { status: "gone" }, 'The value of "status" is not one of its choices.'],
+    ["{{site}}", { site: "javascript:alert(1)" }, 'The value of "site" is not an address.'],
+    ["{{if approved}}{{/if}}", { approved: "no" }, 'The value of "approved" is not true or false.'],
+    ["{{each p in papers}}{{/each}}", { papers: "x" }, 'The value of "papers" is not a list.'],
+    ['{{papers as "list"}}', { papers: ["a", 3] }, 'A value in "papers" is not text.'],
+    ["{{each p in papers}}x{{/each}}", { papers: [3] }, 'A value in "papers" is not text.'],
+    [
+      '{{family.teacher.name or "x"}}',
+      { family: 4 },
+      'A part of "family.teacher.name" is not an object.',
+    ],
+    [
+      '{{start_date as "time"}}',
+      { start_date: "2027-01-05" },
+      '"start_date" is a day without a time.',
+    ],
+  ])("%s with %j", (source, values, message) => {
+    expect(messages(source, values)).toEqual([message]);
+  });
+
+  test("the same place is reported once, however long the list is", () => {
+    const students = Array.from({ length: 50 }, () => ({}));
+    expect(messages("{{each s in students}}{{s.name}}{{/each}}", { students })).toHaveLength(1);
+  });
+
+  test("only what an object itself holds can be read", () => {
+    const values = Object.create({ first_name: "inherited" });
+    expect(messages("{{first_name}}", values)).toHaveLength(1);
+  });
+});
+
+describe("formats", () => {
+  test("dates follow the time zone, and days do not", () => {
+    const source = '{{start_date}} | {{start_date as "date and time"}}';
+    const values = { start_date: "2027-01-05T03:00:00Z" };
+    expect(text(source, values).replaceAll("\u202f", " ")).toBe(
+      "Jan 4, 2027 | Jan 4, 2027, 8:00 PM",
+    );
+    expect(text("{{start_date}}", { start_date: new Date(values.start_date) })).toBe("Jan 4, 2027");
+    expect(text("{{start_date}}", { start_date: "2027-01-05" })).toBe("Jan 5, 2027");
+  });
+
+  test("a format of the host gets the checked value, and is escaped", () => {
+    const seen: unknown[] = [];
+    const formats = {
+      money: {
+        for: "number",
+        write: (value: number, context: unknown) => (seen.push(value, context), `<$${value}>`),
+      },
+    };
+    expect(text('{{grade as "money"}}', { grade: 3 }, "html", { formats })).toBe("&lt;$3&gt;");
+    expect(seen).toEqual([3, place]);
+  });
+
+  test("numbers", () => {
+    expect(text('{{grade}} {{grade as "number"}}', { grade: 12345.5 })).toBe("12345.5 12,345.5");
+  });
+});
+
+describe("HTML and addresses", () => {
+  test("finished HTML is written as it is, and its fallback is not", () => {
+    expect(text("{{body}}", { body: "<b>x</b>" }, "html")).toBe("<b>x</b>");
+    expect(text("{{body or first_name}}", { first_name: "<b>" }, "html")).toBe("&lt;b&gt;");
+  });
+
+  test("a link and a part of an address", () => {
+    const source = '<a href="{{site}}">x</a><a href="/s/{{first_name}}?g={{grade}}#x">y</a>';
+    const values = { site: "https://school.example/?a=1&b='2'", first_name: "a/b'\"", grade: 3 };
+    expect(text(source, values, "html")).toBe(
+      '<a href="https://school.example/?a=1&amp;b=&#x27;2&#x27;">x</a>' +
+        '<a href="/s/a%2Fb%27%22?g=3#x">y</a>',
+    );
+  });
+
+  test.each([
+    ["/s/{{first_name}}/edit", { first_name: ".." }],
+    ["/s/{{first_name}}", { first_name: "." }],
+    ["/s/.{{first_name}}", { first_name: "." }],
+    ["/s/%{{first_name}}/x", { first_name: "2e" }],
+    ["/{{first_name}}/{{status}}", { first_name: "", status: "open" }],
+    ["/{{first_name}}/open", {}],
+  ])("an address that would lead elsewhere is a problem: %s with %j", (source, values) => {
+    const more = { missing: "empty" };
+    const message = "With these values, the address would lead somewhere else.";
+    expect(messages(source, values, "url", more)).toEqual([message]);
+    expect(messages(`<a href="${source}">`, values, "html", more)).toEqual([message]);
+  });
+
+  test("dots elsewhere in an address are fine", () => {
+    expect(text("/s/a{{first_name}}?x={{first_name}}", { first_name: ".." }, "url")).toBe(
+      "/s/a..?x=..",
+    );
+    expect(text("/s/{{first_name}}", { first_name: "\ud800" }, "url")).toBe("/s/%EF%BF%BD");
+  });
+
+  test("both ways to escape write the same", () => {
+    const parts = ["&", "<", ">", '"', "'", "a", "é", "😀", "plain text ", ""];
+    for (let round = 0; round < 2000; round++) {
+      const one = Array.from({ length: round % 40 }, () => parts[Math.floor(Math.random() * 10)]);
+      expect(escapeInJs(one.join(""))).toBe(escapeHtml(one.join("")));
+    }
+  });
+});
+
+describe("limits", () => {
+  const students = Array.from({ length: 1000 }, () => ({ name: "x", papers: [] }));
+  test("steps, also with nothing in the list", () => {
+    const source = "{{each a in students}}{{each b in students}}{{/each}}{{/each}}";
+    expect(messages(source, { students })).toEqual([
+      "This template does more than 100000 steps with these values.",
+    ]);
+    const papers = Array.from({ length: 200_000 }, () => "x");
+    expect(messages('{{papers as "list"}}', { papers })).toHaveLength(1);
+  });
+
+  test("a step is a tag that runs or an item that is visited", () => {
+    const one = { limits: { steps: 1 } };
+    expect(text("Hi {{first_name}}!", { first_name: "A" }, "text", one)).toBe("Hi A!");
+    const source = "{{if approved}}{{else if waiting}}{{/if}}";
+    expect(messages(source, { approved: false, waiting: true }, "text", one)).toHaveLength(1);
+  });
+
+  test("a list that is too long is not put together first", () => {
+    const papers = ["x".repeat(6), "y".repeat(6)];
+    expect(
+      messages('{{papers as "list"}}', { papers }, "text", { limits: { output: 11 } }),
+    ).toEqual(["The text has more than 11 characters."]);
+  });
+
+  test("the length of the result", () => {
+    const more = { limits: { output: 10 } };
+    const message = "The text has more than 10 characters.";
+    expect(text("{{first_name}}", { first_name: "x".repeat(10) }, "text", more)).toHaveLength(10);
+    expect(messages("{{first_name}}", { first_name: "x".repeat(11) }, "text", more)).toEqual([
+      message,
+    ]);
+    expect(messages("{{first_name}}", { first_name: "&&&" }, "html", more)).toEqual([message]);
+    expect(messages("12345678901", {}, "text", more)).toEqual([message]);
+  });
+});
+
+describe("the engine", () => {
+  test("check gives the template or the mistakes", () => {
+    const good = engine("text").check("{{first_name}}");
+    expect([good.ok, good.template.uses, good.warnings]).toEqual([true, ["first_name"], []]);
+    const bad = engine("text").check("{{frist_name}}");
+    expect([bad.ok, bad.mistakes[0].suggestion]).toEqual([false, "first_name"]);
+  });
+
+  test("compile throws with every mistake", () => {
+    const compile = (): unknown => engine("text").compile("{{x}}\n{{y}}");
+    expect(compile).toThrow(TemplateError);
+    expect(compile).toThrow('1:3 There is no "x".\n2:3 There is no "y".');
+  });
+
+  test("one template can be rendered many times", () => {
+    const template = engine("text").compile("{{each p in papers}}{{p}}{{/each}}");
+    expect(template.render({ papers: ["a", "b"] }).text).toBe("ab");
+    expect(template.render({ papers: ["c"] }).text).toBe("c");
+  });
+
+  test("wrong options throw", () => {
+    expect(() => engine("text", { limits: { steps: 0 } })).toThrow(RangeError);
+    expect(() => engine("text", { timeZone: "Moon" })).toThrow(RangeError);
+    const write = (): string => "";
+    expect(() => engine("text", { formats: { date: { for: "date", write } } })).toThrow(TypeError);
+    expect(() => engine("text", { formats: { 'a"b': { for: "date", write } } })).toThrow(TypeError);
+  });
+
+  test("the types of the values follow the names", () => {
+    const template = templates({ names, output: "text", ...place }).compile("x");
+    const values = {
+      first_name: "x",
+      approved: true,
+      start_date: new Date(0),
+      grade: 1,
+      status: "paid",
+      site: "https://school.example",
+      body: "",
+      papers: [],
+      students: [{ name: "x", papers: ["y"] }],
+    } as const;
+    expect(template.render(values).ok).toBe(true);
+    // @ts-expect-error a choice that was not declared
+    template.render({ ...values, status: "gone" });
+    // @ts-expect-error an item without its name
+    template.render({ ...values, students: [{ papers: [] }] });
+    const formats = { upper: { for: "number", write: (value: string) => value } } as const;
+    // @ts-expect-error a format that wants another kind than it is for
+    templates({ names, output: "text", ...place, formats });
+    // @ts-expect-error a name that is left out
+    template.render({ first_name: "x" });
+  });
+});
