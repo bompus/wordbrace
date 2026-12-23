@@ -47,7 +47,7 @@ export function readOne(from: unknown, name: string): unknown {
 }
 
 /** Whether a condition is true, or undefined when its value is wrong or not there and nobody can say. */
-export function isMet(shape: Shape, value: unknown, is: string | undefined): boolean | undefined {
+export function isMet(shape: Shape, value: unknown, is?: string): boolean | undefined {
   if (shape.kind === "yes-no" && typeof value === "boolean") {
     return value;
   }

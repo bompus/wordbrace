@@ -307,10 +307,13 @@ class Maker {
         return otherwise(state, item, all);
       }
       for (const one of list as readonly unknown[]) {
+        if (++state.steps > maxSteps) {
+          throw LEAVE;
+        }
         const isFine = isGroup
           ? typeof one === "object" && one !== null && !Array.isArray(one)
           : stateOf(itemShape, one) !== "wrong";
-        if (++state.steps > maxSteps || !isFine) {
+        if (!isFine) {
           throw LEAVE;
         }
         if (isOuter) {

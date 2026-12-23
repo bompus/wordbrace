@@ -37,7 +37,7 @@ export interface Tools {
   /** The text of a value, `null` when it is missing, and `undefined` when it is wrong. */
   readonly text: (shape: Shape, value: unknown, format?: string) => string | null | undefined;
   /** Whether a condition is true, and `undefined` when nobody can say. */
-  readonly yes: (shape: Shape, value: unknown, is: string | undefined) => boolean | undefined;
+  readonly yes: (shape: Shape, value: unknown, is?: string) => boolean | undefined;
   readonly wrong: (shape: Shape, value: unknown) => boolean;
 }
 

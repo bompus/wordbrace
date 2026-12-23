@@ -392,6 +392,26 @@ describe("the engine", () => {
     expect(() => engine("text", { formats: { 'a"b': { for: "date", write } } })).toThrow(TypeError);
   });
 
+  test("no item is looked at when the steps are used up", () => {
+    let looks = 0;
+    const day = new Proxy(new Date(0), {
+      get: () => {
+        looks++;
+        return () => 0;
+      },
+    });
+    const template = templates({
+      ...place,
+      names: { days: { list: "date" } },
+      output: "text",
+      limits: { steps: 1 },
+    }).compile("{{each day in days}}x{{/each}}");
+    for (let use = 0; use < 10; use++) {
+      expect(template.render({ days: [day] }).ok).toBe(false);
+    }
+    expect(looks).toBe(0);
+  });
+
   test("a very wide template gets its functions without trouble", () => {
     const wide = engine("text", { limits: { source: 1_000_000 } }).compile(
       "{{grade}}".repeat(60_000),
