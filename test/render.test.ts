@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { escapeHtml, escapeInJs } from "../src/escape.ts";
 import type { Output } from "../src/index.ts";
 import { TemplateError, templates } from "../src/index.ts";
+import { Made } from "../src/parts.ts";
 
 const names = {
   first_name: "text",
@@ -410,6 +411,18 @@ describe("the engine", () => {
       expect(template.render({ days: [day] }).ok).toBe(false);
     }
     expect(looks).toBe(0);
+  });
+
+  test("a template in use without functions keeps its steps", async () => {
+    const template = engine("text").compile('{{papers as "list"}}');
+    for (let use = 0; use < 6; use++) {
+      template.render({ papers: ["a"] });
+    }
+    const { steps } = Made.partsOf(template)!;
+    const before = new WeakSet([steps]);
+    await Bun.sleep(1);
+    Bun.gc(true);
+    expect(before.has(Made.partsOf(template)!.steps)).toBe(true);
   });
 
   test("a list in one tag does not make other work run twice", () => {

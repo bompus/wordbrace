@@ -131,31 +131,66 @@ test("finished HTML stays out of text, also with a format", () => {
   expect(check('{{body as "extract"}}', rules("html", more)).mistakes).toHaveLength(0);
 });
 
-test.each(["\n", "\r", "\r\n"])("many lines take no more time for each line: %j", (end) => {
-  const time = (lines: number): number => {
-    const source = `{{grade}}${end}`.repeat(lines);
-    const more = { maxSource: 1_000_000 };
-    check(source, rules("text", more));
-    const start = performance.now();
-    check(source, rules("text", more));
-    return performance.now() - start;
+describe("ten times as long takes about ten times as long", () => {
+  /** How much longer the second one takes, by the least of a few tries. */
+  const growth = (short: () => void, long: () => void): number => {
+    const time = (run: () => void): number => {
+      const tries = Array.from({ length: 7 }, () => {
+        const start = performance.now();
+        run();
+        return performance.now() - start;
+      });
+      return Math.min(...tries);
+    };
+    time(short);
+    return time(long) / time(short);
   };
-  // With work that grows with the square, it would be a hundred times.
-  expect(time(60_000) / Math.max(time(6000), 0.5)).toBeLessThan(40);
+  // With work that grows with the square, it would be a hundred.
+  const FAIR = 40;
+
+  test.each(["\n", "\r", "\r\n"])("many lines that end with %j", (end) => {
+    const lines = (count: number) => () => {
+      const more = { maxSource: 1_000_000 };
+      check(`{{grade}}${end}`.repeat(count), rules("text", more));
+    };
+    expect(growth(lines(6000), lines(60_000))).toBeLessThan(FAIR);
+  });
+
+  test("names in reverse order", () => {
+    const reversed = (count: number) => {
+      const all = Array.from({ length: count }, (_, index) => `n${String(index).padStart(5, "0")}`);
+      const known = readNames(Object.fromEntries(all.map((name) => [name, "text" as const])));
+      const source = all.toReversed().map((name) => `{{${name}}}`);
+      return () => {
+        expect(check(source.join(""), rules("text", { names: known })).uses).toEqual(all);
+      };
+    };
+    expect(growth(reversed(900), reversed(9000))).toBeLessThan(FAIR);
+  });
+
+  test("branches that ask for the same name", () => {
+    const branches = (count: number) => () => {
+      const asked = "{{else if not approved}}".repeat(count);
+      const source = `{{if not nickname}}${asked}{{else}}${"{{nickname}}".repeat(count)}{{/if}}`;
+      expect(check(source, rules("text", { maxSource: 1_000_000 })).warnings).toEqual([]);
+    };
+    expect(growth(branches(1500), branches(15_000))).toBeLessThan(FAIR);
+  });
 });
 
-test("many branches that ask for the same name take no more time for each value", () => {
-  const time = (count: number): number => {
-    const branches = "{{else if not approved}}".repeat(count);
-    const source = `{{if not nickname}}${branches}{{else}}${"{{nickname}}".repeat(count)}{{/if}}`;
-    const more = { maxSource: 2_000_000 };
-    const start = performance.now();
-    expect(check(source, rules("text", more)).warnings).toEqual([]);
-    return performance.now() - start;
-  };
-  time(3000);
-  // With work that grows with the square, it would be a hundred times.
-  expect(time(30_000) / Math.max(time(3000), 0.5)).toBeLessThan(40);
+test("nobody looks for a suggestion behind the last mistake", () => {
+  let looks = 0;
+  const known = readNames(names);
+  const counted = new Proxy(known, {
+    get(target, key) {
+      looks += key === "keys" ? 1 : 0;
+      const value: unknown = Reflect.get(target, key, target);
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  });
+  const checked = check("{{frist_name}}".repeat(1000), rules("text", { names: counted }));
+  expect(checked.mistakes).toHaveLength(100);
+  expect(looks).toBe(100);
 });
 
 test("a block that is not closed is still looked into", () => {

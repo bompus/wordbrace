@@ -35,6 +35,7 @@ export class Made {
    */
   #steps: WeakRef<readonly Step[]>;
   #fast: ((values: unknown) => string | undefined) | undefined = undefined;
+  #kept: readonly Step[] | undefined = undefined;
   #times = 0;
 
   constructor(source: string, uses: readonly string[], steps: readonly Step[], shared: Shared) {
@@ -48,7 +49,10 @@ export class Made {
 
   #render(values: unknown): Rendered {
     if (this.#times <= FEW && ++this.#times > FEW) {
-      this.#fast = makeFast(this.#read(), this.#shared.setup);
+      const steps = this.#read();
+      this.#fast = makeFast(steps, this.#shared.setup);
+      // A template that is in use without functions keeps its steps.
+      this.#kept = this.#fast === undefined ? steps : undefined;
     }
     const text = this.#fast?.(values);
     return text === undefined
@@ -57,7 +61,7 @@ export class Made {
   }
 
   #read(): readonly Step[] {
-    let steps = this.#steps.deref();
+    let steps = this.#kept ?? this.#steps.deref();
     if (steps === undefined) {
       ({ steps } = check(this.source, this.#shared.rules));
       this.#steps = new WeakRef(steps);

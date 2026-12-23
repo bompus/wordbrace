@@ -139,6 +139,8 @@ class Checker {
   private readonly mistakes: Problem[];
   private readonly warnings: Problem[] = [];
   private readonly uses: string[] = [];
+  /** The names of a template with very many of them. */
+  private manyUses: Set<string> | undefined;
   /** The items of the lists around this place, the outermost first. */
   private items: readonly Item[] = [];
   /** Every item name in the template, with the tag of its list. */
@@ -184,7 +186,7 @@ class Checker {
             .slice(0, MOST_PROBLEMS);
     return {
       steps,
-      uses: this.uses,
+      uses: this.manyUses === undefined ? this.uses : [...this.manyUses].sort(),
       mistakes: inOrder(this.mistakes),
       warnings: inOrder(this.warnings),
     };
@@ -511,6 +513,11 @@ class Checker {
     }
   }
 
+  /** The name that was probably meant. Looking for it takes time, and is left out when nobody will read it. */
+  private closest(word: string, all: () => Iterable<string>): string | undefined {
+    return this.mistakes.length < MOST_PROBLEMS ? closest(word, all()) : undefined;
+  }
+
   private formatFits(
     first: Operand,
     access: Access | string | undefined,
@@ -521,7 +528,7 @@ class Checker {
     }
     const kind = this.rules.formats().get(format.text)?.for;
     if (kind === undefined) {
-      const suggestion = closest(format.text, this.rules.formats().keys());
+      const suggestion = this.closest(format.text, () => this.rules.formats().keys());
       const message = `There is no format "${format.text}".`;
       return this.no(inQuotes(format), "unknown-format", message, { suggestion });
     }
@@ -607,9 +614,10 @@ class Checker {
         const message = `"${shown}" is ${KIND_WORDS[shape.kind]}, and has no "${part}".`;
         return this.wrong(ref, "unknown-name", message);
       }
-      const next = shape.names.get(part);
+      const { names }: { readonly names: ReadonlyMap<string, Shape> } = shape;
+      const next: Shape | undefined = names.get(part);
       if (next === undefined) {
-        const near = closest(part, shape.names.keys());
+        const near = this.closest(part, () => names.keys());
         const after = path.slice(index + 1);
         const suggestion = near === undefined ? undefined : [shown, near, ...after].join(".");
         const message = `"${shown}" has no "${part}".`;
@@ -623,9 +631,14 @@ class Checker {
     return { slot, path: item === undefined ? path : path.slice(1), shape, start, end };
   }
 
-  /** Puts a name in its place in the alphabet. */
+  /** Puts a name in its place in the alphabet, once. For the few names of most templates, a `Set` takes longer. */
   private use(name: string): void {
     const { uses } = this;
+    if (uses.length === 64) {
+      this.manyUses ??= new Set(uses);
+      this.manyUses.add(name);
+      return;
+    }
     let at = uses.length;
     while (at > 0 && (uses[at - 1] ?? "") > name) {
       at--;
@@ -649,7 +662,10 @@ class Checker {
       const suggestion = `${inner.name}.${name}`;
       return this.wrong(ref, "unknown-name", `There is no "${name}" here.`, { name, suggestion });
     }
-    const near = closest(head, [...this.rules.names.keys(), ...this.items.map((one) => one.name)]);
+    const near = this.closest(head, () => [
+      ...this.rules.names.keys(),
+      ...this.items.map((one) => one.name),
+    ]);
     const suggestion = near === undefined ? undefined : [near, ...ref.path.slice(1)].join(".");
     return this.wrong(ref, "unknown-name", `There is no "${name}".`, { name, suggestion });
   }
@@ -707,7 +723,7 @@ class Checker {
     const { shape } = access;
     const name = this.shown(when.name);
     if (shape.kind === "choice" && !shape.of.includes(when.is.text)) {
-      const suggestion = closest(when.is.text, shape.of);
+      const suggestion = this.closest(when.is.text, () => shape.of);
       const message = `"${name}" is never "${when.is.text}". It can be ${quoted(shape.of)}.`;
       return this.wrong(inQuotes(when.is), "wrong-choice", message, { suggestion });
     }
