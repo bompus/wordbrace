@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-labelledby="wordbrace-social-preview-title wordbrace-social-preview-desc" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title id="wordbrace-social-preview-title">Wordbrace: Templates that people can write and programs can trust</title>
+  <desc id="wordbrace-social-preview-desc">Wordbrace social preview: Templates that people can write and programs can trust — Checked names, Safe HTML, Text and links, No dependencies. Bun and Cloudflare Workers · TypeScript · MIT.</desc>
+  <defs>
+    <linearGradient id="wordbrace-social-preview-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#070b18"/>
+      <stop offset="55%" stop-color="#0a1024"/>
+      <stop offset="100%" stop-color="#081220"/>
+    </linearGradient>
+    <radialGradient id="wordbrace-social-preview-glow-a" cx="86%" cy="14%" r="50%">
+      <stop offset="0%" stop-color="#5eead4" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#5eead4" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="wordbrace-social-preview-glow-b" cx="10%" cy="92%" r="52%">
+      <stop offset="0%" stop-color="#e11d48" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#e11d48" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="wordbrace-social-preview-grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#94a3b8" stroke-opacity="0.06" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="wordbrace-social-preview-brand" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#5eead4"/>
+      <stop offset="50%" stop-color="#fbbf24"/>
+      <stop offset="100%" stop-color="#fb7185"/>
+    </linearGradient>
+    <linearGradient id="wordbrace-social-preview-mark" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#5eead4"/>
+      <stop offset="55%" stop-color="#fbbf24"/>
+      <stop offset="100%" stop-color="#fb7185"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="640" fill="url(#wordbrace-social-preview-bg)"/>
+  <rect width="1280" height="640" fill="url(#wordbrace-social-preview-grid)"/>
+  <rect width="1280" height="640" fill="url(#wordbrace-social-preview-glow-a)"/>
+  <rect width="1280" height="640" fill="url(#wordbrace-social-preview-glow-b)"/>
+  <g transform="translate(80, 48)">
+    <g aria-hidden="true" transform="scale(1.2143)">
+      <rect x="6" y="8" width="100" height="22" rx="11" fill="url(#wordbrace-social-preview-mark)" opacity="0.96"/>
+      <rect x="6" y="45" width="76" height="22" rx="11" fill="url(#wordbrace-social-preview-mark)" opacity="0.86"/>
+      <rect x="6" y="82" width="54" height="22" rx="11" fill="url(#wordbrace-social-preview-mark)" opacity="0.76"/>
+      <circle cx="91" cy="93" r="11" fill="url(#wordbrace-social-preview-mark)"/>
+    </g>
+    <text x="172" y="114" font-size="128" font-weight="800" letter-spacing="-3.08" fill="url(#wordbrace-social-preview-brand)">Wordbrace</text>
+    <text x="2" y="226" font-size="50" font-weight="400" fill="#cbd5e1">Templates that people can</text>
+    <text x="2" y="286" font-size="50" font-weight="400" fill="#cbd5e1">write and programs can trust</text>
+    <g transform="translate(0, 326)">
+      <g transform="translate(0, 0)">
+        <rect x="0" y="0" width="308" height="60" rx="30" fill="#11182c" stroke="#64748b" stroke-opacity="0.65" stroke-width="1.4"/>
+        <text x="154" y="39" font-size="30" font-weight="600" fill="#e2e8f0" text-anchor="middle">Checked names</text>
+        <rect x="322" y="0" width="238" height="60" rx="30" fill="#11182c" stroke="#64748b" stroke-opacity="0.65" stroke-width="1.4"/>
+        <text x="441" y="39" font-size="30" font-weight="600" fill="#e2e8f0" text-anchor="middle">Safe HTML</text>
+      </g>
+      <g transform="translate(0, 74)">
+        <rect x="0" y="0" width="290" height="60" rx="30" fill="#11182c" stroke="#64748b" stroke-opacity="0.65" stroke-width="1.4"/>
+        <text x="145" y="39" font-size="30" font-weight="600" fill="#e2e8f0" text-anchor="middle">Text and links</text>
+        <rect x="304" y="0" width="330" height="60" rx="30" fill="#11182c" stroke="#64748b" stroke-opacity="0.65" stroke-width="1.4"/>
+        <text x="469" y="39" font-size="30" font-weight="600" fill="#e2e8f0" text-anchor="middle">No dependencies</text>
+      </g>
+    </g>
+  </g>
+  <text x="80" y="588" font-size="22" font-weight="400" fill="#94a3b8">Bun and Cloudflare Workers · TypeScript · MIT</text>
+  <text x="1200" y="588" font-size="22" font-weight="700" fill="#e2e8f0" text-anchor="end">github.com/bompus/wordbrace</text>
+</svg>
