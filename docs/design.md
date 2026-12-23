@@ -483,7 +483,7 @@ interface Problem {
   stops the build. The text of a template gets into the code only as quoted text. A host that makes its templates from
   other data, such as a config, calls `toModule(templates)` and gets the module as text. Formats from the host come
   from a module of the host, because functions cannot be written into the result.
-- **One behavior.** The function of a template, made by the build step or while a template is in use, does only
+- **One behavior.** The function of a template, made by the build step or while the program runs, does only
   ordinary work. As soon as a value is missing or wrong or a limit is reached, it stops, and the ordinary renderer does
   all of it and says what is wrong. A random test compares both ways.
 
