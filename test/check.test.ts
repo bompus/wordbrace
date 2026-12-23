@@ -240,6 +240,11 @@ describe("places in HTML", () => {
     ["<svg-icon></svg-icon><math-field></math-field><style>a<b</style>{{grade}}", ["html"]],
     ["<style>a<b</style>{{grade}}<svg></svg>", ["html"]],
     ["<title>{{each s in students}}{{s.name}}, {{/each}}</title>", ["html"]],
+    [
+      "<svg><title>{{each s in students}}{{s.name}}{{/each}}</title></svg>{{grade}}",
+      ["html", "html"],
+    ],
+    ["<script>{{if approved}}a < b</scr{{else}}a + b</scr{{/if}}ipt>{{grade}}", ["html"]],
     ["<!doctype html><P>{{grade}}", ["html"]],
   ])("allowed: %s", (source, expected) => {
     const checked = check(source, rules("html"));

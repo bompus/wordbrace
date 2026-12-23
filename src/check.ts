@@ -184,7 +184,10 @@ class Checker {
   /** Refuses the values that can be in another place than it seems, because of SVG or MathML before them. */
   private refuseDoubtful(): void {
     const doubts = this.doubts.filter(({ at }) => at >= this.foreignFrom);
-    const from = Math.min(...doubts.map((doubt) => doubt.from));
+    const from = doubts.reduce(
+      (least, doubt) => Math.min(least, doubt.from),
+      Number.POSITIVE_INFINITY,
+    );
     for (const value of this.placed) {
       if (value.start >= from) {
         const message =
@@ -649,9 +652,10 @@ class Checker {
     this.items = [...items, { name, shape: access.shape.item }];
     // Inside such an element, the item before this one can have left a "<".
     const isText = start.at === "raw" || start.at === "plain";
-    this.place = isText
-      ? { ...start, opened: start.opened + 1, whole: start.whole || hasLess(node.body) }
-      : asGap(start);
+    this.place =
+      isText && hasLess(node.body)
+        ? { ...start, opened: start.opened + 1, whole: true }
+        : asGap(start);
     const body = this.steps(node.body);
     this.items = items;
     this.loopStart = loopStart;

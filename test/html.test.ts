@@ -125,7 +125,7 @@ test("values land only where they may, and change nothing else", () => {
       () => pieces[random(pieces.length)] ?? "",
     ).join("");
     const checked = engine.check(source);
-    if (!checked.ok || checked.template.uses.every((name) => name === "b" || name === "s")) {
+    if (!checked.ok || !/\{\{[vli]\}\}/.test(source)) {
       continue;
     }
     accepted++;

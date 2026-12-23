@@ -312,6 +312,15 @@ export function asGap(place: Place): Place {
   return TAG_PARTS.has(place.at) ? { ...NOWHERE, at: "gap", tag: place.tag } : place;
 }
 
+/** What both texts end with, such as the start of a closing tag. */
+function sameEnd(one: string, other: string): string {
+  let length = 0;
+  while (length < one.length && one.at(-length - 1) === other.at(-length - 1)) {
+    length++;
+  }
+  return one.slice(one.length - length);
+}
+
 /** Where two ways through a block come together, or undefined when they end in different places. */
 export function join(one: Place, other: Place): Place | undefined {
   if (
@@ -332,7 +341,7 @@ export function join(one: Place, other: Place): Place | undefined {
     if (one.at === "raw" || one.at === "plain") {
       return {
         ...one,
-        read: "",
+        read: sameEnd(one.read, other.read),
         whole: one.whole || other.whole,
         opened: Math.max(one.opened, other.opened),
       };
