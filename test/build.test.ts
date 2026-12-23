@@ -366,10 +366,37 @@ describe("the module", () => {
     expect(result.problems[0].code).toBe("too-much");
   });
 
+  test("reads nothing more when a value is too long as it is written", async () => {
+    // Six characters, and 24 as HTML or 18 in an address.
+    for (const [output, start] of [
+      ["html", ""],
+      ["url", "/"],
+    ] as const) {
+      const small = templates({
+        names: { a: "text", b: "text" },
+        output,
+        limits: { output: 15 },
+        locale: "en-US",
+        timeZone: "UTC",
+      }).compile(`${start}{{a}}{{b}}`);
+      let reads = 0;
+      const values = {
+        a: "<<<<<<",
+        get b(): string {
+          reads++;
+          return "x";
+        },
+      };
+      const result = (await load({ small })).small.render(values);
+      expect(result.problems[0].code).toBe("too-much");
+      expect(reads).toBe(0);
+    }
+  });
+
   test("does not escape a value that is too long", () => {
     // The first is written at once, and the second in steps.
     for (const [source, asked] of [
-      ["{{a}}", "(n += v0.length) > 100"],
+      ["{{a}}", "n + v0.length > 100"],
       ["{{a}}{{n}}", "o.length + v0.length > 100"],
     ] as const) {
       const page = engineFor("html", "report", { output: 100 }).compile(source);

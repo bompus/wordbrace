@@ -18,14 +18,15 @@ export function writeFast({ steps, setup }: Parts): string {
 }
 
 /**
- * A title or a link, with only fixed text and texts that must be there: all values are read first, and the result is
- * joined in one step. Gives `undefined` for any other template.
+ * A title or a link, with only fixed text and texts that must be there: the result is joined in one step. Each value is
+ * counted as it is written before the next one is read. Gives `undefined` for any other template.
  */
 function writeAtOnce(steps: readonly Step[], setup: Parts["setup"]): string | undefined {
   const { output, maxOutput, maxSteps } = setup;
   const names: string[] = [];
-  /** A fixed text as JSON, or a value with how it is written. */
-  const pieces: (string | { readonly value: string; readonly isHtml: boolean })[] = [];
+  /** Fixed texts as JSON, and the names of written values. */
+  const pieces: string[] = [];
+  const isEscaped: boolean[] = [];
   let fixed = 0;
   for (const step of steps) {
     if (step.type === "text") {
@@ -47,44 +48,47 @@ function writeAtOnce(steps: readonly Step[], setup: Parts["setup"]): string | un
     if (step.writing === "address-whole") {
       return undefined;
     }
-    pieces.push({ value: `v${names.length}`, isHtml: step.writing === "html" });
+    const index = names.length;
     names.push(JSON.stringify(part.path[0]));
+    isEscaped.push(step.writing === "html");
+    pieces.push(output === "url" || step.writing === "html" ? `w${index}` : `v${index}`);
   }
   const room = maxOutput - fixed;
   if (names.length === 0 || names.length > maxSteps || setup.missing !== "report" || room < 0) {
     return undefined;
   }
-  const read = names.flatMap((name, index) => [
-    `const v${index} = Object.hasOwn(s0, ${name}) ? s0[${name}] : undefined;`,
-    `if (typeof v${index} !== 'string' || v${index} === '' || (n += v${index}.length) > ${room}) return;`,
-  ]);
-  const values = names.map((_, index) => `v${index}`);
-  const join = (write: (value: string) => string): string => {
-    const written = pieces.map((piece) =>
-      typeof piece === "string"
-        ? piece
-        : piece.isHtml
-          ? `t.html(${piece.value})`
-          : write(piece.value),
-    );
-    return `\`${written.map((one) => `\${${one}}`).join("")}\``;
-  };
-  const isPlain = values.map((value) => `t.plain(${value})`).join(" && ");
-  const end =
-    output === "url"
-      ? [
-          `if (${isPlain}) return ${join((value) => value)};`,
-          `const o = ${join((value) => `t.part(${value})`)};`,
-          `return o.length > ${maxOutput} || !t.stays(o) ? undefined : o;`,
-        ]
-      : [
-          `const o = ${join((value) => value)};`,
-          `return o.length > ${maxOutput} ? undefined : ${output === "line" ? IN_A_LINE : "o"};`,
-        ];
-  return ["(s0, t) => {", leaveUnlessObject("s0"), "let n = 0;", ...read, ...end, "}"].join("\n");
+  const read = names.flatMap((name, index) => {
+    const [value, written] = [`v${index}`, `w${index}`];
+    const first = `const ${value} = Object.hasOwn(s0, ${name}) ? s0[${name}] : undefined;`;
+    const isNoText = `typeof ${value} !== 'string' || ${value} === ''`;
+    if (output !== "url" && !isEscaped[index]) {
+      return [first, `if (${isNoText} || (n += ${value}.length) > ${room}) return;`];
+    }
+    return [
+      first,
+      // Asked before it is escaped, which can make it six times as long.
+      `if (${isNoText} || n + ${value}.length > ${room}) return;`,
+      ...(output === "url"
+        ? [
+            `let ${written} = ${value};`,
+            `if (!t.plain(${value})) { ${written} = t.part(${value}); isPlain = false; }`,
+          ]
+        : [`const ${written} = t.html(${value});`]),
+      `if ((n += ${written}.length) > ${room}) return;`,
+    ];
+  });
+  const all = `\`${pieces.map((one) => `\${${one}}`).join("")}\``;
+  const end = {
+    url: [`const o = ${all};`, "return isPlain || t.stays(o) ? o : undefined;"],
+    line: [`return ${all}${IN_A_LINE};`],
+    text: [`return ${all};`],
+    html: [`return ${all};`],
+  }[output];
+  const start = output === "url" ? "let n = 0, isPlain = true;" : "let n = 0;";
+  return ["(s0, t) => {", leaveUnlessObject("s0"), start, ...read, ...end, "}"].join("\n");
 }
 
-const IN_A_LINE = "o.replace(/\\r\\n|[\\p{Cc}\\u2028\\u2029]/gu, ' ')";
+const IN_A_LINE = ".replace(/\\r\\n|[\\p{Cc}\\u2028\\u2029]/gu, ' ')";
 
 class Writer {
   private readonly setup: Parts["setup"];
@@ -117,7 +121,7 @@ class Writer {
       leaveUnlessObject("s0"),
       "let o = '', n = 0, a = 0, hasPart = false, loose = false;",
       ...this.lines,
-      `return ${output === "line" ? IN_A_LINE : "o"};`,
+      `return ${output === "line" ? `o${IN_A_LINE}` : "o"};`,
       "}",
     ].join("\n");
   }
