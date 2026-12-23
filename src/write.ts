@@ -46,6 +46,7 @@ class Writer {
     return [
       "(s0, t) => {",
       ...this.shapes.map((shape, index) => `const k${index} = ${shape};`),
+      leaveUnlessObject("s0"),
       "let o = '', n = 0, a = 0, hasPart = false, loose = false;",
       ...this.lines,
       `return ${output === "line" ? line : "o"};`,
@@ -119,8 +120,18 @@ class Writer {
     }
   }
 
-  private read({ slot, path }: Access): string {
-    return path.reduce((from, name) => `t.get(${from}, ${JSON.stringify(name)})`, `s${slot}`);
+  /**
+   * The values and the items of a list were looked at before: they are objects. So the first name is read here, which an
+   * engine does much faster than in a helper that reads all names.
+   */
+  private read({ slot, path: [first, ...others] }: Access): string {
+    const from = `s${slot}`;
+    if (first === undefined) {
+      return from;
+    }
+    const name = JSON.stringify(first);
+    const own = `(Object.hasOwn(${from}, ${name}) ? ${from}[${name}] : undefined)`;
+    return others.reduce((group, one) => `t.get(${group}, ${JSON.stringify(one)})`, own);
   }
 
   private variable(value: string): string {
@@ -152,6 +163,20 @@ class Writer {
       );
       return;
     }
+    if (
+      parts.length === 1 &&
+      typeof first === "object" &&
+      first.shape.kind === "number" &&
+      step.format === undefined &&
+      writing !== "address-part" &&
+      this.setup.missing === "report"
+    ) {
+      // A number has nothing to escape.
+      const value = this.variable(this.read(first));
+      this.say(`if (typeof ${value} !== 'number' || !Number.isFinite(${value})) return;`);
+      this.pending.push(value);
+      return;
+    }
     const result = `v${this.variables++}`;
     this.say(`let ${result} = null;`);
     for (const [index, part] of parts.entries()) {
@@ -164,8 +189,12 @@ class Writer {
       } else {
         const format = index === 0 && step.format !== undefined ? step.format : undefined;
         const rest = format === undefined ? "" : `, ${JSON.stringify(format)}`;
+        const asked = `t.text(${this.shape(part.shape)}, value${rest})`;
         this.say(
-          `const text = t.text(${this.shape(part.shape)}, ${this.read(part)}${rest});`,
+          `const value = ${this.read(part)};`,
+          part.shape.kind === "text" && format === undefined
+            ? `const text = typeof value === 'string' ? value || null : ${asked};`
+            : `const text = ${asked};`,
           `if (text === undefined || (text !== null && ${this.isTooLong("text")})) return;`,
           `if (text !== null) ${result} = ${this.wrap("text", step, part.shape)};`,
         );
@@ -220,7 +249,12 @@ class Writer {
       this.say("n++;", this.leaveAtLimit());
       const value = this.variable(this.read(access));
       const rest = is === undefined ? "" : `, ${JSON.stringify(is)}`;
-      const isMet = this.variable(`t.yes(${this.shape(access.shape)}, ${value}${rest})`);
+      const asked = `t.yes(${this.shape(access.shape)}, ${value}${rest})`;
+      const isMet = this.variable(
+        access.shape.kind === "yes-no"
+          ? `typeof ${value} === 'boolean' ? ${value} : ${asked}`
+          : asked,
+      );
       this.say(`if (${isMet} === undefined) return;`, `if (${not ? "!" : ""}${isMet}) {`);
       this.all(body);
       this.say(`break ${end};`, "}");
@@ -244,7 +278,9 @@ class Writer {
       "n++;",
       this.leaveAtLimit(),
     );
-    if (shape.kind === "list") {
+    if (shape.kind === "list" && shape.item.kind === "group") {
+      this.say(leaveUnlessObject(`s${slot}`));
+    } else if (shape.kind === "list") {
       this.say(`if (t.wrong(${this.shape(shape.item)}, s${slot})) return;`);
     }
     this.all(step.body);
@@ -253,6 +289,9 @@ class Writer {
     this.say("}");
   }
 }
+
+const leaveUnlessObject = (value: string): string =>
+  `if (typeof ${value} !== 'object' || ${value} === null || Array.isArray(${value})) return;`;
 
 /** A kind without the names in a group, which nobody asks for while rendering. */
 export function plainShape(shape: Shape): Shape {

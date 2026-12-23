@@ -121,7 +121,7 @@ function makeTemplate(depth: number, items: readonly string[]): string {
 
 const text = (): unknown => pick(["Ann & Bo", "x", "..", "a/b'\"<", "", "y z", "é\n"]);
 const odd = (): unknown =>
-  pick([undefined, null, "", 3, true, {}, [], "x", Number.NaN, [3], ["x"]]);
+  pick([undefined, null, "", 3, true, {}, [], "x", Number.NaN, [3], ["x"], [null], [[]], [{}]]);
 function makeValues(): Record<string, unknown> {
   const list = (one: () => unknown): unknown[] => Array.from({ length: random(4) }, one);
   const values: Record<string, unknown> = {
