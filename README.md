@@ -51,7 +51,7 @@ Where it loses:
   rules allow no comparison of first use with it.
 - **Size and start.** Wordbrace is 16.6 kB (minified and gzip), with its checker, its safety rules and its messages.
   Mustache is 2.8 kB and LiquidJS 25.5 kB. A process that loads Wordbrace and renders one title takes 4.6 ms, with
-  Mustache 3.3 ms and with LiquidJS 10.3 ms.
+  Mustache 3.2 ms and with LiquidJS 10.3 ms.
 - **Memory of templates that are kept.** 1,000 different templates take 1.4 MB, and 0.6 MB with Goatee.
 
 Templates in your own code can become functions [when you build](docs/guide.md#templates-that-are-known-when-you-build).
