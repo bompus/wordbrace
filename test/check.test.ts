@@ -234,6 +234,8 @@ describe("places in HTML", () => {
     ],
     ["<script><!-- x --></script>{{grade}}", ["html"]],
     ['<p constructor="hello">{{grade}}', ["html"]],
+    ["<svg><style>a{}</style><title>x</title></svg>{{grade}}", ["html"]],
+    ["<style>a<b</style>{{grade}}", ["html"]],
     ["<!doctype html><P>{{grade}}", ["html"]],
   ])("allowed: %s", (source, expected) => {
     const checked = check(source, rules("html"));
@@ -251,6 +253,7 @@ describe("places in HTML", () => {
     '<p onclick="{{first_name}}">',
     '<p ONCLICK="{{first_name}}">',
     '<p @click="{{first_name}}">',
+    '<p \u212ax="{{first_name}}">',
     '<p style="{{first_name}}">',
     '<iframe srcdoc="{{first_name}}">',
     '<iframe src="{{site}}">',
@@ -266,6 +269,10 @@ describe("places in HTML", () => {
     "<script><!-- <script> </script> --> {{first_name}}",
     "<plaintext></plaintext>{{first_name}}",
     "<script></script\u00a0>{{first_name}}",
+    "<svg><style>/<?</style>{{first_name}}",
+    "<svg><script><!</script>{{first_name}}",
+    "<math><title><style></title>{{first_name}}",
+    "{{if approved}}<svg>{{/if}}<style>a<b</style>{{first_name}}",
     "<svg><title><a>{{first_name}}",
     '<p title="{{body}}">',
     "<title>{{body}}</title>",

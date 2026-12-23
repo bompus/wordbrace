@@ -34,6 +34,8 @@ export interface Place {
   readonly read: string;
   /** For an address: a value stands for all of it. For "plain": a "<" was read. For a script: "<!--". */
   readonly whole: boolean;
+  /** How many "<" were read in an element whose text is not HTML. The last one starts its closing tag. */
+  readonly opened: number;
 }
 
 /** Stands for any start of an address that decides where it goes. */
@@ -46,7 +48,18 @@ const NOWHERE: Place = {
   quote: "",
   read: "",
   whole: false,
+  opened: 0,
 };
+
+/** Where nobody can say what a browser makes of the text. */
+export const LOST: Place = { ...NOWHERE, at: "lost" };
+
+/**
+ * In SVG and MathML, a browser reads the text of elements such as style and title as HTML. When there was a "<" in it
+ * besides the closing tag, the element can end somewhere else than it seems.
+ */
+export const isDoubtfulEnd = (before: Place, now: Place): boolean =>
+  (before.at === "raw" || before.at === "plain") && now.at !== before.at && before.opened > 1;
 
 export const TEXT = NOWHERE;
 export const ADDRESS: Place = { ...NOWHERE, at: "address" };
@@ -68,6 +81,9 @@ const REFUSED = new Set([
   ),
   ..."ping manifest longdesc usemap profile codebase archive classid code http-equiv".split(" "),
 ]);
+
+/** HTML changes only A to Z. JavaScript's `toLowerCase` also turns other letters into them, such as "\u212a". */
+const lower = (text: string): string => text.replaceAll(/[A-Z]+/g, (part) => part.toLowerCase());
 
 /** What HTML sees as a space. JavaScript's `\s` has more, which HTML reads as letters. */
 const isSpace = (char: string): boolean => /[\t\n\f\r ]/.test(char);
@@ -97,7 +113,7 @@ export function advance(
       const tag = SIMPLE_TAG.exec(text);
       return tag === null
         ? { place: step(place, "<"), at: start + 1 }
-        : { place: inside((tag[1] ?? "").toLowerCase()), at: start + tag[0].length };
+        : { place: inside(lower(tag[1] ?? "")), at: start + tag[0].length };
     }
     case "attribute":
       return jump(place, text, place.quote, at);
@@ -109,11 +125,11 @@ export function advance(
       const name = read(TAG_NAME, text, at);
       return name === ""
         ? { place: step(place, text[at] ?? ""), at: at + 1 }
-        : { place: { ...place, tag: place.tag + name.toLowerCase() }, at: at + name.length };
+        : { place: { ...place, tag: place.tag + lower(name) }, at: at + name.length };
     }
     case "attribute-name": {
       const name = read(ATTRIBUTE_NAME, text, at);
-      const attribute = place.attribute + name.toLowerCase();
+      const attribute = place.attribute + lower(name);
       return name === ""
         ? { place: step(place, text[at] ?? ""), at: at + 1 }
         : { place: { ...place, attribute }, at: at + name.length };
@@ -156,7 +172,7 @@ function step(now: Place, char: string): Place {
       return char === "<" ? { ...NOWHERE, at: "open" } : now;
     case "open":
       if (/[a-z]/i.test(char)) {
-        return { ...NOWHERE, at: "tag-name", tag: char.toLowerCase() };
+        return { ...NOWHERE, at: "tag-name", tag: lower(char) };
       }
       if (char === "/" || char === "!" || char === "?") {
         return { ...NOWHERE, at: "declaration", read: char };
@@ -165,7 +181,7 @@ function step(now: Place, char: string): Place {
     case "declaration":
       // "</" and a letter is a closing tag, "<!--" a comment; anything else goes on until ">".
       if (now.read === "/" && /[a-z]/i.test(char)) {
-        return { ...NOWHERE, at: "tag-name", tag: `/${char.toLowerCase()}` };
+        return { ...NOWHERE, at: "tag-name", tag: `/${lower(char)}` };
       }
       if (now.read === "!-" && char === "-") {
         return { ...NOWHERE, at: "comment", read: "start" };
@@ -188,7 +204,7 @@ function step(now: Place, char: string): Place {
     }
     case "raw":
     case "plain": {
-      const read = (now.read + char.toLowerCase()).slice(-now.tag.length - 3);
+      const read = (now.read + lower(char)).slice(-now.tag.length - 3);
       // Behind "<!--", a script can hold a script tag, and then "</script>" does not end it.
       if (now.tag === "script" && read.endsWith("<!--")) {
         return { ...now, read, whole: true };
@@ -200,13 +216,18 @@ function step(now: Place, char: string): Place {
       if (read.slice(0, -1).endsWith(end) && (char === ">" || isSpaceOrSlash(char))) {
         return char === ">" ? NOWHERE : { ...NOWHERE, at: "tag", tag: `/${now.tag}` };
       }
-      return { ...now, read, whole: now.whole || (now.at === "plain" && char === "<") };
+      return {
+        ...now,
+        read,
+        whole: now.whole || (now.at === "plain" && char === "<"),
+        opened: now.opened + (char === "<" ? 1 : 0),
+      };
     }
     case "tag-name":
       if (char === ">" || isSpaceOrSlash(char)) {
         return step({ ...now, at: "tag" }, char);
       }
-      return { ...now, tag: now.tag + char.toLowerCase() };
+      return { ...now, tag: now.tag + lower(char) };
     case "gap":
       return step({ ...now, at: char === ">" || isSpaceOrSlash(char) ? "tag" : "lost" }, char);
     case "lost":
@@ -218,7 +239,7 @@ function step(now: Place, char: string): Place {
       }
       return isSpaceOrSlash(char)
         ? { ...now, at: "tag" }
-        : { ...now, at: "attribute-name", attribute: char.toLowerCase() };
+        : { ...now, at: "attribute-name", attribute: lower(char) };
     case "attribute-name":
       if (char === "=") {
         return { ...now, at: "before-value" };
@@ -228,7 +249,7 @@ function step(now: Place, char: string): Place {
       }
       return isSpaceOrSlash(char)
         ? { ...now, at: "after-name" }
-        : { ...now, attribute: now.attribute + char.toLowerCase() };
+        : { ...now, attribute: now.attribute + lower(char) };
     case "after-name":
       if (char === "=") {
         return { ...now, at: "before-value" };
@@ -297,7 +318,7 @@ export function join(one: Place, other: Place): Place | undefined {
     one.attribute === other.attribute &&
     one.quote === other.quote
   ) {
-    if (one.read === other.read && one.whole === other.whole) {
+    if (one.read === other.read && one.whole === other.whole && one.opened === other.opened) {
       return one;
     }
     if (one.at === "address") {
@@ -307,7 +328,12 @@ export function join(one: Place, other: Place): Place | undefined {
         : { ...one, whole: true };
     }
     if (one.at === "raw" || one.at === "plain") {
-      return { ...one, read: "", whole: one.whole || other.whole };
+      return {
+        ...one,
+        read: "",
+        whole: one.whole || other.whole,
+        opened: Math.max(one.opened, other.opened),
+      };
     }
   }
   const [left, right] = [asGap(one), asGap(other)];

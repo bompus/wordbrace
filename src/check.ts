@@ -2,7 +2,17 @@ import { decidesPlace, isLink } from "./address.ts";
 import type { Kind, Shape } from "./names.ts";
 import { parse } from "./parse.ts";
 import type { Place } from "./place.ts";
-import { ADDRESS, TEXT, advance, afterValue, asGap, join, refusal } from "./place.ts";
+import {
+  ADDRESS,
+  TEXT,
+  advance,
+  afterValue,
+  asGap,
+  join,
+  refusal,
+  LOST,
+  isDoubtfulEnd,
+} from "./place.ts";
 import type { Problem, ProblemCode, Span } from "./problem.ts";
 import { problemAt } from "./problem.ts";
 import { MOST_PROBLEMS } from "./scan.ts";
@@ -134,6 +144,8 @@ class Checker {
   private place: Place;
   /** Whether tags are wrong or missing, so that nobody can say where the blocks end in the HTML. */
   private readonly isBroken: boolean;
+  /** Whether SVG or MathML can be anywhere in the template. */
+  private readonly hasForeign: boolean;
   /** Where in the template the address starts that is being read. */
   private addressAt = 0;
 
@@ -142,6 +154,7 @@ class Checker {
     this.rules = rules;
     this.mistakes = mistakes;
     this.isBroken = mistakes.length > 0;
+    this.hasForeign = /<(?:svg|math)/i.test(source);
     this.place = rules.output === "url" ? ADDRESS : TEXT;
   }
 
@@ -245,9 +258,11 @@ class Checker {
     }
     let from = 0;
     for (let at = 0; at < node.text.length;) {
-      const before = this.place.at;
-      const next = advance(this.place, node.text, at);
-      this.place = next.place;
+      const { place } = this;
+      const before = place.at;
+      const next = advance(place, node.text, at);
+      const isLost = this.hasForeign && isDoubtfulEnd(place, next.place);
+      this.place = isLost ? LOST : next.place;
       ({ at } = next);
       if (before !== "address" && this.place.at === "address") {
         steps.push({ type: "text", text: node.text.slice(from, at) }, { type: "address-start" });
