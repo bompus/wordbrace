@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320" role="img" aria-labelledby="wordbrace-banner-light-title wordbrace-banner-light-desc" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title id="wordbrace-banner-light-title">Wordbrace: Templates that people can write and programs can trust</title>
+  <desc id="wordbrace-banner-light-desc">Wordbrace banner: Templates that people can write and programs can trust — Checked names, Safe HTML, Text and links, No dependencies.</desc>
+  <defs>
+    <linearGradient id="wordbrace-banner-light-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="55%" stop-color="#f4f7fb"/>
+      <stop offset="100%" stop-color="#eef6f8"/>
+    </linearGradient>
+    <radialGradient id="wordbrace-banner-light-glow-a" cx="86%" cy="14%" r="50%">
+      <stop offset="0%" stop-color="#14b8a6" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#14b8a6" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="wordbrace-banner-light-glow-b" cx="10%" cy="92%" r="52%">
+      <stop offset="0%" stop-color="#e11d48" stop-opacity="0.09"/>
+      <stop offset="100%" stop-color="#e11d48" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="wordbrace-banner-light-grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#334155" stroke-opacity="0.055" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="wordbrace-banner-light-brand" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0f766e"/>
+      <stop offset="50%" stop-color="#b45309"/>
+      <stop offset="100%" stop-color="#be123c"/>
+    </linearGradient>
+    <linearGradient id="wordbrace-banner-light-mark" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f766e"/>
+      <stop offset="55%" stop-color="#b45309"/>
+      <stop offset="100%" stop-color="#be123c"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="320" fill="url(#wordbrace-banner-light-bg)"/>
+  <rect width="1280" height="320" fill="url(#wordbrace-banner-light-grid)"/>
+  <rect width="1280" height="320" fill="url(#wordbrace-banner-light-glow-a)"/>
+  <rect width="1280" height="320" fill="url(#wordbrace-banner-light-glow-b)"/>
+  <g transform="translate(64, 58)">
+    <g aria-hidden="true" transform="scale(1.1429)">
+      <rect x="6" y="8" width="100" height="22" rx="11" fill="url(#wordbrace-banner-light-mark)" opacity="0.96"/>
+      <rect x="6" y="45" width="76" height="22" rx="11" fill="url(#wordbrace-banner-light-mark)" opacity="0.86"/>
+      <rect x="6" y="82" width="54" height="22" rx="11" fill="url(#wordbrace-banner-light-mark)" opacity="0.76"/>
+      <circle cx="91" cy="93" r="11" fill="url(#wordbrace-banner-light-mark)"/>
+    </g>
+  </g>
+  <g transform="translate(228, 127)">
+      <text x="0" y="0" font-size="84" font-weight="800" letter-spacing="-2.27" fill="url(#wordbrace-banner-light-brand)">Wordbrace</text>
+      <text x="2" y="51" font-size="34" font-weight="400" fill="#334155">Templates that people can write and programs can trust</text>
+  </g>
+  <g transform="translate(64, 218)">
+    <rect x="0" y="0" width="206" height="44" rx="22" fill="#ffffff" stroke="#64748b" stroke-opacity="0.65" stroke-width="1.4"/>
+    <text x="103" y="29" font-size="20" font-weight="600" fill="#0f172a" text-anchor="middle">Checked names</text>
+    <rect x="218" y="0" width="159" height="44" rx="22" fill="#ffffff" stroke="#64748b" stroke-opacity="0.65" stroke-width="1.4"/>
+    <text x="297.5" y="29" font-size="20" font-weight="600" fill="#0f172a" text-anchor="middle">Safe HTML</text>
+    <rect x="389" y="0" width="193" height="44" rx="22" fill="#ffffff" stroke="#64748b" stroke-opacity="0.65" stroke-width="1.4"/>
+    <text x="485.5" y="29" font-size="20" font-weight="600" fill="#0f172a" text-anchor="middle">Text and links</text>
+    <rect x="594" y="0" width="220" height="44" rx="22" fill="#ffffff" stroke="#64748b" stroke-opacity="0.65" stroke-width="1.4"/>
+    <text x="704" y="29" font-size="20" font-weight="600" fill="#0f172a" text-anchor="middle">No dependencies</text>
+  </g>
+</svg>

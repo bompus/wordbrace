@@ -1,7 +1,60 @@
-# Wordbrace
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bompus/wordbrace/HEAD/docs/assets/banner-dark.svg?v=1">
+    <img src="docs/assets/banner-light.svg?v=1" alt="Wordbrace: Templates that people can write and programs can trust" width="100%">
+  </picture>
+</h1>
+
+<p align="center">
+  <a href="https://github.com/bompus/wordbrace/actions/workflows/ci.yml"><img src="https://github.com/bompus/wordbrace/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
+  <a href="LICENSE"><img src="https://badgen.net/badge/license/MIT/blue" alt="MIT license"></a>
+</p>
 
 Wordbrace is a small template engine for text that people write: e-mails, messages, labels and titles. It knows
 which names a template may use, so mistakes show when the template is saved, not when it is sent.
 
-Nothing is built yet. [docs/brief.md](docs/brief.md) says what it is for, and
-[docs/design.md](docs/design.md) is the design that waits for a decision.
+**It is being built and is not on npm yet.** [The design](docs/design.md) says how it works and in which order
+it is built.
+
+```text
+Hello {{first_name or "there"}},
+{{if approved}}
+Your place is confirmed. School starts on {{start_date as "long date"}}.
+{{else}}
+We still need: {{missing_papers as "list"}}.
+{{/if}}
+```
+
+**Good fit**
+
+- People without programming experience write the templates, and you want to tell them what is wrong.
+- The templates are in a database, and run on Cloudflare Workers or another place without `eval`.
+
+**Not a fit**
+
+- Whole pages with layouts and components. Use the templates of your web framework.
+- Calculations or code in templates. Use [Eta](https://github.com/bgub/eta) when you trust the authors.
+- A syntax that others already know. Use [LiquidJS](https://github.com/harttle/liquidjs).
+
+## Development
+
+To set up, test and send a change, see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Sponsoring
+
+Wordbrace is built and maintained by one person. If it saves you time, you can sponsor it monthly or once
+through [GitHub Sponsors](https://github.com/sponsors/bompus), or leave a tip on
+[Ko-fi](https://ko-fi.com/bompus).
+
+## Security
+
+See [SECURITY.md](SECURITY.md).
+
+## Code of Conduct
+
+Participation is covered by the [Code of Conduct](CODE_OF_CONDUCT.md), which is the Contributor Covenant under
+CC BY 4.0.
+
+## License
+
+[MIT](LICENSE)

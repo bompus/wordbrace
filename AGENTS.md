@@ -1,12 +1,34 @@
-# Agent guidance
+# Wordbrace repository guidance
+
+This file adds to your own rules for work on this repository.
 
 Read [docs/brief.md](docs/brief.md) first: it has the goals, the open decisions and what the owner has
 approved. Build no engine before the owner approves the design.
 
-Run `bun run check` before committing: it checks formatting, lint and types.
-
-The repository is private and the package is not published. It may become public with its history, so
-never commit names of private projects, private paths, customer data or secrets. Making it public
-and publishing to npm are the owner's decisions.
+The checks are in [CONTRIBUTING.md](CONTRIBUTING.md); run `bun run check` before committing and before landing.
 
 The default branch is `main`.
+
+## Landing
+
+The maintainer lands pull requests; contributors' commits keep their author (see CONTRIBUTING.md). When you
+land for the maintainer, open a pull request for the record, then fast-forward `main` to the branch head with
+`git push origin <branch>:main` and delete the branch; a script that runs that fast-forward push is fine.
+GitHub's merge buttons and any command that merges through GitHub (`gh pr merge`, the merge API) are off
+limits, because they write the account's profile name into a history that may become public.
+
+Commits you write on `main` carry `bompus <bompus@users.noreply.github.com>` as author and committer, set per
+commit with `git -c user.name=bompus -c user.email=bompus@users.noreply.github.com commit`. To land an outside
+contributor's pull request, rebase it onto `main` with that committer identity and push the result to its
+branch. If you cannot push there, close the pull request with a comment naming the landing commit.
+
+## Releases
+
+A change users will notice gets a `CHANGELOG.md` entry under `Unreleased` in the same commit. Changelog entries
+describe completed changes. Publishing, tagging, making the repository public and announcing wait for the
+maintainer's go.
+
+## Public repository
+
+The repository is private now and may become public with its history. Write nothing that names a private
+project, private repository, local path, home directory, customer data or credential.

@@ -1,10 +1,30 @@
 {
   "name": "wordbrace",
   "private": true,
+  "description": "A small, safe template engine for text that people write: names are checked, HTML is escaped, and there are no dependencies.",
+  "keywords": [
+    "bun",
+    "cloudflare-workers",
+    "email-templates",
+    "html-escaping",
+    "template-engine",
+    "templates",
+    "typescript"
+  ],
+  "homepage": "https://github.com/bompus/wordbrace#readme",
+  "bugs": {
+    "url": "https://github.com/bompus/wordbrace/issues"
+  },
+  "license": "MIT",
+  "author": "bompus",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bompus/wordbrace.git"
+  },
   "type": "module",
   "scripts": {
     "check": "bun scripts/git-env.ts bun run check:steps",
-    "check:steps": "bun fmt --no-script --check && oxlint --deny-warnings . && bun --check --tsconfig-override tsconfig.json"
+    "check:steps": "bun fmt --no-script --check && oxlint --deny-warnings . && bun --check --tsconfig-override tsconfig.json && bun test"
   },
   "devDependencies": {
     "@types/bun": "1.5.0",
