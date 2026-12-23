@@ -33,9 +33,9 @@ function contrastRatio(fg: string, bg: string): number {
   return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
 }
 
-test('every generated banner SVG has role="img", unique title/desc ids, no <tspan>, and no NaN', () => {
+test('every generated SVG has role="img", unique title/desc ids, no <tspan>, and no NaN', () => {
   const seenIds = new Set<string>();
-  for (const file of BANNER_FILES) {
+  for (const file of [...BANNER_FILES, "speed-dark.svg", "speed-light.svg"]) {
     const svg = readFileSync(join(assetsDir, file), "utf8");
     expect(svg, `${file}: missing role="img"`).toMatch(/\brole="img"/);
     expect(svg, `${file}: avoid <tspan> overlap`).not.toContain("<tspan");
@@ -70,6 +70,30 @@ test("dark and light banner theme pairs meet WCAG AA contrast (>= 4.5:1)", () =>
       expect(ratio, `${mode} ${label} (${fg} on ${bg})`).toBeGreaterThanOrEqual(4.5);
     }
   }
+});
+
+test("the README has the figures of the chart, and its example prints what it says", async () => {
+  const readme = readFileSync(join(rootDir, "README.md"), "utf8");
+  const chart = readFileSync(join(assetsDir, "speed-light.svg"), "utf8");
+  const alt = /speed-light\.svg[^>]*alt="([^"]+)"/.exec(readme)?.[1];
+  const figures = /<desc[^>]*>[^:]+: ([^<]+)</.exec(chart)?.[1]?.replaceAll(" (makes code)", "");
+  expect(figures).toMatch(/^Wordbrace [\d,]+, /);
+  // "A 1, B 2 and C 3" in the text, "A 1, B 2, C 3" in the chart.
+  expect(alt?.replace(/ and (?=\w+ [\d,]+\. )/, ", ")).toContain(`: ${figures}. `);
+
+  const example = /```ts\n([\s\S]*?)```/.exec(readme)?.[1] ?? "";
+  const dir = mkdtempSync(join(tmpdir(), "readme-"));
+  temps.push(dir);
+  const file = join(dir, "example.ts");
+  await Bun.write(
+    file,
+    example.replace('"wordbrace"', JSON.stringify(join(rootDir, "src/index.ts"))),
+  );
+  const said = [...example.matchAll(/console\.log\(.*\); \/\/ (.*)/g)].map(([, text]) => text);
+  expect(said.length).toBe(2);
+  expect(Bun.spawnSync([process.execPath, file]).stdout.toString().trim().split("\n")).toEqual(
+    said as string[],
+  );
 });
 
 test("committed SVG banners match scripts/make-banners.mjs output and README references them", () => {

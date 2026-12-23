@@ -1,9 +1,10 @@
-// Writes docs/benchmarks.md from results/latest.json: `bun report.ts`. With --check it only says whether the
-// document is up to date.
+// Writes docs/benchmarks.md and the chart of the README from results/latest.json: `bun report.ts`. With --check it only
+// says whether they are up to date.
 import path from "node:path";
 import { CASES } from "./cases.ts";
 import { ENGINES } from "./engines.ts";
 import type { Results } from "./run.ts";
+import { renderChart } from "../scripts/make-chart.mjs";
 import type { Runs, Table } from "./verdict.ts";
 import { fromSpeeds, fromTimes, middle, verdict, isComparable } from "./verdict.ts";
 
@@ -319,6 +320,38 @@ bun report.ts
 It needs \`oha\` and \`hyperfine\`, and takes about 7 minutes.
 `;
 
+/** The e-mail with a condition, used again in Bun, for all engines that escape HTML. */
+const chart = (() => {
+  const row = fromSpeeds(results.bunSpeed)["condition repeated"] ?? {};
+  const rows = ENGINES.filter(
+    (one) => one.escapes && (one.group === "stored" || one.group === "generated"),
+  ).flatMap(({ name, group }) => {
+    const runs = row[name];
+    return name === "Wordbrace again" || !Array.isArray(runs)
+      ? []
+      : [
+          {
+            label: group === "generated" ? `${name} (makes code)` : name,
+            value: middle(runs),
+            text: show(runs),
+            ours: name === "Wordbrace",
+          },
+        ];
+  });
+  return {
+    id: "speed",
+    title: "An e-mail with a condition, used again and again",
+    subtitle: `Engines that escape HTML, in Bun ${results.bun}, measured on ${results.date}. "Makes code" does not run in Workers.`,
+    unit: "E-mails per second",
+    better: "higher" as const,
+    rows,
+  };
+})();
+const charts = (["light", "dark"] as const).map((mode) => ({
+  file: path.join(here, `../docs/assets/speed-${mode}.svg`),
+  svg: renderChart(mode, chart),
+}));
+
 if (process.argv.includes("--check")) {
   // The formatter changes only spaces, so they do not count.
   const bare = (text: string): string => text.replaceAll(/[\s-]+/g, "");
@@ -327,6 +360,15 @@ if (process.argv.includes("--check")) {
     console.error("docs/benchmarks.md is not up to date: run `bun report.ts` in bench/.");
     process.exit(1);
   }
+  for (const one of charts) {
+    if ((await Bun.file(one.file).text()) !== one.svg) {
+      console.error(
+        `${path.basename(one.file)} is not up to date: run \`bun report.ts\` in bench/.`,
+      );
+      process.exit(1);
+    }
+  }
 } else {
   await Bun.write(file, document);
+  await Promise.all(charts.map((one) => Bun.write(one.file, one.svg)));
 }

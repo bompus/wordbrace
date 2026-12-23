@@ -18,6 +18,7 @@ bun run check
 2. `oxlint --deny-warnings .`: lint rules that know the types.
 3. `bun --check --tsconfig-override tsconfig.json`: the types.
 4. `bun test`: the tests. `bun test test/<name>.test.ts` runs one file.
+5. `bun bench/report.ts --check`: the benchmark document and the chart. `bun bench/report.ts` writes both.
 
 ## Pull requests
 

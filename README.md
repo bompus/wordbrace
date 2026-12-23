@@ -10,11 +10,15 @@
   <a href="LICENSE"><img src="https://badgen.net/badge/license/MIT/blue" alt="MIT license"></a>
 </p>
 
+<p align="center">
+  <a href="#quick-start">Check and send a template</a>&nbsp;·
+  <a href="docs/guide.md#what-people-can-write">Write a template</a>&nbsp;·
+  <a href="#speed">Compare speed</a>&nbsp;·
+  <a href="docs/guide.md">Read the guide</a>
+</p>
+
 Wordbrace is a small template engine for text that people write: e-mails, messages, labels and titles. It knows
 which names a template may use, so mistakes show when the template is saved, not when it is sent.
-
-**It is not on npm yet.** Checking, rendering and the build step work.
-[The guide](docs/guide.md) shows how to use it, and [the design](docs/design.md) says why it works as it does.
 
 ```text
 Hello {{first_name or "there"}},
@@ -38,33 +42,58 @@ We still need: {{missing_papers as "list"}}.
 
 ## Speed
 
-Five templates were used again and again, and also read and used once, in Bun, in a compiled Bun program and in
-`workerd`. Of the engines tested that escape HTML and need no generated code, Wordbrace was the fastest in all 30 of
-these tests. For templates that are used again, it was 1.9 to 6.1 times as fast as Mustache and 5.4 to 18.7 times as fast
-as LiquidJS. The engines that generate code were not faster in any test either, and cannot run stored templates in a
-Worker.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/speed-dark.svg?v=1">
+  <img src="docs/assets/speed-light.svg?v=1" alt="Bar chart of e-mails per second for an e-mail with a condition, used again and again, in Bun: Wordbrace 6,830,000, Tempura 6,250,000, Eta 4,330,000, Handlebars 1,740,000, Mustache 1,680,000, LiquidJS 890,000 and Goatee 164,000. Tempura, Eta and Handlebars make code from the template." width="100%">
+</picture>
 
-The engine remembers the templates that are used most, so a program can give it the text from its database each time. For
-an e-mail with a condition, that was 2.9 times as fast as Mustache, which remembers texts too. In the 30 tests, this
-memory is turned off.
+This is one of 30 tests: five templates, each used again and also read and used once, in Bun, in a compiled Bun program
+and in `workerd`. Of the engines that escape HTML and need no generated code, Wordbrace was the fastest in all 30. The
+engines that generate code were not faster in any test, and cannot run stored templates in a Worker.
 
 Where it loses:
 
-- **Perhaps a link that is read and used once, in `workerd`.** micromustache, which has no conditions, lists or escaping
-  and does not check where a link leads, may be faster there. It remembers names from one template to the next, so our
-  rules allow no comparison of first use with it.
 - **Size and start.** Wordbrace is 17.4 kB (minified and gzip), with its checker, its safety rules and its messages.
   Mustache is 2.8 kB and LiquidJS 25.5 kB. A process that loads Wordbrace and renders one title takes 4.5 ms, with
   Mustache 3.1 ms and with LiquidJS 10.7 ms.
 - **Memory of templates that are kept.** 1,000 different templates take 1.4 MB, and 0.6 MB with Goatee.
+- **Perhaps a link that is read and used once, in `workerd`.** micromustache may be faster there. It has no conditions,
+  lists or escaping, and it remembers names from one template to the next, so our rules allow no comparison.
 
+[All results](docs/benchmarks.md) have every test, the versions, the computer and how to repeat them.
+
+## Quick start
+
+The first release is not on npm yet. Until then, clone this repository and import from its `src/index.ts`.
+
+```ts
+import { templates } from "wordbrace";
+
+const welcome = templates({
+  output: "html",
+  names: { first_name: "text", start_date: "date" },
+  locale: "en-US",
+  timeZone: "America/Denver",
+});
+
+// When somebody saves the template
+const draft = welcome.check("<p>Hello {{frist_name}}, school starts on {{start_date}}.</p>");
+if (!draft.ok) {
+  console.log(draft.mistakes[0]?.message); // There is no "frist_name". Did you mean "first_name"?
+}
+
+// When the e-mail is sent
+const saved = welcome.compile("<p>Hello {{first_name}}, school starts on {{start_date}}.</p>");
+const result = saved.render({ first_name: "Ann & Bo", start_date: "2027-01-05" });
+if (result.ok) {
+  console.log(result.text); // <p>Hello Ann &amp; Bo, school starts on Jan 5, 2027.</p>
+}
+```
+
+You can give the engine the text from your database each time: it remembers the 500 templates that are used most.
 Templates in your own code can become functions [when you build](docs/guide.md#templates-that-are-known-when-you-build).
-Then the program needs only 4.1 kB of Wordbrace and starts in 3.0 ms. In Bun and in the compiled program, 9 of these 10
-tests were clearly faster too: 1.1 to 1.5 times in Bun, and 1.2 to 2.3 times in the compiled program, most with lists.
-One was slower: a link in the compiled program, 0.8 times as fast. In `workerd`, the e-mail with 1,000 items was 1.2
-times as fast, and the others had no clear difference.
-
-[All results](docs/benchmarks.md) have the versions, the computer and every test.
+Then the program needs only 4.1 kB of Wordbrace. [The guide](docs/guide.md) shows all of it, and
+[the design](docs/design.md) says why it works as it does.
 
 ## Development
 
