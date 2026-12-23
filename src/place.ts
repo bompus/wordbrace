@@ -101,10 +101,15 @@ export function advance(
     }
     case "attribute":
       return jump(place, text, place.quote, at);
-    case "address":
-      return place.whole || (place.read !== "/" && decidesPlace(place.read))
-        ? jump(place, text, place.quote, at)
-        : { place: step(place, text[at] ?? ""), at: at + 1 };
+    case "address": {
+      const end = place.quote === "" ? -1 : text.indexOf(place.quote, at);
+      if (end === at || (end !== -1 && place.whole)) {
+        return { place: step(place, place.quote), at: end + 1 };
+      }
+      // Only the start decides where an address goes, and no host is this long.
+      const read = (place.read + text.slice(at, end === -1 ? undefined : end)).slice(0, 300);
+      return { place: { ...place, read }, at: end === -1 ? text.length : end };
+    }
     case "tag-name": {
       const name = read(TAG_NAME, text, at);
       return name === ""
@@ -253,11 +258,6 @@ function step(now: Place, char: string): Place {
     case "address":
       if (char === now.quote) {
         return { ...now, at: "after-value", quote: "", read: "", whole: false };
-      }
-      // Once the place is decided, the rest does not matter. After "/", the next character decides. A
-      // start that is longer than any host stays undecided.
-      if (now.whole || now.read.length > 300 || (now.read !== "/" && decidesPlace(now.read))) {
-        return now;
       }
       return { ...now, read: now.read + char };
   }

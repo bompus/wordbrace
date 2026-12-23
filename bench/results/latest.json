@@ -1,0 +1,3012 @@
+{
+  "date": "2026-12-23",
+  "bun": "1.5.0",
+  "cpu": "Intel(R) Core(TM) Ultra 7 270K Plus",
+  "source": "6652bf5f32696c931b072b062a17a9ca7ce18af9",
+  "isClean": true,
+  "versions": {
+    "@huggingface/jinja": "0.5.13",
+    "eta": "4.6.1",
+    "goatee": "2.0.2",
+    "handlebars": "4.7.10",
+    "liquidjs": "10.31.1",
+    "micromustache": "8.0.3",
+    "model-language": "1.1.0",
+    "mustache": "4.2.0",
+    "tempura": "1.0.1",
+    "tinybench": "6.2.6",
+    "workerd": "1.20261217.1"
+  },
+  "bunSpeed": [
+    {
+      "title repeated": {
+        "Wordbrace": {
+          "fast": 6808308,
+          "median": 6529335
+        },
+        "Wordbrace again": {
+          "fast": 6776171,
+          "median": 6371418
+        },
+        "@huggingface/jinja": {
+          "fast": 2446624,
+          "median": 2159422
+        },
+        "Goatee": {
+          "fast": 599678,
+          "median": 561732
+        },
+        "LiquidJS": {
+          "fast": 1689157,
+          "median": 1609004
+        },
+        "micromustache": {
+          "fast": 16311765,
+          "median": 14287499
+        },
+        "model-language": {
+          "fast": 4587213,
+          "median": 4198790
+        },
+        "Mustache": {
+          "fast": 3408724,
+          "median": 3267456
+        },
+        "Eta": {
+          "fast": 4928739,
+          "median": 4765486
+        },
+        "Handlebars": {
+          "fast": 2678212,
+          "median": 2361473
+        },
+        "Tempura": {
+          "fast": 8021641,
+          "median": 7511092
+        }
+      },
+      "title first": {
+        "Wordbrace": {
+          "fast": 610851,
+          "median": 521569
+        },
+        "Wordbrace again": {
+          "fast": 598487,
+          "median": 519091
+        },
+        "@huggingface/jinja": {
+          "fast": 572956,
+          "median": 492994
+        },
+        "Goatee": {
+          "fast": 573738,
+          "median": 538319
+        },
+        "LiquidJS": {
+          "fast": 414959,
+          "median": 392189
+        },
+        "micromustache": {
+          "fast": 3380459,
+          "median": 3167958
+        },
+        "model-language": {
+          "fast": 328305,
+          "median": 309190
+        },
+        "Mustache": {
+          "fast": 604354,
+          "median": 585977
+        },
+        "Eta": {
+          "fast": 656797,
+          "median": 600413
+        },
+        "Handlebars": {
+          "fast": 38412,
+          "median": 34660
+        },
+        "Tempura": {
+          "fast": 690110,
+          "median": 633327
+        }
+      },
+      "link repeated": {
+        "Wordbrace": {
+          "fast": 8698219,
+          "median": 8310004
+        },
+        "Wordbrace again": {
+          "fast": 8754170,
+          "median": 8401032
+        },
+        "@huggingface/jinja": {
+          "fast": 2693161,
+          "median": 2423749
+        },
+        "Goatee": {
+          "fast": 1035348,
+          "median": 971659
+        },
+        "LiquidJS": {
+          "fast": 3673291,
+          "median": 3259236
+        },
+        "micromustache": {
+          "fast": 24031938,
+          "median": 21519625
+        },
+        "model-language": {
+          "fast": 6388253,
+          "median": 5841477
+        },
+        "Mustache": {
+          "fast": 6172766,
+          "median": 5889395
+        },
+        "Eta": {
+          "fast": 27893452,
+          "median": 25427846
+        },
+        "Handlebars": {
+          "fast": 4989118,
+          "median": 4463592
+        },
+        "Tempura": {
+          "fast": 29534839,
+          "median": 28395767
+        }
+      },
+      "link first": {
+        "Wordbrace": {
+          "fast": 1185597,
+          "median": 1104721
+        },
+        "Wordbrace again": {
+          "fast": 1182428,
+          "median": 999244
+        },
+        "@huggingface/jinja": {
+          "fast": 932744,
+          "median": 811796
+        },
+        "Goatee": {
+          "fast": 984317,
+          "median": 931053
+        },
+        "LiquidJS": {
+          "fast": 844755,
+          "median": 741422
+        },
+        "micromustache": {
+          "fast": 7784740,
+          "median": 7062601
+        },
+        "model-language": {
+          "fast": 1221256,
+          "median": 1054436
+        },
+        "Mustache": {
+          "fast": 623721,
+          "median": 591849
+        },
+        "Eta": {
+          "fast": 946332,
+          "median": 808555
+        },
+        "Handlebars": {
+          "fast": 87312,
+          "median": 80595
+        },
+        "Tempura": {
+          "fast": 884926,
+          "median": 821232
+        }
+      },
+      "condition repeated": {
+        "micromustache": "not supported",
+        "Wordbrace": {
+          "fast": 4745770,
+          "median": 4593472
+        },
+        "Wordbrace again": {
+          "fast": 4794296,
+          "median": 4619701
+        },
+        "@huggingface/jinja": {
+          "fast": 1870236,
+          "median": 1646954
+        },
+        "Goatee": {
+          "fast": 162478,
+          "median": 157623
+        },
+        "LiquidJS": {
+          "fast": 934114,
+          "median": 906053
+        },
+        "model-language": {
+          "fast": 2360694,
+          "median": 2275031
+        },
+        "Mustache": {
+          "fast": 1601417,
+          "median": 1553010
+        },
+        "Eta": {
+          "fast": 4330710,
+          "median": 4166618
+        },
+        "Handlebars": {
+          "fast": 1698151,
+          "median": 1450567
+        },
+        "Tempura": {
+          "fast": 6254453,
+          "median": 5915818
+        }
+      },
+      "condition first": {
+        "micromustache": "not supported",
+        "Wordbrace": {
+          "fast": 258008,
+          "median": 240461
+        },
+        "Wordbrace again": {
+          "fast": 251207,
+          "median": 215196
+        },
+        "@huggingface/jinja": {
+          "fast": 324753,
+          "median": 275635
+        },
+        "Goatee": {
+          "fast": 167031,
+          "median": 157764
+        },
+        "LiquidJS": {
+          "fast": 180247,
+          "median": 152946
+        },
+        "model-language": {
+          "fast": 182483,
+          "median": 169488
+        },
+        "Mustache": {
+          "fast": 156159,
+          "median": 139811
+        },
+        "Eta": {
+          "fast": 438017,
+          "median": 402376
+        },
+        "Handlebars": {
+          "fast": 11400,
+          "median": 10039
+        },
+        "Tempura": {
+          "fast": 415979,
+          "median": 383418
+        }
+      },
+      "list10 repeated": {
+        "micromustache": "not supported",
+        "Wordbrace": {
+          "fast": 879549,
+          "median": 839856
+        },
+        "Wordbrace again": {
+          "fast": 889505,
+          "median": 834632
+        },
+        "@huggingface/jinja": {
+          "fast": 322522,
+          "median": 278173
+        },
+        "Goatee": {
+          "fast": 179227,
+          "median": 172672
+        },
+        "LiquidJS": {
+          "fast": 149779,
+          "median": 144156
+        },
+        "model-language": {
+          "fast": 382389,
+          "median": 371972
+        },
+        "Mustache": {
+          "fast": 465577,
+          "median": 451846
+        },
+        "Eta": {
+          "fast": 821418,
+          "median": 787177
+        },
+        "Handlebars": {
+          "fast": 477333,
+          "median": 460368
+        },
+        "Tempura": {
+          "fast": 1136843,
+          "median": 1077733
+        }
+      },
+      "list10 first": {
+        "micromustache": "not supported",
+        "Wordbrace": {
+          "fast": 190041,
+          "median": 170861
+        },
+        "Wordbrace again": {
+          "fast": 186399,
+          "median": 152867
+        },
+        "@huggingface/jinja": {
+          "fast": 153200,
+          "median": 123762
+        },
+        "Goatee": {
+          "fast": 166511,
+          "median": 144261
+        },
+        "LiquidJS": {
+          "fast": 82528,
+          "median": 70148
+        },
+        "model-language": {
+          "fast": 128565,
+          "median": 121143
+        },
+        "Mustache": {
+          "fast": 180459,
+          "median": 152144
+        },
+        "Eta": {
+          "fast": 268326,
+          "median": 254398
+        },
+        "Handlebars": {
+          "fast": 15183,
+          "median": 12384
+        },
+        "Tempura": {
+          "fast": 296605,
+          "median": 248108
+        }
+      },
+      "list1000 repeated": {
+        "micromustache": "not supported",
+        "Wordbrace": {
+          "fast": 9610,
+          "median": 9148
+        },
+        "Wordbrace again": {
+          "fast": 9741,
+          "median": 9249
+        },
+        "@huggingface/jinja": {
+          "fast": 4662,
+          "median": 3780
+        },
+        "Goatee": {
+          "fast": 4221,
+          "median": 3839
+        },
+        "LiquidJS": {
+          "fast": 1702,
+          "median": 1620
+        },
+        "model-language": {
+          "fast": 4460,
+          "median": 4258
+        },
+        "Mustache": {
+          "fast": 5593,
+          "median": 5375
+        },
+        "Eta": {
+          "fast": 9200,
+          "median": 8779
+        },
+        "Handlebars": {
+          "fast": 6195,
+          "median": 5951
+        },
+        "Tempura": {
+          "fast": 13385,
+          "median": 12382
+        }
+      },
+      "list1000 first": {
+        "micromustache": "not supported",
+        "Wordbrace": {
+          "fast": 9363,
+          "median": 8854
+        },
+        "Wordbrace again": {
+          "fast": 9376,
+          "median": 8884
+        },
+        "@huggingface/jinja": {
+          "fast": 4659,
+          "median": 4273
+        },
+        "Goatee": {
+          "fast": 4321,
+          "median": 4042
+        },
+        "LiquidJS": {
+          "fast": 1668,
+          "median": 1609
+        },
+        "model-language": {
+          "fast": 4388,
+          "median": 4244
+        },
+        "Mustache": {
+          "fast": 5508,
+          "median": 5277
+        },
+        "Eta": {
+          "fast": 7555,
+          "median": 7225
+        },
+        "Handlebars": {
+          "fast": 2987,
+          "median": 2827
+        },
+        "Tempura": {
+          "fast": 12355,
+          "median": 9957
+        }
+      }
+    },
+    {
+      "title repeated": {
+        "Wordbrace": {
+          "fast": 6778663,
+          "median": 6137545
+        },
+        "Wordbrace again": {
+          "fast": 6916811,
+          "median": 6689836
+        },
+        "@huggingface/jinja": {
+          "fast": 2263896,
+          "median": 2055601
+        },
+        "Goatee": {
+          "fast": 590103,
+          "median": 549523
+        },
+        "LiquidJS": {
+          "fast": 1625830,
+          "median": 1471936
+        },
+        "micromustache": {
+          "fast": 15949948,
+          "median": 14013913
+        },
+        "model-language": {
+          "fast": 4293773,
+          "median": 4080939
+        },
+        "Mustache": {
+          "fast": 3347164,
+          "median": 3274871
+        },
+        "Eta": {
+          "fast": 5021925,
+          "median": 4882297
+        },
+        "Handlebars": {
+          "fast": 2451507,
+          "median": 2306127
+        },
+        "Tempura": {
+          "fast": 8037447,
+          "median": 7436167
+        }
+      },
+      "title first": {
+        "Wordbrace": {
+          "fast": 646329,
+          "median": 557090
+        },
+        "Wordbrace again": {
+          "fast": 649942,
+          "median": 588285
+        },
+        "@huggingface/jinja": {
+          "fast": 619411,
+          "median": 544908
+        },
+        "Goatee": {
+          "fast": 598170,
+          "median": 563379
+        },
+        "LiquidJS": {
+          "fast": 447174,
+          "median": 414292
+        },
+        "micromustache": {
+          "fast": 3641248,
+          "median": 3353150
+        },
+        "model-language": {
+          "fast": 340046,
+          "median": 326967
+        },
+        "Mustache": {
+          "fast": 631237,
+          "median": 610607
+        },
+        "Eta": {
+          "fast": 669482,
+          "median": 615542
+        },
+        "Handlebars": {
+          "fast": 41715,
+          "median": 36410
+        },
+        "Tempura": {
+          "fast": 713618,
+          "median": 683925
+        }
+      },
+      "link repeated": {
+        "Wordbrace": {
+          "fast": 8802236,
+          "median": 8455541
+        },
+        "Wordbrace again": {
+          "fast": 8792390,
+          "median": 8384743
+        },
+        "@huggingface/jinja": {
+          "fast": 2781519,
+          "median": 2475023
+        },
+        "Goatee": {
+          "fast": 1050839,
+          "median": 980316
+        },
+        "LiquidJS": {
+          "fast": 3861184,
+          "median": 3678375
+        },
+        "micromustache": {
+          "fast": 24917185,
+          "median": 22975366
+        },
+        "model-language": {
+          "fast": 6633298,
+          "median": 5839855
+        },
+        "Mustache": {
+          "fast": 6292455,
+          "median": 5943108
+        },
+        "Eta": {
+          "fast": 28621716,
+          "median": 27137483
+        },
+        "Handlebars": {
+          "fast": 5071536,
+          "median": 4809880
+        },
+        "Tempura": {
+          "fast": 30119285,
+          "median": 29139001
+        }
+      },
+      "link first": {
+        "Wordbrace": {
+          "fast": 1242873,
+          "median": 1083471
+        },
+        "Wordbrace again": {
+          "fast": 1234103,
+          "median": 1117676
+        },
+        "@huggingface/jinja": {
+          "fast": 987349,
+          "median": 890675
+        },
+        "Goatee": {
+          "fast": 1023886,
+          "median": 967459
+        },
+        "LiquidJS": {
+          "fast": 900489,
+          "median": 809865
+        },
+        "micromustache": {
+          "fast": 8137576,
+          "median": 7158975
+        },
+        "model-language": {
+          "fast": 1274824,
+          "median": 1169219
+        },
+        "Mustache": {
+          "fast": 642250,
+          "median": 583876
+        },
+        "Eta": {
+          "fast": 1018222,
+          "median": 952927
+        },
+        "Handlebars": {
+          "fast": 90682,
+          "median": 78790
+        },
+        "Tempura": {
+          "fast": 925967,
+          "median": 894138
+        }
+      },
+      "condition repeated": {
+        "micromustache": "not supported",
+        "Wordbrace": {
+          "fast": 4796631,
+          "median": 4675637
+        },
+        "Wordbrace again": {
+          "fast": 4861400,
+          "median": 4650672
+        },
+        "@huggingface/jinja": {
+          "fast": 2012445,
+          "median": 1799296
+        },
+        "Goatee": {
+          "fast": 166696,
+          "median": 158494
+        },
+        "LiquidJS": {
+          "fast": 962764,
+          "median": 920802
+        },
+        "model-language": {
+          "fast": 2414244,
+          "median": 2312093
+        },
+        "Mustache": {
+          "fast": 1700531,
+          "median": 1641184
+        },
+        "Eta": {
+          "fast": 4487449,
+          "median": 4287392
+        },
+        "Handlebars": {
+          "fast": 1734256,
+          "median": 1555214
+        },
+        "Tempura": {
+          "fast": 6656427,
+          "median": 6134079
+        }
+      },
+      "condition first": {
+        "micromustache": "not supported",
+        "Wordbrace": {
+          "fast": 256020,
+          "median": 216264
+        },
+        "Wordbrace again": {
+          "fast": 260492,
+          "median": 230474
+        },
+        "@huggingface/jinja": {
+          "fast": 335517,
+          "median": 285251
+        },
+        "Goatee": {
+          "fast": 169759,
+          "median": 155759
+        },
+        "LiquidJS": {
+          "fast": 184470,
+          "median": 160853
+        },
+        "model-language": {
+          "fast": 177700,
+          "median": 166952
+        },
+        "Mustache": {
+          "fast": 159884,
+          "median": 140408
+        },
+        "Eta": {
+          "fast": 435768,
+          "median": 408706
+        },
+        "Handlebars": {
+          "fast": 11531,
+          "median": 10016
+        },
+        "Tempura": {
+          "fast": 440067,
+          "median": 405189
+        }
+      },
+      "list10 repeated": {
+        "micromustache": "not supported",
+        "Wordbrace": {
+          "fast": 927123,
+          "median": 876481
+        },
+        "Wordbrace again": {
+          "fast": 925175,
+          "median": 874659
+        },
+        "@huggingface/jinja": {
+          "fast": 320577,
+          "median": 268458
+        },
+        "Goatee": {
+          "fast": 181127,
+          "median": 174245
+        },
+        "LiquidJS": {
+          "fast": 147979,
+          "median": 143784
+        },
+        "model-language": {
+          "fast": 379947,
+          "median": 364657
+        },
+        "Mustache": {
+          "fast": 471626,
+          "median": 446228
+        },
+        "Eta": {
+          "fast": 826221,
+          "median": 795940
+        },
+        "Handlebars": {
+          "fast": 479296,
+          "median": 459235
+        },
+        "Tempura": {
+          "fast": 1147937,
+          "median": 1065260
+        }
+      },
+      "list10 first": {
+        "micromustache": "not supported",
+        "Wordbrace": {
+          "fast": 197685,
+          "median": 183929
+        },
+        "Wordbrace again": {
+          "fast": 198196,
+          "median": 184190
+        },
+        "@huggingface/jinja": {
+          "fast": 150511,
+          "median": 130558
+        },
+        "Goatee": {
+          "fast": 167850,
+          "median": 160448
+        },
+        "LiquidJS": {
+          "fast": 85443,
+          "median": 82756
+        },
+        "model-language": {
+          "fast": 126885,
+          "median": 122903
+        },
+        "Mustache": {
+          "fast": 184116,
+          "median": 175970
+        },
+        "Eta": {
+          "fast": 263680,
+          "median": 254628
+        },
+        "Handlebars": {
+          "fast": 15519,
+          "median": 14766
+        },
+        "Tempura": {
+          "fast": 322579,
+          "median": 304496
+        }
+      },
+      "list1000 repeated": {
+        "micromustache": "not supported",
+        "Wordbrace": {
+          "fast": 10808,
+          "median": 10282
+        },
+        "Wordbrace again": {
+          "fast": 10794,
+          "median": 10123
+        },
+        "@huggingface/jinja": {
+          "fast": 4970,
+          "median": 4123
+        },
+        "Goatee": {
+          "fast": 4606,
+          "median": 4251
+        },
+        "LiquidJS": {
+          "fast": 1820,
+          "median": 1752
+        },
+        "model-language": {
+          "fast": 4654,
+          "median": 4383
+        },
+        "Mustache": {
+          "fast": 5808,
+          "median": 5522
+        },
+        "Eta": {
+          "fast": 9527,
+          "median": 9131
+        },
+        "Handlebars": {
+          "fast": 6463,
+          "median": 6211
+        },
+        "Tempura": {
+          "fast": 14447,
+          "median": 12944
+        }
+      },
+      "list1000 first": {
+        "micromustache": "not supported",
+        "Wordbrace": {
+          "fast": 10103,
+          "median": 9722
+        },
+        "Wordbrace again": {
+          "fast": 10236,
+          "median": 9719
+        },
+        "@huggingface/jinja": {
+          "fast": 4801,
+          "median": 3948
+        },
+        "Goatee": {
+          "fast": 4533,
+          "median": 4308
+        },
+        "LiquidJS": {
+          "fast": 1764,
+          "median": 1701
+        },
+        "model-language": {
+          "fast": 4497,
+          "median": 4306
+        },
+        "Mustache": {
+          "fast": 5613,
+          "median": 5330
+        },
+        "Eta": {
+          "fast": 7888,
+          "median": 7587
+        },
+        "Handlebars": {
+          "fast": 2921,
+          "median": 2793
+        },
+        "Tempura": {
+          "fast": 12834,
+          "median": 11499
+        }
+      }
+    },
+    {
+      "title repeated": {
+        "Wordbrace": {
+          "fast": 6819195,
+          "median": 6241592
+        },
+        "Wordbrace again": {
+          "fast": 6814360,
+          "median": 6408941
+        },
+        "@huggingface/jinja": {
+          "fast": 2294355,
+          "median": 2095197
+        },
+        "Goatee": {
+          "fast": 596266,
+          "median": 546189
+        },
+        "LiquidJS": {
+          "fast": 1648418,
+          "median": 1474116
+        },
+        "micromustache": {
+          "fast": 16215160,
+          "median": 14463381
+        },
+        "model-language": {
+          "fast": 4277146,
+          "median": 4081442
+        },
+        "Mustache": {
+          "fast": 3440322,
+          "median": 3348226
+        },
+        "Eta": {
+          "fast": 5098978,
+          "median": 4983761
+        },
+        "Handlebars": {
+          "fast": 2492970,
+          "median": 2327194
+        },
+        "Tempura": {
+          "fast": 7952099,
+          "median": 7260314
+        }
+      },
+      "title first": {
+        "Wordbrace": {
+          "fast": 645802,
+          "median": 591670
+        },
+        "Wordbrace again": {
+          "fast": 636666,
+          "median": 561045
+        },
+        "@huggingface/jinja": {
+          "fast": 625215,
+          "median": 546871
+        },
+        "Goatee": {
+          "fast": 605571,
+          "median": 566219
+        },
+        "LiquidJS": {
+          "fast": 440101,
+          "median": 402331
+        },
+        "micromustache": {
+          "fast": 3705648,
+          "median": 3389448
+        },
+        "model-language": {
+          "fast": 345972,
+          "median": 323104
+        },
+        "Mustache": {
+          "fast": 628221,
+          "median": 609632
+        },
+        "Eta": {
+          "fast": 677622,
+          "median": 627129
+        },
+        "Handlebars": {
+          "fast": 41340,
+          "median": 36420
+        },
+        "Tempura": {
+          "fast": 724253,
+          "median": 698155
+        }
+      },
+      "link repeated": {
+        "Wordbrace": {
+          "fast": 8746581,
+          "median": 8448535
+        },
+        "Wordbrace again": {
+          "fast": 8939163,
+          "median": 8675795
+        },
+        "@huggingface/jinja": {
+          "fast": 2798000,
+          "median": 2503849
+        },
+        "Goatee": {
+          "fast": 1059058,
+          "median": 997761
+        },
+        "LiquidJS": {
+          "fast": 3638428,
+          "median": 3286512
+        },
+        "micromustache": {
+          "fast": 25602484,
+          "median": 23724791
+        },
+        "model-language": {
+          "fast": 6349105,
+          "median": 5748927
+        },
+        "Mustache": {
+          "fast": 6318826,
+          "median": 6046809
+        },
+        "Eta": {
+          "fast": 28937831,
+          "median": 27313394
+        },
+        "Handlebars": {
+          "fast": 5199184,
+          "median": 4813301
+        },
+        "Tempura": {
+          "fast": 30521913,
+          "median": 29075755
+        }
+      },
+      "link first": {
+        "Wordbrace": {
+          "fast": 1118905,
+          "median": 986236
+        },
+        "Wordbrace again": {
+          "fast": 1178796,
+          "median": 1124139
+        },
+        "@huggingface/jinja": {
+          "fast": 933702,
+          "median": 804869
+        },
+        "Goatee": {
+          "fast": 962823,
+          "median": 907169
+        },
+        "LiquidJS": {
+          "fast": 849781,
+          "median": 724955
+        },
+        "micromustache": {
+          "fast": 7462473,
+          "median": 6378724
+        },
+        "model-language": {
+          "fast": 1227697,
+          "median": 1158008
+        },
+        "Mustache": {
+          "fast": 612218,
+          "median": 534692
+        },
+        "Eta": {
+          "fast": 977295,
+          "median": 902577
+        },
+        "Handlebars": {
+          "fast": 84146,
+          "median": 67720
+        },
+        "Tempura": {
+          "fast": 905885,
+          "median": 861592
+        }
+      },
+      "condition repeated": {
+        "micromustache": "not supported",
+        "Wordbrace": {
+          "fast": 4667294,
+          "median": 4495504
+        },
+        "Wordbrace again": {
+          "fast": 4708775,
+          "median": 4533308
+        },
+        "@huggingface/jinja": {
+          "fast": 1894457,
+          "median": 1679999
+        },
+        "Goatee": {
+          "fast": 162457,
+          "median": 155383
+        },
+        "LiquidJS": {
+          "fast": 888851,
+          "median": 862330
+        },
+        "model-language": {
+          "fast": 2288113,
+          "median": 2202828
+        },
+        "Mustache": {
+          "fast": 1645174,
+          "median": 1601797
+        },
+        "Eta": {
+          "fast": 4246536,
+          "median": 4117527
+        },
+        "Handlebars": {
+          "fast": 1655962,
+          "median": 1399133
+        },
+        "Tempura": {
+          "fast": 6194006,
+          "median": 5885434
+        }
+      },
+      "condition first": {
+        "micromustache": "not supported",
+        "Wordbrace": {
+          "fast": 253759,
+          "median": 206442
+        },
+        "Wordbrace again": {
+          "fast": 252842,
+          "median": 209420
+        },
+        "@huggingface/jinja": {
+          "fast": 330095,
+          "median": 274104
+        },
+        "Goatee": {
+          "fast": 165286,
+          "median": 151382
+        },
+        "LiquidJS": {
+          "fast": 179004,
+          "median": 151263
+        },
+        "model-language": {
+          "fast": 178005,
+          "median": 161379
+        },
+        "Mustache": {
+          "fast": 156277,
+          "median": 133696
+        },
+        "Eta": {
+          "fast": 416533,
+          "median": 379192
+        },
+        "Handlebars": {
+          "fast": 11269,
+          "median": 9526
+        },
+        "Tempura": {
+          "fast": 416489,
+          "median": 381305
+        }
+      },
+      "list10 repeated": {
+        "micromustache": "not supported",
+        "Wordbrace": {
+          "fast": 911188,
+          "median": 874414
+        },
+        "Wordbrace again": {
+          "fast": 912819,
+          "median": 866027
+        },
+        "@huggingface/jinja": {
+          "fast": 321629,
+          "median": 273112
+        },
+        "Goatee": {
+          "fast": 177579,
+          "median": 171467
+        },
+        "LiquidJS": {
+          "fast": 148654,
+          "median": 145001
+        },
+        "model-language": {
+          "fast": 377990,
+          "median": 366451
+        },
+        "Mustache": {
+          "fast": 464474,
+          "median": 450864
+        },
+        "Eta": {
+          "fast": 824885,
+          "median": 801104
+        },
+        "Handlebars": {
+          "fast": 476450,
+          "median": 462577
+        },
+        "Tempura": {
+          "fast": 1114024,
+          "median": 1070192
+        }
+      },
+      "list10 first": {
+        "micromustache": "not supported",
+        "Wordbrace": {
+          "fast": 200655,
+          "median": 187629
+        },
+        "Wordbrace again": {
+          "fast": 202243,
+          "median": 189298
+        },
+        "@huggingface/jinja": {
+          "fast": 156768,
+          "median": 133145
+        },
+        "Goatee": {
+          "fast": 167715,
+          "median": 160967
+        },
+        "LiquidJS": {
+          "fast": 85170,
+          "median": 82841
+        },
+        "model-language": {
+          "fast": 131355,
+          "median": 126169
+        },
+        "Mustache": {
+          "fast": 186659,
+          "median": 179267
+        },
+        "Eta": {
+          "fast": 271934,
+          "median": 262475
+        },
+        "Handlebars": {
+          "fast": 15943,
+          "median": 14752
+        },
+        "Tempura": {
+          "fast": 326911,
+          "median": 308887
+        }
+      },
+      "list1000 repeated": {
+        "micromustache": "not supported",
+        "Wordbrace": {
+          "fast": 10552,
+          "median": 10226
+        },
+        "Wordbrace again": {
+          "fast": 10675,
+          "median": 10352
+        },
+        "@huggingface/jinja": {
+          "fast": 4943,
+          "median": 3814
+        },
+        "Goatee": {
+          "fast": 4479,
+          "median": 4259
+        },
+        "LiquidJS": {
+          "fast": 1744,
+          "median": 1708
+        },
+        "model-language": {
+          "fast": 4609,
+          "median": 4408
+        },
+        "Mustache": {
+          "fast": 5655,
+          "median": 5498
+        },
+        "Eta": {
+          "fast": 9089,
+          "median": 8869
+        },
+        "Handlebars": {
+          "fast": 6467,
+          "median": 6255
+        },
+        "Tempura": {
+          "fast": 14415,
+          "median": 12849
+        }
+      },
+      "list1000 first": {
+        "micromustache": "not supported",
+        "Wordbrace": {
+          "fast": 9809,
+          "median": 9397
+        },
+        "Wordbrace again": {
+          "fast": 9867,
+          "median": 9588
+        },
+        "@huggingface/jinja": {
+          "fast": 4843,
+          "median": 4447
+        },
+        "Goatee": {
+          "fast": 4418,
+          "median": 4177
+        },
+        "LiquidJS": {
+          "fast": 1698,
+          "median": 1641
+        },
+        "model-language": {
+          "fast": 4426,
+          "median": 4306
+        },
+        "Mustache": {
+          "fast": 5459,
+          "median": 5325
+        },
+        "Eta": {
+          "fast": 7650,
+          "median": 7272
+        },
+        "Handlebars": {
+          "fast": 3096,
+          "median": 2875
+        },
+        "Tempura": {
+          "fast": 12085,
+          "median": 10727
+        }
+      }
+    }
+  ],
+  "compiledSpeed": [
+    {
+      "title repeated": {
+        "Eta": "does not run: Code generation from strings disallowed for this context",
+        "Handlebars": "does not run: Code generation from strings disallowed for this context",
+        "Tempura": "does not run: Code generation from strings disallowed for this context",
+        "Wordbrace": {
+          "fast": 6214527,
+          "median": 5939508
+        },
+        "Wordbrace again": {
+          "fast": 6125554,
+          "median": 5996912
+        },
+        "@huggingface/jinja": {
+          "fast": 2898806,
+          "median": 2843123
+        },
+        "Goatee": {
+          "fast": 737238,
+          "median": 723262
+        },
+        "LiquidJS": {
+          "fast": 906183,
+          "median": 892951
+        },
+        "micromustache": {
+          "fast": 20595325,
+          "median": 20433654
+        },
+        "model-language": {
+          "fast": 7596378,
+          "median": 6875586
+        },
+        "Mustache": {
+          "fast": 4760289,
+          "median": 4662146
+        }
+      },
+      "title first": {
+        "Eta": "does not run: Code generation from strings disallowed for this context",
+        "Handlebars": "does not run: Code generation from strings disallowed for this context",
+        "Tempura": "does not run: Code generation from strings disallowed for this context",
+        "Wordbrace": {
+          "fast": 741545,
+          "median": 696614
+        },
+        "Wordbrace again": {
+          "fast": 761532,
+          "median": 697524
+        },
+        "@huggingface/jinja": {
+          "fast": 879999,
+          "median": 804421
+        },
+        "Goatee": {
+          "fast": 728366,
+          "median": 715500
+        },
+        "LiquidJS": {
+          "fast": 280262,
+          "median": 274726
+        },
+        "micromustache": {
+          "fast": 5132088,
+          "median": 4799688
+        },
+        "model-language": {
+          "fast": 502323,
+          "median": 454689
+        },
+        "Mustache": {
+          "fast": 557197,
+          "median": 544459
+        }
+      },
+      "link repeated": {
+        "Eta": "does not run: Code generation from strings disallowed for this context",
+        "Handlebars": "does not run: Code generation from strings disallowed for this context",
+        "Tempura": "does not run: Code generation from strings disallowed for this context",
+        "Wordbrace": {
+          "fast": 9699780,
+          "median": 8943314
+        },
+        "Wordbrace again": {
+          "fast": 9920206,
+          "median": 9038374
+        },
+        "@huggingface/jinja": {
+          "fast": 3238707,
+          "median": 3114850
+        },
+        "Goatee": {
+          "fast": 1418360,
+          "median": 1379656
+        },
+        "LiquidJS": {
+          "fast": 1974394,
+          "median": 1838253
+        },
+        "micromustache": {
+          "fast": 22175490,
+          "median": 21436891
+        },
+        "model-language": {
+          "fast": 8945102,
+          "median": 8813616
+        },
+        "Mustache": {
+          "fast": 8388556,
+          "median": 8248673
+        }
+      },
+      "link first": {
+        "Eta": "does not run: Code generation from strings disallowed for this context",
+        "Handlebars": "does not run: Code generation from strings disallowed for this context",
+        "Tempura": "does not run: Code generation from strings disallowed for this context",
+        "Wordbrace": {
+          "fast": 1341446,
+          "median": 1298975
+        },
+        "Wordbrace again": {
+          "fast": 1337714,
+          "median": 1299378
+        },
+        "@huggingface/jinja": {
+          "fast": 1347731,
+          "median": 1311872
+        },
+        "Goatee": {
+          "fast": 1384942,
+          "median": 1341782
+        },
+        "LiquidJS": {
+          "fast": 542396,
+          "median": 501864
+        },
+        "micromustache": {
+          "fast": 6902398,
+          "median": 6636582
+        },
+        "model-language": {
+          "fast": 1649053,
+          "median": 1554392
+        },
+        "Mustache": {
+          "fast": 533714,
+          "median": 495744
+        }
+      },
+      "condition repeated": {
+        "micromustache": "not supported",
+        "Eta": "does not run: Code generation from strings disallowed for this context",
+        "Handlebars": "does not run: Code generation from strings disallowed for this context",
+        "Tempura": "does not run: Code generation from strings disallowed for this context",
+        "Wordbrace": {
+          "fast": 4293819,
+          "median": 4028797
+        },
+        "Wordbrace again": {
+          "fast": 4267999,
+          "median": 4125629
+        },
+        "@huggingface/jinja": {
+          "fast": 2158465,
+          "median": 2115976
+        },
+        "Goatee": {
+          "fast": 254342,
+          "median": 247890
+        },
+        "LiquidJS": {
+          "fast": 541054,
+          "median": 529600
+        },
+        "model-language": {
+          "fast": 4222504,
+          "median": 3809797
+        },
+        "Mustache": {
+          "fast": 1650366,
+          "median": 1623402
+        }
+      },
+      "condition first": {
+        "micromustache": "not supported",
+        "Eta": "does not run: Code generation from strings disallowed for this context",
+        "Handlebars": "does not run: Code generation from strings disallowed for this context",
+        "Tempura": "does not run: Code generation from strings disallowed for this context",
+        "Wordbrace": {
+          "fast": 300418,
+          "median": 276559
+        },
+        "Wordbrace again": {
+          "fast": 295567,
+          "median": 278149
+        },
+        "@huggingface/jinja": {
+          "fast": 419916,
+          "median": 385330
+        },
+        "Goatee": {
+          "fast": 249990,
+          "median": 242518
+        },
+        "LiquidJS": {
+          "fast": 122467,
+          "median": 119116
+        },
+        "model-language": {
+          "fast": 239600,
+          "median": 223654
+        },
+        "Mustache": {
+          "fast": 123947,
+          "median": 118957
+        }
+      },
+      "list10 repeated": {
+        "micromustache": "not supported",
+        "Eta": "does not run: Code generation from strings disallowed for this context",
+        "Handlebars": "does not run: Code generation from strings disallowed for this context",
+        "Tempura": "does not run: Code generation from strings disallowed for this context",
+        "Wordbrace": {
+          "fast": 765636,
+          "median": 704164
+        },
+        "Wordbrace again": {
+          "fast": 767192,
+          "median": 723016
+        },
+        "@huggingface/jinja": {
+          "fast": 282832,
+          "median": 258953
+        },
+        "Goatee": {
+          "fast": 185901,
+          "median": 179473
+        },
+        "LiquidJS": {
+          "fast": 103112,
+          "median": 99868
+        },
+        "model-language": {
+          "fast": 650794,
+          "median": 637502
+        },
+        "Mustache": {
+          "fast": 555132,
+          "median": 530575
+        }
+      },
+      "list10 first": {
+        "micromustache": "not supported",
+        "Eta": "does not run: Code generation from strings disallowed for this context",
+        "Handlebars": "does not run: Code generation from strings disallowed for this context",
+        "Tempura": "does not run: Code generation from strings disallowed for this context",
+        "Wordbrace": {
+          "fast": 216591,
+          "median": 199175
+        },
+        "Wordbrace again": {
+          "fast": 221029,
+          "median": 199579
+        },
+        "@huggingface/jinja": {
+          "fast": 175087,
+          "median": 156182
+        },
+        "Goatee": {
+          "fast": 176580,
+          "median": 171154
+        },
+        "LiquidJS": {
+          "fast": 66165,
+          "median": 61960
+        },
+        "model-language": {
+          "fast": 186286,
+          "median": 173022
+        },
+        "Mustache": {
+          "fast": 184263,
+          "median": 165375
+        }
+      },
+      "list1000 repeated": {
+        "micromustache": "not supported",
+        "Eta": "does not run: Code generation from strings disallowed for this context",
+        "Handlebars": "does not run: Code generation from strings disallowed for this context",
+        "Tempura": "does not run: Code generation from strings disallowed for this context",
+        "Wordbrace": {
+          "fast": 8714,
+          "median": 7934
+        },
+        "Wordbrace again": {
+          "fast": 8591,
+          "median": 7643
+        },
+        "@huggingface/jinja": {
+          "fast": 3284,
+          "median": 2777
+        },
+        "Goatee": {
+          "fast": 2861,
+          "median": 2598
+        },
+        "LiquidJS": {
+          "fast": 1149,
+          "median": 1114
+        },
+        "model-language": {
+          "fast": 6525,
+          "median": 6009
+        },
+        "Mustache": {
+          "fast": 6029,
+          "median": 5415
+        }
+      },
+      "list1000 first": {
+        "micromustache": "not supported",
+        "Eta": "does not run: Code generation from strings disallowed for this context",
+        "Handlebars": "does not run: Code generation from strings disallowed for this context",
+        "Tempura": "does not run: Code generation from strings disallowed for this context",
+        "Wordbrace": {
+          "fast": 8371,
+          "median": 7158
+        },
+        "Wordbrace again": {
+          "fast": 8283,
+          "median": 7499
+        },
+        "@huggingface/jinja": {
+          "fast": 3244,
+          "median": 2738
+        },
+        "Goatee": {
+          "fast": 2866,
+          "median": 2711
+        },
+        "LiquidJS": {
+          "fast": 1112,
+          "median": 1070
+        },
+        "model-language": {
+          "fast": 6236,
+          "median": 5710
+        },
+        "Mustache": {
+          "fast": 5879,
+          "median": 5613
+        }
+      }
+    },
+    {
+      "title repeated": {
+        "Eta": "does not run: Code generation from strings disallowed for this context",
+        "Handlebars": "does not run: Code generation from strings disallowed for this context",
+        "Tempura": "does not run: Code generation from strings disallowed for this context",
+        "Wordbrace": {
+          "fast": 6214879,
+          "median": 5907098
+        },
+        "Wordbrace again": {
+          "fast": 6211762,
+          "median": 6020424
+        },
+        "@huggingface/jinja": {
+          "fast": 2875099,
+          "median": 2822048
+        },
+        "Goatee": {
+          "fast": 733324,
+          "median": 722752
+        },
+        "LiquidJS": {
+          "fast": 911860,
+          "median": 891543
+        },
+        "micromustache": {
+          "fast": 20832123,
+          "median": 20669659
+        },
+        "model-language": {
+          "fast": 7536610,
+          "median": 6791755
+        },
+        "Mustache": {
+          "fast": 4757241,
+          "median": 4670561
+        }
+      },
+      "title first": {
+        "Eta": "does not run: Code generation from strings disallowed for this context",
+        "Handlebars": "does not run: Code generation from strings disallowed for this context",
+        "Tempura": "does not run: Code generation from strings disallowed for this context",
+        "Wordbrace": {
+          "fast": 732154,
+          "median": 676268
+        },
+        "Wordbrace again": {
+          "fast": 723892,
+          "median": 676237
+        },
+        "@huggingface/jinja": {
+          "fast": 876085,
+          "median": 790800
+        },
+        "Goatee": {
+          "fast": 725225,
+          "median": 711719
+        },
+        "LiquidJS": {
+          "fast": 280484,
+          "median": 274841
+        },
+        "micromustache": {
+          "fast": 5150919,
+          "median": 4723396
+        },
+        "model-language": {
+          "fast": 479410,
+          "median": 447673
+        },
+        "Mustache": {
+          "fast": 553547,
+          "median": 539900
+        }
+      },
+      "link repeated": {
+        "Eta": "does not run: Code generation from strings disallowed for this context",
+        "Handlebars": "does not run: Code generation from strings disallowed for this context",
+        "Tempura": "does not run: Code generation from strings disallowed for this context",
+        "Wordbrace": {
+          "fast": 9105986,
+          "median": 8237872
+        },
+        "Wordbrace again": {
+          "fast": 9142318,
+          "median": 8517371
+        },
+        "@huggingface/jinja": {
+          "fast": 2920416,
+          "median": 2839910
+        },
+        "Goatee": {
+          "fast": 1337915,
+          "median": 1290786
+        },
+        "LiquidJS": {
+          "fast": 1877642,
+          "median": 1795748
+        },
+        "micromustache": {
+          "fast": 20890910,
+          "median": 20468779
+        },
+        "model-language": {
+          "fast": 8986762,
+          "median": 8077389
+        },
+        "Mustache": {
+          "fast": 8113858,
+          "median": 7981410
+        }
+      },
+      "link first": {
+        "Eta": "does not run: Code generation from strings disallowed for this context",
+        "Handlebars": "does not run: Code generation from strings disallowed for this context",
+        "Tempura": "does not run: Code generation from strings disallowed for this context",
+        "Wordbrace": {
+          "fast": 1358632,
+          "median": 1320317
+        },
+        "Wordbrace again": {
+          "fast": 1362391,
+          "median": 1326253
+        },
+        "@huggingface/jinja": {
+          "fast": 1362125,
+          "median": 1329241
+        },
+        "Goatee": {
+          "fast": 1384352,
+          "median": 1333544
+        },
+        "LiquidJS": {
+          "fast": 547480,
+          "median": 501402
+        },
+        "micromustache": {
+          "fast": 6872033,
+          "median": 6719670
+        },
+        "model-language": {
+          "fast": 1720864,
+          "median": 1575218
+        },
+        "Mustache": {
+          "fast": 555928,
+          "median": 523474
+        }
+      },
+      "condition repeated": {
+        "micromustache": "not supported",
+        "Eta": "does not run: Code generation from strings disallowed for this context",
+        "Handlebars": "does not run: Code generation from strings disallowed for this context",
+        "Tempura": "does not run: Code generation from strings disallowed for this context",
+        "Wordbrace": {
+          "fast": 4156936,
+          "median": 3870117
+        },
+        "Wordbrace again": {
+          "fast": 4170110,
+          "median": 4055955
+        },
+        "@huggingface/jinja": {
+          "fast": 2147255,
+          "median": 2116208
+        },
+        "Goatee": {
+          "fast": 250098,
+          "median": 244770
+        },
+        "LiquidJS": {
+          "fast": 555215,
+          "median": 543804
+        },
+        "model-language": {
+          "fast": 4158441,
+          "median": 3726311
+        },
+        "Mustache": {
+          "fast": 1634913,
+          "median": 1608840
+        }
+      },
+      "condition first": {
+        "micromustache": "not supported",
+        "Eta": "does not run: Code generation from strings disallowed for this context",
+        "Handlebars": "does not run: Code generation from strings disallowed for this context",
+        "Tempura": "does not run: Code generation from strings disallowed for this context",
+        "Wordbrace": {
+          "fast": 296439,
+          "median": 276243
+        },
+        "Wordbrace again": {
+          "fast": 287069,
+          "median": 277357
+        },
+        "@huggingface/jinja": {
+          "fast": 413916,
+          "median": 377312
+        },
+        "Goatee": {
+          "fast": 248820,
+          "median": 235429
+        },
+        "LiquidJS": {
+          "fast": 121826,
+          "median": 117128
+        },
+        "model-language": {
+          "fast": 235877,
+          "median": 223677
+        },
+        "Mustache": {
+          "fast": 122606,
+          "median": 118918
+        }
+      },
+      "list10 repeated": {
+        "micromustache": "not supported",
+        "Eta": "does not run: Code generation from strings disallowed for this context",
+        "Handlebars": "does not run: Code generation from strings disallowed for this context",
+        "Tempura": "does not run: Code generation from strings disallowed for this context",
+        "Wordbrace": {
+          "fast": 714083,
+          "median": 669656
+        },
+        "Wordbrace again": {
+          "fast": 727859,
+          "median": 690700
+        },
+        "@huggingface/jinja": {
+          "fast": 267457,
+          "median": 242709
+        },
+        "Goatee": {
+          "fast": 181537,
+          "median": 176855
+        },
+        "LiquidJS": {
+          "fast": 99315,
+          "median": 96296
+        },
+        "model-language": {
+          "fast": 578555,
+          "median": 554245
+        },
+        "Mustache": {
+          "fast": 518654,
+          "median": 507395
+        }
+      },
+      "list10 first": {
+        "micromustache": "not supported",
+        "Eta": "does not run: Code generation from strings disallowed for this context",
+        "Handlebars": "does not run: Code generation from strings disallowed for this context",
+        "Tempura": "does not run: Code generation from strings disallowed for this context",
+        "Wordbrace": {
+          "fast": 224908,
+          "median": 199338
+        },
+        "Wordbrace again": {
+          "fast": 227191,
+          "median": 201422
+        },
+        "@huggingface/jinja": {
+          "fast": 176839,
+          "median": 157522
+        },
+        "Goatee": {
+          "fast": 179021,
+          "median": 173987
+        },
+        "LiquidJS": {
+          "fast": 64767,
+          "median": 63063
+        },
+        "model-language": {
+          "fast": 193765,
+          "median": 174274
+        },
+        "Mustache": {
+          "fast": 186207,
+          "median": 163486
+        }
+      },
+      "list1000 repeated": {
+        "micromustache": "not supported",
+        "Eta": "does not run: Code generation from strings disallowed for this context",
+        "Handlebars": "does not run: Code generation from strings disallowed for this context",
+        "Tempura": "does not run: Code generation from strings disallowed for this context",
+        "Wordbrace": {
+          "fast": 9231,
+          "median": 8052
+        },
+        "Wordbrace again": {
+          "fast": 9087,
+          "median": 8172
+        },
+        "@huggingface/jinja": {
+          "fast": 3471,
+          "median": 2777
+        },
+        "Goatee": {
+          "fast": 2924,
+          "median": 2813
+        },
+        "LiquidJS": {
+          "fast": 1167,
+          "median": 1135
+        },
+        "model-language": {
+          "fast": 6810,
+          "median": 6413
+        },
+        "Mustache": {
+          "fast": 6228,
+          "median": 5943
+        }
+      },
+      "list1000 first": {
+        "micromustache": "not supported",
+        "Eta": "does not run: Code generation from strings disallowed for this context",
+        "Handlebars": "does not run: Code generation from strings disallowed for this context",
+        "Tempura": "does not run: Code generation from strings disallowed for this context",
+        "Wordbrace": {
+          "fast": 8443,
+          "median": 7555
+        },
+        "Wordbrace again": {
+          "fast": 8482,
+          "median": 7668
+        },
+        "@huggingface/jinja": {
+          "fast": 3300,
+          "median": 2849
+        },
+        "Goatee": {
+          "fast": 2921,
+          "median": 2810
+        },
+        "LiquidJS": {
+          "fast": 1128,
+          "median": 1102
+        },
+        "model-language": {
+          "fast": 6466,
+          "median": 6126
+        },
+        "Mustache": {
+          "fast": 5928,
+          "median": 5751
+        }
+      }
+    },
+    {
+      "title repeated": {
+        "Eta": "does not run: Code generation from strings disallowed for this context",
+        "Handlebars": "does not run: Code generation from strings disallowed for this context",
+        "Tempura": "does not run: Code generation from strings disallowed for this context",
+        "Wordbrace": {
+          "fast": 6234284,
+          "median": 5871741
+        },
+        "Wordbrace again": {
+          "fast": 6239295,
+          "median": 5960784
+        },
+        "@huggingface/jinja": {
+          "fast": 2919055,
+          "median": 2824662
+        },
+        "Goatee": {
+          "fast": 735530,
+          "median": 677623
+        },
+        "LiquidJS": {
+          "fast": 901941,
+          "median": 883461
+        },
+        "micromustache": {
+          "fast": 20709335,
+          "median": 20566239
+        },
+        "model-language": {
+          "fast": 7010357,
+          "median": 6855606
+        },
+        "Mustache": {
+          "fast": 4790487,
+          "median": 4693145
+        }
+      },
+      "title first": {
+        "Eta": "does not run: Code generation from strings disallowed for this context",
+        "Handlebars": "does not run: Code generation from strings disallowed for this context",
+        "Tempura": "does not run: Code generation from strings disallowed for this context",
+        "Wordbrace": {
+          "fast": 677606,
+          "median": 659105
+        },
+        "Wordbrace again": {
+          "fast": 679443,
+          "median": 661120
+        },
+        "@huggingface/jinja": {
+          "fast": 862828,
+          "median": 786266
+        },
+        "Goatee": {
+          "fast": 726403,
+          "median": 661550
+        },
+        "LiquidJS": {
+          "fast": 277340,
+          "median": 267193
+        },
+        "micromustache": {
+          "fast": 4803925,
+          "median": 4694412
+        },
+        "model-language": {
+          "fast": 462472,
+          "median": 439829
+        },
+        "Mustache": {
+          "fast": 551119,
+          "median": 500925
+        }
+      },
+      "link repeated": {
+        "Eta": "does not run: Code generation from strings disallowed for this context",
+        "Handlebars": "does not run: Code generation from strings disallowed for this context",
+        "Tempura": "does not run: Code generation from strings disallowed for this context",
+        "Wordbrace": {
+          "fast": 9615623,
+          "median": 8907436
+        },
+        "Wordbrace again": {
+          "fast": 9684060,
+          "median": 8763476
+        },
+        "@huggingface/jinja": {
+          "fast": 3186817,
+          "median": 3080702
+        },
+        "Goatee": {
+          "fast": 1391035,
+          "median": 1288681
+        },
+        "LiquidJS": {
+          "fast": 1940855,
+          "median": 1899045
+        },
+        "micromustache": {
+          "fast": 21783646,
+          "median": 21225155
+        },
+        "model-language": {
+          "fast": 8787389,
+          "median": 8635846
+        },
+        "Mustache": {
+          "fast": 8247678,
+          "median": 8178950
+        }
+      },
+      "link first": {
+        "Eta": "does not run: Code generation from strings disallowed for this context",
+        "Handlebars": "does not run: Code generation from strings disallowed for this context",
+        "Tempura": "does not run: Code generation from strings disallowed for this context",
+        "Wordbrace": {
+          "fast": 1322631,
+          "median": 1291101
+        },
+        "Wordbrace again": {
+          "fast": 1317553,
+          "median": 1287457
+        },
+        "@huggingface/jinja": {
+          "fast": 1320393,
+          "median": 1296107
+        },
+        "Goatee": {
+          "fast": 1362352,
+          "median": 1265105
+        },
+        "LiquidJS": {
+          "fast": 535592,
+          "median": 493515
+        },
+        "micromustache": {
+          "fast": 6700394,
+          "median": 6544105
+        },
+        "model-language": {
+          "fast": 1675847,
+          "median": 1538057
+        },
+        "Mustache": {
+          "fast": 515417,
+          "median": 487274
+        }
+      },
+      "condition repeated": {
+        "micromustache": "not supported",
+        "Eta": "does not run: Code generation from strings disallowed for this context",
+        "Handlebars": "does not run: Code generation from strings disallowed for this context",
+        "Tempura": "does not run: Code generation from strings disallowed for this context",
+        "Wordbrace": {
+          "fast": 4131950,
+          "median": 3914255
+        },
+        "Wordbrace again": {
+          "fast": 4132650,
+          "median": 4021071
+        },
+        "@huggingface/jinja": {
+          "fast": 2092558,
+          "median": 2051603
+        },
+        "Goatee": {
+          "fast": 249168,
+          "median": 241848
+        },
+        "LiquidJS": {
+          "fast": 530551,
+          "median": 520305
+        },
+        "model-language": {
+          "fast": 4137630,
+          "median": 3688799
+        },
+        "Mustache": {
+          "fast": 1617714,
+          "median": 1593193
+        }
+      },
+      "condition first": {
+        "micromustache": "not supported",
+        "Eta": "does not run: Code generation from strings disallowed for this context",
+        "Handlebars": "does not run: Code generation from strings disallowed for this context",
+        "Tempura": "does not run: Code generation from strings disallowed for this context",
+        "Wordbrace": {
+          "fast": 321704,
+          "median": 294226
+        },
+        "Wordbrace again": {
+          "fast": 306095,
+          "median": 295078
+        },
+        "@huggingface/jinja": {
+          "fast": 438814,
+          "median": 396931
+        },
+        "Goatee": {
+          "fast": 255749,
+          "median": 244826
+        },
+        "LiquidJS": {
+          "fast": 123958,
+          "median": 118032
+        },
+        "model-language": {
+          "fast": 255741,
+          "median": 233488
+        },
+        "Mustache": {
+          "fast": 128430,
+          "median": 123255
+        }
+      },
+      "list10 repeated": {
+        "micromustache": "not supported",
+        "Eta": "does not run: Code generation from strings disallowed for this context",
+        "Handlebars": "does not run: Code generation from strings disallowed for this context",
+        "Tempura": "does not run: Code generation from strings disallowed for this context",
+        "Wordbrace": {
+          "fast": 770814,
+          "median": 726511
+        },
+        "Wordbrace again": {
+          "fast": 768871,
+          "median": 733417
+        },
+        "@huggingface/jinja": {
+          "fast": 290072,
+          "median": 265553
+        },
+        "Goatee": {
+          "fast": 185465,
+          "median": 183039
+        },
+        "LiquidJS": {
+          "fast": 102441,
+          "median": 100061
+        },
+        "model-language": {
+          "fast": 633729,
+          "median": 617241
+        },
+        "Mustache": {
+          "fast": 550173,
+          "median": 532695
+        }
+      },
+      "list10 first": {
+        "micromustache": "not supported",
+        "Eta": "does not run: Code generation from strings disallowed for this context",
+        "Handlebars": "does not run: Code generation from strings disallowed for this context",
+        "Tempura": "does not run: Code generation from strings disallowed for this context",
+        "Wordbrace": {
+          "fast": 223044,
+          "median": 203087
+        },
+        "Wordbrace again": {
+          "fast": 225147,
+          "median": 202851
+        },
+        "@huggingface/jinja": {
+          "fast": 176506,
+          "median": 161132
+        },
+        "Goatee": {
+          "fast": 181949,
+          "median": 177647
+        },
+        "LiquidJS": {
+          "fast": 65656,
+          "median": 63864
+        },
+        "model-language": {
+          "fast": 192309,
+          "median": 176156
+        },
+        "Mustache": {
+          "fast": 182828,
+          "median": 168326
+        }
+      },
+      "list1000 repeated": {
+        "micromustache": "not supported",
+        "Eta": "does not run: Code generation from strings disallowed for this context",
+        "Handlebars": "does not run: Code generation from strings disallowed for this context",
+        "Tempura": "does not run: Code generation from strings disallowed for this context",
+        "Wordbrace": {
+          "fast": 9144,
+          "median": 8326
+        },
+        "Wordbrace again": {
+          "fast": 9343,
+          "median": 8425
+        },
+        "@huggingface/jinja": {
+          "fast": 3382,
+          "median": 2939
+        },
+        "Goatee": {
+          "fast": 2992,
+          "median": 2718
+        },
+        "LiquidJS": {
+          "fast": 1175,
+          "median": 1133
+        },
+        "model-language": {
+          "fast": 7157,
+          "median": 6770
+        },
+        "Mustache": {
+          "fast": 6349,
+          "median": 6023
+        }
+      },
+      "list1000 first": {
+        "micromustache": "not supported",
+        "Eta": "does not run: Code generation from strings disallowed for this context",
+        "Handlebars": "does not run: Code generation from strings disallowed for this context",
+        "Tempura": "does not run: Code generation from strings disallowed for this context",
+        "Wordbrace": {
+          "fast": 8994,
+          "median": 7954
+        },
+        "Wordbrace again": {
+          "fast": 8761,
+          "median": 8105
+        },
+        "@huggingface/jinja": {
+          "fast": 3407,
+          "median": 3017
+        },
+        "Goatee": {
+          "fast": 3041,
+          "median": 2952
+        },
+        "LiquidJS": {
+          "fast": 1157,
+          "median": 1127
+        },
+        "model-language": {
+          "fast": 6959,
+          "median": 6646
+        },
+        "Mustache": {
+          "fast": 6188,
+          "median": 5916
+        }
+      }
+    }
+  ],
+  "workerd": [
+    {
+      "title repeated": {
+        "none": 0.042097,
+        "Wordbrace": 0.32592299999999996,
+        "Wordbrace again": 0.323165,
+        "@huggingface/jinja": 0.643789,
+        "Goatee": 2.15029,
+        "LiquidJS": 1.1867670000000001,
+        "micromustache": 0.117437,
+        "model-language": 0.37169399999999997,
+        "Mustache": 0.562323,
+        "Eta": "does not run: EvalError: Code generation from strings disallowed for this context",
+        "Handlebars": "does not run: EvalError: Code generation from strings disallowed for this context",
+        "Tempura": "does not run: EvalError: Code generation from strings disallowed for this context"
+      },
+      "title first": {
+        "none": 0.042097,
+        "Wordbrace": 1.682135,
+        "Wordbrace again": 1.552485,
+        "@huggingface/jinja": 1.70763,
+        "Goatee": 2.1734039999999997,
+        "LiquidJS": 3.510242,
+        "micromustache": 0.424885,
+        "model-language": 2.116194,
+        "Mustache": 1.997207,
+        "Eta": "does not run: EvalError: Code generation from strings disallowed for this context",
+        "Handlebars": "does not run: EvalError: Code generation from strings disallowed for this context",
+        "Tempura": "does not run: EvalError: Code generation from strings disallowed for this context"
+      },
+      "link repeated": {
+        "none": 0.042097,
+        "Wordbrace": 0.243791,
+        "Wordbrace again": 0.163733,
+        "@huggingface/jinja": 0.584654,
+        "Goatee": 1.340767,
+        "LiquidJS": 0.6763399999999999,
+        "micromustache": 0.07865,
+        "model-language": 0.197357,
+        "Mustache": 0.311927,
+        "Eta": "does not run: EvalError: Code generation from strings disallowed for this context",
+        "Handlebars": "does not run: EvalError: Code generation from strings disallowed for this context",
+        "Tempura": "does not run: EvalError: Code generation from strings disallowed for this context"
+      },
+      "link first": {
+        "none": 0.042097,
+        "Wordbrace": 1.279998,
+        "Wordbrace again": 1.173823,
+        "@huggingface/jinja": 1.2647570000000001,
+        "Goatee": 1.1524459999999999,
+        "LiquidJS": 1.869423,
+        "micromustache": 0.166857,
+        "model-language": 0.7048230000000001,
+        "Mustache": 1.910553,
+        "Eta": "does not run: EvalError: Code generation from strings disallowed for this context",
+        "Handlebars": "does not run: EvalError: Code generation from strings disallowed for this context",
+        "Tempura": "does not run: EvalError: Code generation from strings disallowed for this context"
+      },
+      "condition repeated": {
+        "none": 0.042097,
+        "Wordbrace": 0.421369,
+        "Wordbrace again": 0.34055799999999997,
+        "@huggingface/jinja": 0.705033,
+        "Goatee": 5.361507,
+        "LiquidJS": 1.921856,
+        "micromustache": "not supported",
+        "model-language": 0.485055,
+        "Mustache": 0.773919,
+        "Eta": "does not run: EvalError: Code generation from strings disallowed for this context",
+        "Handlebars": "does not run: EvalError: Code generation from strings disallowed for this context",
+        "Tempura": "does not run: EvalError: Code generation from strings disallowed for this context"
+      },
+      "condition first": {
+        "none": 0.042097,
+        "Wordbrace": 3.7972650000000003,
+        "Wordbrace again": 3.9769319999999997,
+        "@huggingface/jinja": 3.160733,
+        "Goatee": 5.442838,
+        "LiquidJS": 6.9937949999999995,
+        "micromustache": "not supported",
+        "model-language": 4.16237,
+        "Mustache": 6.282322,
+        "Eta": "does not run: EvalError: Code generation from strings disallowed for this context",
+        "Handlebars": "does not run: EvalError: Code generation from strings disallowed for this context",
+        "Tempura": "does not run: EvalError: Code generation from strings disallowed for this context"
+      },
+      "list10 repeated": {
+        "none": 0.042097,
+        "Wordbrace": 1.542269,
+        "Wordbrace again": 1.429982,
+        "@huggingface/jinja": 2.803042,
+        "Goatee": 6.234128999999999,
+        "LiquidJS": 9.133962,
+        "micromustache": "not supported",
+        "model-language": 3.6305970000000003,
+        "Mustache": 2.190606,
+        "Eta": "does not run: EvalError: Code generation from strings disallowed for this context",
+        "Handlebars": "does not run: EvalError: Code generation from strings disallowed for this context",
+        "Tempura": "does not run: EvalError: Code generation from strings disallowed for this context"
+      },
+      "list10 first": {
+        "none": 0.042097,
+        "Wordbrace": 4.4437429999999996,
+        "Wordbrace again": 4.353802,
+        "@huggingface/jinja": 4.976102,
+        "Goatee": 6.155391,
+        "LiquidJS": 13.295098,
+        "micromustache": "not supported",
+        "model-language": 6.6807680000000005,
+        "Mustache": 4.917079,
+        "Eta": "does not run: EvalError: Code generation from strings disallowed for this context",
+        "Handlebars": "does not run: EvalError: Code generation from strings disallowed for this context",
+        "Tempura": "does not run: EvalError: Code generation from strings disallowed for this context"
+      },
+      "list1000 repeated": {
+        "none": 0.042097,
+        "Wordbrace": 2.704676,
+        "Wordbrace again": 2.6836300000000004,
+        "@huggingface/jinja": 3.88501,
+        "Goatee": 6.38616,
+        "LiquidJS": 16.359379999999998,
+        "micromustache": "not supported",
+        "model-language": 5.8947840000000005,
+        "Mustache": 3.2652200000000002,
+        "Eta": "does not run: EvalError: Code generation from strings disallowed for this context",
+        "Handlebars": "does not run: EvalError: Code generation from strings disallowed for this context",
+        "Tempura": "does not run: EvalError: Code generation from strings disallowed for this context"
+      },
+      "list1000 first": {
+        "none": 0.042097,
+        "Wordbrace": 2.741174,
+        "Wordbrace again": 2.779399,
+        "@huggingface/jinja": 4.106465,
+        "Goatee": 6.6829339999999995,
+        "LiquidJS": 16.816893999999998,
+        "micromustache": "not supported",
+        "model-language": 5.9582250000000005,
+        "Mustache": 3.2986370000000003,
+        "Eta": "does not run: EvalError: Code generation from strings disallowed for this context",
+        "Handlebars": "does not run: EvalError: Code generation from strings disallowed for this context",
+        "Tempura": "does not run: EvalError: Code generation from strings disallowed for this context"
+      }
+    },
+    {
+      "title repeated": {
+        "none": 0.023011999999999998,
+        "Wordbrace": 0.243611,
+        "Wordbrace again": 0.236369,
+        "@huggingface/jinja": 0.592113,
+        "Goatee": 2.186091,
+        "LiquidJS": 1.1721119999999998,
+        "micromustache": 0.10251500000000001,
+        "model-language": 0.24482399999999999,
+        "Mustache": 0.6123040000000001,
+        "Eta": "does not run: EvalError: Code generation from strings disallowed for this context",
+        "Handlebars": "does not run: EvalError: Code generation from strings disallowed for this context",
+        "Tempura": "does not run: EvalError: Code generation from strings disallowed for this context"
+      },
+      "title first": {
+        "none": 0.023011999999999998,
+        "Wordbrace": 1.915247,
+        "Wordbrace again": 1.5477589999999999,
+        "@huggingface/jinja": 1.6605509999999999,
+        "Goatee": 2.1071850000000003,
+        "LiquidJS": 3.553913,
+        "micromustache": 0.302852,
+        "model-language": 2.107888,
+        "Mustache": 2.027477,
+        "Eta": "does not run: EvalError: Code generation from strings disallowed for this context",
+        "Handlebars": "does not run: EvalError: Code generation from strings disallowed for this context",
+        "Tempura": "does not run: EvalError: Code generation from strings disallowed for this context"
+      },
+      "link repeated": {
+        "none": 0.023011999999999998,
+        "Wordbrace": 0.163245,
+        "Wordbrace again": 0.164463,
+        "@huggingface/jinja": 0.623919,
+        "Goatee": 1.279164,
+        "LiquidJS": 0.667142,
+        "micromustache": 0.150924,
+        "model-language": 0.179758,
+        "Mustache": 0.255344,
+        "Eta": "does not run: EvalError: Code generation from strings disallowed for this context",
+        "Handlebars": "does not run: EvalError: Code generation from strings disallowed for this context",
+        "Tempura": "does not run: EvalError: Code generation from strings disallowed for this context"
+      },
+      "link first": {
+        "none": 0.023011999999999998,
+        "Wordbrace": 1.457936,
+        "Wordbrace again": 1.294376,
+        "@huggingface/jinja": 1.9838249999999997,
+        "Goatee": 1.6472520000000002,
+        "LiquidJS": 2.141997,
+        "micromustache": 0.17547600000000002,
+        "model-language": 0.748412,
+        "Mustache": 1.83463,
+        "Eta": "does not run: EvalError: Code generation from strings disallowed for this context",
+        "Handlebars": "does not run: EvalError: Code generation from strings disallowed for this context",
+        "Tempura": "does not run: EvalError: Code generation from strings disallowed for this context"
+      },
+      "condition repeated": {
+        "none": 0.023011999999999998,
+        "Wordbrace": 0.455699,
+        "Wordbrace again": 0.32677599999999996,
+        "@huggingface/jinja": 0.681617,
+        "Goatee": 5.70412,
+        "LiquidJS": 2.002495,
+        "micromustache": "not supported",
+        "model-language": 0.413675,
+        "Mustache": 0.743526,
+        "Eta": "does not run: EvalError: Code generation from strings disallowed for this context",
+        "Handlebars": "does not run: EvalError: Code generation from strings disallowed for this context",
+        "Tempura": "does not run: EvalError: Code generation from strings disallowed for this context"
+      },
+      "condition first": {
+        "none": 0.023011999999999998,
+        "Wordbrace": 4.527499,
+        "Wordbrace again": 4.472925,
+        "@huggingface/jinja": 3.296727,
+        "Goatee": 5.69888,
+        "LiquidJS": 7.263554999999999,
+        "micromustache": "not supported",
+        "model-language": 4.177093,
+        "Mustache": 6.555101,
+        "Eta": "does not run: EvalError: Code generation from strings disallowed for this context",
+        "Handlebars": "does not run: EvalError: Code generation from strings disallowed for this context",
+        "Tempura": "does not run: EvalError: Code generation from strings disallowed for this context"
+      },
+      "list10 repeated": {
+        "none": 0.023011999999999998,
+        "Wordbrace": 1.437326,
+        "Wordbrace again": 1.390542,
+        "@huggingface/jinja": 2.73832,
+        "Goatee": 6.345606999999999,
+        "LiquidJS": 9.385325,
+        "micromustache": "not supported",
+        "model-language": 3.618533,
+        "Mustache": 2.014766,
+        "Eta": "does not run: EvalError: Code generation from strings disallowed for this context",
+        "Handlebars": "does not run: EvalError: Code generation from strings disallowed for this context",
+        "Tempura": "does not run: EvalError: Code generation from strings disallowed for this context"
+      },
+      "list10 first": {
+        "none": 0.023011999999999998,
+        "Wordbrace": 4.512462,
+        "Wordbrace again": 4.491378,
+        "@huggingface/jinja": 5.297817,
+        "Goatee": 6.319675,
+        "LiquidJS": 13.600861,
+        "micromustache": "not supported",
+        "model-language": 6.750257,
+        "Mustache": 5.0205459999999995,
+        "Eta": "does not run: EvalError: Code generation from strings disallowed for this context",
+        "Handlebars": "does not run: EvalError: Code generation from strings disallowed for this context",
+        "Tempura": "does not run: EvalError: Code generation from strings disallowed for this context"
+      },
+      "list1000 repeated": {
+        "none": 0.023011999999999998,
+        "Wordbrace": 2.741038,
+        "Wordbrace again": 2.6825780000000004,
+        "@huggingface/jinja": 3.970584,
+        "Goatee": 6.342429,
+        "LiquidJS": 16.700205,
+        "micromustache": "not supported",
+        "model-language": 5.920163,
+        "Mustache": 3.2401999999999997,
+        "Eta": "does not run: EvalError: Code generation from strings disallowed for this context",
+        "Handlebars": "does not run: EvalError: Code generation from strings disallowed for this context",
+        "Tempura": "does not run: EvalError: Code generation from strings disallowed for this context"
+      },
+      "list1000 first": {
+        "none": 0.023011999999999998,
+        "Wordbrace": 2.707854,
+        "Wordbrace again": 2.6827069999999997,
+        "@huggingface/jinja": 3.9473269999999996,
+        "Goatee": 6.336284,
+        "LiquidJS": 16.698127,
+        "micromustache": "not supported",
+        "model-language": 5.928954999999999,
+        "Mustache": 3.410367,
+        "Eta": "does not run: EvalError: Code generation from strings disallowed for this context",
+        "Handlebars": "does not run: EvalError: Code generation from strings disallowed for this context",
+        "Tempura": "does not run: EvalError: Code generation from strings disallowed for this context"
+      }
+    },
+    {
+      "title repeated": {
+        "none": 0.023323999999999998,
+        "Wordbrace": 0.231734,
+        "Wordbrace again": 0.32205500000000004,
+        "@huggingface/jinja": 0.605121,
+        "Goatee": 2.328422,
+        "LiquidJS": 1.1510330000000002,
+        "micromustache": 0.102813,
+        "model-language": 0.237545,
+        "Mustache": 0.515856,
+        "Eta": "does not run: EvalError: Code generation from strings disallowed for this context",
+        "Handlebars": "does not run: EvalError: Code generation from strings disallowed for this context",
+        "Tempura": "does not run: EvalError: Code generation from strings disallowed for this context"
+      },
+      "title first": {
+        "none": 0.023323999999999998,
+        "Wordbrace": 1.9923520000000001,
+        "Wordbrace again": 1.525579,
+        "@huggingface/jinja": 1.707111,
+        "Goatee": 2.090021,
+        "LiquidJS": 3.38355,
+        "micromustache": 0.291338,
+        "model-language": 2.085867,
+        "Mustache": 1.9399179999999998,
+        "Eta": "does not run: EvalError: Code generation from strings disallowed for this context",
+        "Handlebars": "does not run: EvalError: Code generation from strings disallowed for this context",
+        "Tempura": "does not run: EvalError: Code generation from strings disallowed for this context"
+      },
+      "link repeated": {
+        "none": 0.023323999999999998,
+        "Wordbrace": 0.158413,
+        "Wordbrace again": 0.16354100000000002,
+        "@huggingface/jinja": 0.5215909999999999,
+        "Goatee": 1.2976070000000002,
+        "LiquidJS": 0.763439,
+        "micromustache": 0.111368,
+        "model-language": 0.252492,
+        "Mustache": 0.27846400000000004,
+        "Eta": "does not run: EvalError: Code generation from strings disallowed for this context",
+        "Handlebars": "does not run: EvalError: Code generation from strings disallowed for this context",
+        "Tempura": "does not run: EvalError: Code generation from strings disallowed for this context"
+      },
+      "link first": {
+        "none": 0.023323999999999998,
+        "Wordbrace": 1.1733799999999999,
+        "Wordbrace again": 1.1206639999999999,
+        "@huggingface/jinja": 1.567097,
+        "Goatee": 1.047363,
+        "LiquidJS": 1.8323230000000001,
+        "micromustache": 0.161885,
+        "model-language": 0.747395,
+        "Mustache": 1.836088,
+        "Eta": "does not run: EvalError: Code generation from strings disallowed for this context",
+        "Handlebars": "does not run: EvalError: Code generation from strings disallowed for this context",
+        "Tempura": "does not run: EvalError: Code generation from strings disallowed for this context"
+      },
+      "condition repeated": {
+        "none": 0.023323999999999998,
+        "Wordbrace": 0.311314,
+        "Wordbrace again": 0.314569,
+        "@huggingface/jinja": 0.682645,
+        "Goatee": 5.3043439999999995,
+        "LiquidJS": 1.9744620000000002,
+        "micromustache": "not supported",
+        "model-language": 0.463568,
+        "Mustache": 0.750391,
+        "Eta": "does not run: EvalError: Code generation from strings disallowed for this context",
+        "Handlebars": "does not run: EvalError: Code generation from strings disallowed for this context",
+        "Tempura": "does not run: EvalError: Code generation from strings disallowed for this context"
+      },
+      "condition first": {
+        "none": 0.023323999999999998,
+        "Wordbrace": 3.91148,
+        "Wordbrace again": 3.922959,
+        "@huggingface/jinja": 3.0375189999999996,
+        "Goatee": 5.17408,
+        "LiquidJS": 6.826499,
+        "micromustache": "not supported",
+        "model-language": 3.935762,
+        "Mustache": 6.199553,
+        "Eta": "does not run: EvalError: Code generation from strings disallowed for this context",
+        "Handlebars": "does not run: EvalError: Code generation from strings disallowed for this context",
+        "Tempura": "does not run: EvalError: Code generation from strings disallowed for this context"
+      },
+      "list10 repeated": {
+        "none": 0.023323999999999998,
+        "Wordbrace": 1.41106,
+        "Wordbrace again": 1.393735,
+        "@huggingface/jinja": 2.59706,
+        "Goatee": 6.062417,
+        "LiquidJS": 9.122005000000001,
+        "micromustache": "not supported",
+        "model-language": 3.449628,
+        "Mustache": 2.0490310000000003,
+        "Eta": "does not run: EvalError: Code generation from strings disallowed for this context",
+        "Handlebars": "does not run: EvalError: Code generation from strings disallowed for this context",
+        "Tempura": "does not run: EvalError: Code generation from strings disallowed for this context"
+      },
+      "list10 first": {
+        "none": 0.023323999999999998,
+        "Wordbrace": 4.426898,
+        "Wordbrace again": 4.391619,
+        "@huggingface/jinja": 4.978981,
+        "Goatee": 6.078568000000001,
+        "LiquidJS": 13.273516,
+        "micromustache": "not supported",
+        "model-language": 6.517537,
+        "Mustache": 4.757442,
+        "Eta": "does not run: EvalError: Code generation from strings disallowed for this context",
+        "Handlebars": "does not run: EvalError: Code generation from strings disallowed for this context",
+        "Tempura": "does not run: EvalError: Code generation from strings disallowed for this context"
+      },
+      "list1000 repeated": {
+        "none": 0.023323999999999998,
+        "Wordbrace": 2.63457,
+        "Wordbrace again": 2.66267,
+        "@huggingface/jinja": 3.795687,
+        "Goatee": 6.2244,
+        "LiquidJS": 16.487911,
+        "micromustache": "not supported",
+        "model-language": 5.997145,
+        "Mustache": 3.33151,
+        "Eta": "does not run: EvalError: Code generation from strings disallowed for this context",
+        "Handlebars": "does not run: EvalError: Code generation from strings disallowed for this context",
+        "Tempura": "does not run: EvalError: Code generation from strings disallowed for this context"
+      },
+      "list1000 first": {
+        "none": 0.023323999999999998,
+        "Wordbrace": 2.7107390000000002,
+        "Wordbrace again": 2.743074,
+        "@huggingface/jinja": 3.859698,
+        "Goatee": 6.221858999999999,
+        "LiquidJS": 16.565077000000002,
+        "micromustache": "not supported",
+        "model-language": 5.922178000000001,
+        "Mustache": 3.35263,
+        "Eta": "does not run: EvalError: Code generation from strings disallowed for this context",
+        "Handlebars": "does not run: EvalError: Code generation from strings disallowed for this context",
+        "Tempura": "does not run: EvalError: Code generation from strings disallowed for this context"
+      }
+    }
+  ],
+  "peak": [
+    {
+      "none": 69824512,
+      "Wordbrace": 86044672,
+      "@huggingface/jinja": 93712384,
+      "Goatee": 90599424,
+      "LiquidJS": 102318080,
+      "micromustache": 69824512,
+      "model-language": 85344256,
+      "Mustache": 86831104,
+      "Eta": 84439040,
+      "Handlebars": 86667264,
+      "Tempura": 82145280
+    },
+    {
+      "none": 69824512,
+      "Wordbrace": 85651456,
+      "@huggingface/jinja": 94203904,
+      "Goatee": 91353088,
+      "LiquidJS": 100524032,
+      "micromustache": 69824512,
+      "model-language": 84406272,
+      "Mustache": 86073344,
+      "Eta": 83062784,
+      "Handlebars": 87957504,
+      "Tempura": 82051072
+    },
+    {
+      "none": 69824512,
+      "Wordbrace": 87441408,
+      "@huggingface/jinja": 92430336,
+      "Goatee": 90042368,
+      "LiquidJS": 99074048,
+      "micromustache": 69824512,
+      "model-language": 84295680,
+      "Mustache": 86679552,
+      "Eta": 83185664,
+      "Handlebars": 87752704,
+      "Tempura": 77230080
+    }
+  ],
+  "heap": [
+    {
+      "none": 2431,
+      "Wordbrace": 7102260,
+      "@huggingface/jinja": 2518540,
+      "Goatee": 611917,
+      "LiquidJS": 6785588,
+      "micromustache": 2079,
+      "model-language": 2426118,
+      "Mustache": 619309,
+      "Eta": 7177662,
+      "Handlebars": 31330234,
+      "Tempura": 2227284
+    },
+    {
+      "none": 2815,
+      "Wordbrace": 7104299,
+      "@huggingface/jinja": 2518537,
+      "Goatee": 611853,
+      "LiquidJS": 6784660,
+      "micromustache": 415,
+      "model-language": 2426373,
+      "Mustache": 617927,
+      "Eta": 7175313,
+      "Handlebars": 31339151,
+      "Tempura": 2227098
+    },
+    {
+      "none": 1279,
+      "Wordbrace": 7105545,
+      "@huggingface/jinja": 2518228,
+      "Goatee": 611853,
+      "LiquidJS": 6784788,
+      "micromustache": -97,
+      "model-language": 2424583,
+      "Mustache": 618479,
+      "Eta": 7177241,
+      "Handlebars": 31336291,
+      "Tempura": 2225625
+    }
+  ],
+  "start": {
+    "none": {
+      "median": 3.0111980000000003,
+      "min": 2.5349410000000003,
+      "max": 5.769228
+    },
+    "Wordbrace": {
+      "median": 7.689159,
+      "min": 6.605079000000001,
+      "max": 9.190491
+    },
+    "LiquidJS": {
+      "median": 12.807547000000001,
+      "min": 10.602316,
+      "max": 14.579924000000002
+    },
+    "Mustache": {
+      "median": 3.9688560000000006,
+      "min": 3.4546840000000003,
+      "max": 5.921058
+    },
+    "Handlebars": {
+      "median": 12.111347000000002,
+      "min": 10.092841,
+      "max": 13.464252000000002
+    },
+    "Eta": {
+      "median": 5.124919,
+      "min": 4.619147000000001,
+      "max": 6.007918
+    },
+    "Tempura": {
+      "median": 3.8930960000000003,
+      "min": 3.479869,
+      "max": 5.140624
+    },
+    "Goatee": {
+      "median": 5.0421700000000005,
+      "min": 4.530787,
+      "max": 5.58013
+    }
+  },
+  "size": {
+    "Wordbrace": {
+      "min": 34757,
+      "gzip": 12011
+    },
+    "@huggingface/jinja": {
+      "min": 55271,
+      "gzip": 15314
+    },
+    "Eta": {
+      "min": 14102,
+      "gzip": 5141
+    },
+    "Goatee": {
+      "min": 9385,
+      "gzip": 3488
+    },
+    "Handlebars": {
+      "min": 112191,
+      "gzip": 32639
+    },
+    "LiquidJS": {
+      "min": 88991,
+      "gzip": 25497
+    },
+    "micromustache": {
+      "min": 5703,
+      "gzip": 2195
+    },
+    "model-language": {
+      "min": 27883,
+      "gzip": 9424
+    },
+    "Mustache": {
+      "min": 6824,
+      "gzip": 2759
+    },
+    "Tempura": {
+      "min": 5600,
+      "gzip": 2554
+    }
+  }
+}

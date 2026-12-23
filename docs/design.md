@@ -231,7 +231,8 @@ and a checker that depends on a part of LiquidJS that its documentation calls ex
 
 ## 3. Speed
 
-[The benchmark rules](benchmark-rules.md) were committed before anything was measured. No claim is made yet.
+[The benchmark rules](benchmark-rules.md) were committed before anything was measured.
+[The results](benchmarks.md) are of the engine as it is now. What follows is from before it was built.
 
 ### Exploratory run
 

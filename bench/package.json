@@ -1,0 +1,25 @@
+{
+  "name": "wordbrace-bench",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "bench": "bun run.ts",
+    "report": "bun report.ts"
+  },
+  "dependencies": {
+    "@huggingface/jinja": "0.5.13",
+    "eta": "4.6.1",
+    "goatee": "2.0.2",
+    "handlebars": "4.7.10",
+    "liquidjs": "10.31.1",
+    "micromustache": "8.0.3",
+    "model-language": "1.1.0",
+    "mustache": "4.2.0",
+    "tempura": "1.0.1",
+    "tinybench": "6.2.6",
+    "workerd": "1.20261217.1"
+  },
+  "devDependencies": {
+    "@types/mustache": "4.2.6"
+  }
+}

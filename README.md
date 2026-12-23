@@ -13,7 +13,7 @@
 Wordbrace is a small template engine for text that people write: e-mails, messages, labels and titles. It knows
 which names a template may use, so mistakes show when the template is saved, not when it is sent.
 
-**It is not on npm yet.** Checking and rendering work; a benchmark and a build step come next.
+**It is not on npm yet.** Checking and rendering work; a build step for templates in code comes next.
 [The guide](docs/guide.md) shows how to use it, and [the design](docs/design.md) says why it works as it does.
 
 ```text
@@ -35,6 +35,17 @@ We still need: {{missing_papers as "list"}}.
 - Whole pages with layouts and components. Use the templates of your web framework.
 - Calculations or code in templates. Use [Eta](https://github.com/bgub/eta) when you trust the authors.
 - A syntax that others already know. Use [LiquidJS](https://github.com/harttle/liquidjs).
+
+## Speed
+
+On five test templates that were used again and again, Wordbrace was the fastest of the engines tested that escape
+HTML and need no generated code: 1.2 to 2.9 times as fast as Mustache, and 2.4 to 7.8 times as fast as LiquidJS, in
+Bun, in a compiled Bun program and in `workerd`. Tempura, which generates code and cannot run stored templates in a
+Worker, was 1.2 to 3.4 times as fast as Wordbrace in Bun.
+
+Wordbrace is 12 kB (minified and gzip), larger than Mustache (2.8 kB) and smaller than LiquidJS (25.5 kB), and it
+keeps more memory for each template than Mustache does. [All results](docs/benchmarks.md) have the versions, the
+computer and every test that Wordbrace loses.
 
 ## Development
 

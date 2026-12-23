@@ -23,6 +23,10 @@ export const encodePart = (text: string): string =>
  * the start, which a browser reads as another host, and "." or ".." as a part of the path goes elsewhere.
  */
 export function staysInPlace(address: string): boolean {
+  // Most addresses have nothing that could lead elsewhere.
+  if (!/(?:^|[^:])\/(?:\/|\.|%2e)/i.test(address)) {
+    return true;
+  }
   const path = address.replace(/^https?:\/\/[^/?#]*/i, "").replace(/[?#].*$/s, "");
   return !path.startsWith("//") && !/(?:^|\/)(?:\.|%2e){1,2}(?:\/|$)/i.test(path);
 }
