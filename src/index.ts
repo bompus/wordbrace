@@ -115,24 +115,24 @@ export function templates<const N extends Names>(options: Options<N>): Engine<N>
     maxOutput: limits.output,
   };
   const shared: Shared = { rules, setup, added };
-  const checkOne = (source: string): Checked<N> => {
-    const plain = readPlain(source, shared);
-    if (plain !== undefined) {
-      return { ok: true, template: plain, warnings: [] };
-    }
+  /** For all templates that `readPlain` leaves. */
+  const checkFully = (source: string): Checked<N> => {
     const { steps, uses, mistakes, warnings } = check(source, rules);
     return mistakes.length > 0
       ? { ok: false, mistakes, warnings }
       : { ok: true, template: new Made(source, uses, shared, steps), warnings };
   };
   return {
-    check: checkOne,
+    check: (source) => {
+      const plain = readPlain(source, shared);
+      return plain === undefined ? checkFully(source) : { ok: true, template: plain, warnings: [] };
+    },
     compile: (source) => {
       const plain = readPlain(source, shared);
       if (plain !== undefined) {
         return plain;
       }
-      const checked = checkOne(source);
+      const checked = checkFully(source);
       if (!checked.ok) {
         throw new TemplateError(checked.mistakes);
       }
