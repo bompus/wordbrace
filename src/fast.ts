@@ -1,0 +1,361 @@
+import { encodePart, isPlainPart, staysInPlace } from "./address.ts";
+import type { Access, Step } from "./check.ts";
+import { escapeHtml } from "./escape.ts";
+import type { Setup } from "./render.ts";
+import { NOT_IN_A_LINE } from "./render.ts";
+import { isMet, readOne, stateOf, textOf } from "./values.ts";
+
+/** What one render knows, besides its text. */
+interface State {
+  readonly values: unknown;
+  /** The items of the lists around an inner list. */
+  readonly slots: unknown[];
+  steps: number;
+  /** Where the address that is being written starts, and whether it has to be looked at when it is complete. */
+  addressAt: number;
+  hasPart: boolean;
+  isLoose: boolean;
+}
+
+/** Adds a part of the template to the text. `item` is the one of the innermost list. */
+type Part = (state: State, item: unknown, out: string) => string;
+
+type StepOf<T extends Step["type"]> = Extract<Step, { readonly type: T }>;
+
+/** Thrown when anything is out of the ordinary. The ordinary renderer then does all of it, and says what is wrong. */
+const LEAVE: unknown = {};
+
+/**
+ * Makes a function that writes a template, or gives `undefined` when a value is missing or wrong or a limit is
+ * reached. It counts and checks like `render.ts`, but never has to say what is wrong. Each function in it
+ * writes the fixed text in front of its value too, which is why it is faster.
+ */
+export function makeFast(
+  steps: readonly Step[],
+  setup: Setup,
+): (values: unknown) => string | undefined {
+  const maker = new Maker(setup);
+  const write = maker.block(steps, 0);
+  const { hasInnerList } = maker;
+  const { output } = setup;
+  return (values) => {
+    const state: State = {
+      values,
+      slots: hasInnerList ? [] : NONE,
+      steps: 0,
+      addressAt: 0,
+      hasPart: false,
+      isLoose: false,
+    };
+    try {
+      const out = write(state, undefined, "");
+      if (output === "url") {
+        return endAddress(state, out);
+      }
+      return output === "line" ? out.replace(NOT_IN_A_LINE, " ") : out;
+    } catch (error) {
+      if (error !== LEAVE) {
+        throw error;
+      }
+      return undefined;
+    }
+  };
+}
+
+function endAddress(state: State, out: string): string {
+  if (state.hasPart && state.isLoose && !staysInPlace(out.slice(state.addressAt))) {
+    throw LEAVE;
+  }
+  state.hasPart = false;
+  state.isLoose = false;
+  return out;
+}
+
+/** For the many templates without a list in a list. Nothing is ever written to it. */
+const NONE: unknown[] = [];
+
+class Maker {
+  private readonly setup: Setup;
+  hasInnerList = false;
+
+  constructor(setup: Setup) {
+    this.setup = setup;
+  }
+
+  /** `depth` is the number of lists around these steps. */
+  block(steps: readonly Step[], depth: number): Part {
+    const { maxSteps, maxOutput } = this.setup;
+    const parts: Part[] = [];
+    let before = "";
+    // Every value and every list is a step whenever this block runs. Conditions are counted when they are asked.
+    let count = 0;
+    for (const step of steps) {
+      if (step.type === "text") {
+        before += step.text;
+        continue;
+      }
+      count += step.type === "value" || step.type === "each" ? 1 : 0;
+      parts.push(this.part(step, before, depth));
+      before = "";
+    }
+    const after = before;
+    const write = inOrder(parts);
+    return (state, item, out) => {
+      state.steps += count;
+      if (state.steps > maxSteps) {
+        throw LEAVE;
+      }
+      const all = write(state, item, out) + after;
+      if (all.length > maxOutput) {
+        throw LEAVE;
+      }
+      return all;
+    };
+  }
+
+  private part(step: Exclude<Step, StepOf<"text">>, before: string, depth: number): Part {
+    switch (step.type) {
+      case "value":
+        return this.value(step, before, depth);
+      case "if":
+        return this.choose(step, before, depth);
+      case "each":
+        return this.repeat(step, before, depth);
+      case "address-start":
+        return (state, _item, out) => {
+          const all = out + before;
+          state.addressAt = all.length;
+          return all;
+        };
+      case "loose":
+        return (state, _item, out) => {
+          state.isLoose = true;
+          return out + before;
+        };
+      case "address-end":
+        return (state, _item, out) => endAddress(state, out + before);
+    }
+  }
+
+  private value(step: StepOf<"value">, before: string, depth: number): Part {
+    const { maxOutput } = this.setup;
+    const { parts, writing, format } = step;
+    const [first] = parts;
+    if (
+      parts.length === 1 &&
+      typeof first === "object" &&
+      format === undefined &&
+      writing !== "address-part" &&
+      this.setup.missing === "report" &&
+      (first.shape.kind === "text" || first.shape.kind === "number")
+    ) {
+      // The most common tags.
+      const read = reader(first, depth);
+      if (first.shape.kind === "number") {
+        return (state, item, out) => {
+          const value = read(state, item);
+          if (typeof value !== "number" || !Number.isFinite(value)) {
+            throw LEAVE;
+          }
+          return out + before + value;
+        };
+      }
+      const wrap = writing === "text" || this.setup.output !== "html" ? asIs : escapeHtml;
+      return (state, item, out) => {
+        const value = read(state, item);
+        if (typeof value !== "string" || value === "" || out.length + value.length > maxOutput) {
+          throw LEAVE;
+        }
+        return out + before + wrap(value);
+      };
+    }
+    const choices = parts.map((part, index) =>
+      typeof part === "string"
+        ? () => part
+        : this.textOf(part, index === 0 ? format : undefined, depth),
+    );
+    const wrap = this.wrapper(step);
+    const isLeft = this.setup.missing === "empty";
+    return (state, item, out) => {
+      if (writing === "address-part") {
+        state.hasPart = true;
+      }
+      for (let index = 0; index < choices.length; index++) {
+        const text = choices[index]!(state, item);
+        if (text !== null) {
+          if (out.length + text.length > maxOutput) {
+            throw LEAVE;
+          }
+          return out + before + wrap(state, text, parts[index]);
+        }
+      }
+      if (!isLeft) {
+        throw LEAVE;
+      }
+      state.isLoose = true;
+      return out + before;
+    };
+  }
+
+  /** The text of a value, or `null` when it is missing. */
+  private textOf(
+    access: Access,
+    format: string | undefined,
+    depth: number,
+  ): (state: State, item: unknown) => string | null {
+    const { setup } = this;
+    const { shape } = access;
+    const read = reader(access, depth);
+    return (state, item) => {
+      const value = read(state, item);
+      if (typeof value === "string" && shape.kind === "text" && format === undefined) {
+        return value === "" ? null : value;
+      }
+      const text = textOf(setup, shape, value, format);
+      if (text === undefined) {
+        throw LEAVE;
+      }
+      return text;
+    };
+  }
+
+  private wrapper({
+    writing,
+  }: StepOf<"value">): (state: State, text: string, part: Access | string | undefined) => string {
+    const isHtml = this.setup.output === "html";
+    switch (writing) {
+      case "text":
+        return (_state, text) => text;
+      case "html":
+        return (_state, text, part) =>
+          typeof part === "object" && part.shape.kind === "html" ? text : escapeHtml(text);
+      case "address-whole":
+        return (_state, text) => (isHtml ? escapeHtml(text) : text);
+      case "address-part":
+        return (state, text) => {
+          if (isPlainPart(text)) {
+            return text;
+          }
+          state.isLoose = true;
+          const encoded = encodePart(text);
+          return isHtml ? escapeHtml(encoded) : encoded;
+        };
+    }
+  }
+
+  private choose(step: StepOf<"if">, before: string, depth: number): Part {
+    const { maxSteps } = this.setup;
+    const branches = step.branches.map(({ access, not, is, body }) => ({
+      not,
+      is,
+      shape: access.shape,
+      read: reader(access, depth),
+      write: this.block(body, depth),
+    }));
+    const otherwise = this.block(step.otherwise, depth);
+    return (state, item, out) => {
+      for (let index = 0; index < branches.length; index++) {
+        const branch = branches[index]!;
+        if (++state.steps > maxSteps) {
+          throw LEAVE;
+        }
+        const met = isMet(branch.shape, branch.read(state, item), branch.is);
+        if (met === undefined) {
+          throw LEAVE;
+        }
+        if (met !== branch.not) {
+          return branch.write(state, item, out + before);
+        }
+      }
+      return otherwise(state, item, out + before);
+    };
+  }
+
+  private repeat(step: StepOf<"each">, before: string, depth: number): Part {
+    const { maxSteps } = this.setup;
+    const { access, slot } = step;
+    const { shape } = access;
+    const read = reader(access, depth);
+    const write = this.block(step.body, slot);
+    const otherwise = this.block(step.otherwise, depth);
+    const mayBeMissing = shape.optional || this.setup.missing === "empty";
+    const itemShape = shape.kind === "list" ? shape.item : shape;
+    const isGroup = itemShape.kind === "group";
+    this.hasInnerList ||= depth > 0;
+    const isOuter = step.body.some(holdsList);
+    return (state, item, out) => {
+      const list = read(state, item);
+      let all = out + before;
+      if (!Array.isArray(list) || list.length === 0) {
+        if (!Array.isArray(list) && !(mayBeMissing && stateOf(shape, list) === "missing")) {
+          throw LEAVE;
+        }
+        return otherwise(state, item, all);
+      }
+      for (const one of list as readonly unknown[]) {
+        const isFine = isGroup
+          ? typeof one === "object" && one !== null && !Array.isArray(one)
+          : stateOf(itemShape, one) !== "wrong";
+        if (++state.steps > maxSteps || !isFine) {
+          throw LEAVE;
+        }
+        if (isOuter) {
+          state.slots[slot] = one;
+        }
+        all = write(state, one, all);
+      }
+      return all;
+    };
+  }
+}
+
+const holdsList = (step: Step): boolean =>
+  step.type === "each" ||
+  (step.type === "if" &&
+    (step.otherwise.some(holdsList) || step.branches.some(({ body }) => body.some(holdsList))));
+
+const asIs = (text: string): string => text;
+
+type Values = Readonly<Record<string, unknown>>;
+
+/** One function in place of a few, without a loop for the usual numbers of them. */
+function inOrder(parts: readonly Part[]): Part {
+  const [one, two, three, ...rest] = parts;
+  if (one === undefined) {
+    return (_state, _item, out) => out;
+  }
+  if (two === undefined) {
+    return one;
+  }
+  if (three === undefined) {
+    return (state, item, out) => two(state, item, one(state, item, out));
+  }
+  const three_ = (state: State, item: unknown, out: string): string =>
+    three(state, item, two(state, item, one(state, item, out)));
+  if (rest.length === 0) {
+    return three_;
+  }
+  const more = inOrder(rest);
+  return (state, item, out) => more(state, item, three_(state, item, out));
+}
+
+function reader({ slot, path }: Access, depth: number): (state: State, item: unknown) => unknown {
+  const [name] = path;
+  if (path.length === 1 && name !== undefined) {
+    if (slot === 0) {
+      return (state) => readOne(state.values, name);
+    }
+    if (slot === depth) {
+      // The list looked at the item: it is an object.
+      return (_state, item) =>
+        Object.hasOwn(item as object, name) ? (item as Values)[name] : undefined;
+    }
+  }
+  return (state, item) => {
+    let value = slot === 0 ? state.values : slot === depth ? item : state.slots[slot];
+    for (const part of path) {
+      value = readOne(value, part);
+    }
+    return value;
+  };
+}

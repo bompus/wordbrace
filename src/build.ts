@@ -3,7 +3,7 @@ import path from "node:path";
 import type { Step } from "./check.ts";
 import type { KnownFormat } from "./formats.ts";
 import type { Parts } from "./parts.ts";
-import { partsOf } from "./parts.ts";
+import { Made } from "./parts.ts";
 import type { Built } from "./runtime.ts";
 import { plainShape, writeFast } from "./write.ts";
 
@@ -25,7 +25,7 @@ export function toModule(
   }
   const known = new Map<string, KnownFormat>();
   for (const [index, [name, template]] of Object.entries(templates).entries()) {
-    const parts = partsOf(template);
+    const parts = Made.partsOf(template);
     if (parts === undefined) {
       throw new TypeError(
         `"${name}" is not a template that Wordbrace made. Export only templates.`,

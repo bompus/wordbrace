@@ -4,6 +4,8 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { toModule, wordbrace } from "../src/build.ts";
 import type { Output, Template } from "../src/index.ts";
+import { Made } from "../src/parts.ts";
+import { render } from "../src/render.ts";
 import { templates } from "../src/index.ts";
 
 const folder = mkdtempSync(path.join(tmpdir(), "wordbrace-"));
@@ -163,8 +165,17 @@ test("built templates write and report the same as those read while running", as
   for (const [name, template] of Object.entries(ordinary)) {
     for (let turn = 0; turn < 4; turn++) {
       const values = makeValues() as any;
-      const expected = template.render(values);
       const { source } = template;
+      const { steps, setup } = Made.partsOf(template)!;
+      const expected = render(source, steps, setup, values);
+      // The first uses of a template are written in the ordinary way, and the others by functions of its own.
+      for (let use = 0; use < 2; use++) {
+        expect({ source, values, result: template.render(values) }).toEqual({
+          source,
+          values,
+          result: expected,
+        });
+      }
       expect({ source, values, result: all[name].render(values) }).toEqual({
         source,
         values,

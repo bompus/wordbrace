@@ -1,17 +1,18 @@
-import { encodePart, isLink, isPlainPart, staysInPlace } from "./address.ts";
+import { encodePart, isPlainPart, staysInPlace } from "./address.ts";
 import type { Access, Output, Step } from "./check.ts";
 import { escapeHtml } from "./escape.ts";
-import type { FormatContext, FormatWriter } from "./formats.ts";
-import { NEEDS_TIME, isDate, isDay } from "./formats.ts";
+import type { FormatContext, Formats } from "./formats.ts";
+import { isDay, needsTime } from "./formats.ts";
 import type { Shape } from "./names.ts";
 import type { Problem, ProblemCode, Span } from "./problem.ts";
 import { problemAt } from "./problem.ts";
 import { MOST_PROBLEMS } from "./scan.ts";
+import { NOT_A_GROUP, isMet, readOne, stateOf } from "./values.ts";
 
 export interface Setup {
   readonly output: Output;
   readonly missing: "report" | "empty";
-  readonly formats: ReadonlyMap<string, { readonly write: FormatWriter }>;
+  readonly formats: Formats;
   readonly context: FormatContext;
   /** Tags that are run and list items that are visited, in one render. */
   readonly maxSteps: number;
@@ -65,6 +66,12 @@ class Run {
     this.out += text;
   }
 
+  /** Escaping makes a text longer, never shorter, so a text that does not fit is not escaped. */
+  addEscaped(text: string): void {
+    this.fit(text.length);
+    this.add(escapeHtml(text));
+  }
+
   shown(span: Span): string {
     return this.source.slice(span.start, span.end);
   }
@@ -101,7 +108,7 @@ class Run {
 }
 
 /** Line breaks and all other control characters. */
-const NOT_IN_A_LINE = /\r\n|[\p{Cc}\u2028\u2029]/gu;
+export const NOT_IN_A_LINE = /\r\n|[\p{Cc}\u2028\u2029]/gu;
 
 /** Ends a render that is over a limit. */
 class Stop extends Error {}
@@ -143,39 +150,6 @@ function endAddress(run: Run, span: Span): void {
   run.isLoose = false;
 }
 
-/** Stands for a value whose group is something else, so that it counts as wrong and not as missing. */
-const NOT_A_GROUP = Symbol("not a group");
-
-/** Whether a value is there, and is what the names say. */
-export function stateOf(shape: Shape, value: unknown): "there" | "missing" | "wrong" {
-  if (value === undefined || value === null || value === "") {
-    return "missing";
-  }
-  return fits(shape, value) ? "there" : "wrong";
-}
-
-function fits(shape: Shape, value: unknown): boolean {
-  switch (shape.kind) {
-    case "text":
-    case "html":
-      return typeof value === "string";
-    case "choice":
-      return typeof value === "string" && shape.of.includes(value);
-    case "number":
-      return typeof value === "number" && Number.isFinite(value);
-    case "yes-no":
-      return typeof value === "boolean";
-    case "date":
-      return isDate(value);
-    case "link":
-      return typeof value === "string" && isLink(value);
-    case "list":
-      return Array.isArray(value);
-    case "group":
-      return typeof value === "object" && !Array.isArray(value);
-  }
-}
-
 const WANTED: Readonly<Record<Shape["kind"], string>> = {
   text: "text",
   html: "text",
@@ -191,12 +165,14 @@ const WANTED: Readonly<Record<Shape["kind"], string>> = {
 type StepOf<T extends Step["type"]> = Extract<Step, { readonly type: T }>;
 
 function writeAll(run: Run, steps: readonly Step[]): void {
-  for (const step of steps) {
+  for (let index = 0; index < steps.length; index++) {
+    const step = steps[index]!;
     switch (step.type) {
       case "text":
         run.add(step.text);
         break;
       case "value":
+        run.count(1);
         writeValue(run, step);
         break;
       case "if":
@@ -228,54 +204,51 @@ function writeAll(run: Run, steps: readonly Step[]): void {
 function read(run: Run, { slot, path }: Access): unknown {
   let value = run.slots[slot];
   for (let index = 0; index < path.length; index++) {
-    value = readOne(value, path[index] ?? "");
+    value = readOne(value, path[index]!);
   }
   return value;
 }
 
-/** Reads what an object itself holds. */
-export function readOne(from: unknown, name: string): unknown {
-  if (typeof from !== "object" || from === null || Array.isArray(from)) {
-    return from === undefined || from === null ? undefined : NOT_A_GROUP;
-  }
-  return Object.hasOwn(from, name) ? (from as Readonly<Record<string, unknown>>)[name] : undefined;
-}
-
 function writeValue(run: Run, step: StepOf<"value">): void {
-  run.count(1);
-  if (step.writing === "address-part") {
+  const { parts, format, writing } = step;
+  if (writing === "address-part") {
     // Also when nothing is written: an empty part can change where an address goes.
     run.hasPart = true;
   }
-  let last: Access | undefined;
-  for (const part of step.parts) {
+  for (let index = 0; index < parts.length; index++) {
+    const part = parts[index]!;
     if (typeof part === "string") {
       write(run, step, part);
       return;
     }
     const value = read(run, part);
     // Most values: text that is there, and numbers, which have nothing to escape.
-    if (step.format === undefined) {
-      const { kind } = part.shape;
-      if (kind === "text" && typeof value === "string" && value !== "") {
-        write(run, step, value);
+    if (typeof value === "string") {
+      if (value !== "" && part.shape.kind === "text" && format === undefined) {
+        if (writing === "html") {
+          run.addEscaped(value);
+        } else {
+          write(run, step, value);
+        }
         return;
       }
-      if (kind === "number" && Number.isFinite(value) && step.writing !== "address-part") {
-        run.add(String(value));
-        return;
-      }
-    }
-    // Only the first name has the format.
-    if (writePart(run, step, part, value, last === undefined ? step.format : undefined)) {
+    } else if (
+      typeof value === "number" &&
+      part.shape.kind === "number" &&
+      format === undefined &&
+      writing !== "address-part" &&
+      Number.isFinite(value)
+    ) {
+      run.add(String(value));
       return;
     }
-    last = part;
+    // Only the first name has the format.
+    if (writePart(run, step, part, value, index === 0 ? format : undefined)) {
+      return;
+    }
   }
   run.isLoose = true;
-  if (last !== undefined) {
-    run.missing(last);
-  }
+  run.missing(parts.at(-1) as Access);
 }
 
 /** Writes a value of any kind, and says whether there was one. */
@@ -309,13 +282,13 @@ function writePart(
   }
   // A date is always written with a format.
   const name = format ?? (shape.kind === "date" ? "date" : undefined);
-  if (name !== undefined && NEEDS_TIME.has(name) && isDay(value)) {
+  if (needsTime(name) && isDay(value)) {
     run.report(access, "wrong-value", `"${run.shown(access)}" is a day without a time.`);
     return true;
   }
   const { formats, context } = run.setup;
   // A format is called as a function, and not as a method of anything.
-  const writer = name === undefined ? String : formats.get(name)?.write;
+  const writer = name === undefined ? String : formats().get(name)?.write;
   const text: unknown = writer?.(given, context);
   if (typeof text !== "string") {
     throw new TypeError(`The format "${name}" did not return text.`);
@@ -362,38 +335,20 @@ function choose(run: Run, step: StepOf<"if">): void {
   for (const { access, not, is, body } of step.branches) {
     run.count(1);
     const value = read(run, access);
-    const met = isMet(run, access, value, is);
-    if (met !== undefined && met !== not) {
+    const met = isMet(access.shape, value, is);
+    if (met === undefined) {
+      if (stateOf(access.shape, value) === "wrong") {
+        run.wrong(access, value);
+        continue;
+      }
+      run.missing(access);
+    }
+    if ((met ?? false) !== not) {
       writeAll(run, body);
       return;
     }
   }
   writeAll(run, step.otherwise);
-}
-
-/** Whether a condition is true, or undefined when its value is wrong and nobody can say. */
-function isMet(
-  run: Run,
-  access: Access,
-  value: unknown,
-  is: string | undefined,
-): boolean | undefined {
-  const { shape } = access;
-  const state = stateOf(shape, value);
-  if (state === "wrong") {
-    run.wrong(access, value);
-    return undefined;
-  }
-  if (state === "missing") {
-    if (shape.kind === "yes-no" && !shape.optional) {
-      run.missing(access);
-    }
-    return false;
-  }
-  if (is !== undefined) {
-    return value === is;
-  }
-  return Array.isArray(value) ? value.length > 0 : value !== false;
 }
 
 function repeat(run: Run, { access, slot, body, otherwise }: StepOf<"each">): void {
@@ -413,9 +368,11 @@ function repeat(run: Run, { access, slot, body, otherwise }: StepOf<"each">): vo
     return;
   }
   const { item } = shape;
-  for (const one of value) {
+  for (const one of value as readonly unknown[]) {
     run.count(1);
-    if (stateOf(item, one) === "wrong") {
+    // Most items are objects.
+    const isObject = item.kind === "group" && typeof one === "object" && !Array.isArray(one);
+    if (!isObject && stateOf(item, one) === "wrong") {
       run.wrongItem(access, item);
       continue;
     }

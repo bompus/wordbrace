@@ -392,6 +392,19 @@ describe("the engine", () => {
     expect(() => engine("text", { formats: { 'a"b': { for: "date", write } } })).toThrow(TypeError);
   });
 
+  test("a template that kept only its text reads it again", async () => {
+    const all = Array.from({ length: 200 }, (_, index) =>
+      engine("text").compile(`{{first_name}} ${index}`),
+    );
+    // What a `WeakRef` holds stays until the running work is done.
+    await Bun.sleep(1);
+    Bun.gc(true);
+    for (const [index, template] of all.entries()) {
+      expect(template.render({ first_name: "Ann" })).toEqual({ ok: true, text: `Ann ${index}` });
+      expect(template.render({}).ok).toBe(false);
+    }
+  });
+
   test("the types of the values follow the names", () => {
     const template = templates({ names, output: "text", ...place }).compile("x");
     const values = {

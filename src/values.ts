@@ -1,0 +1,80 @@
+// What a value is, for all three that write templates: the ordinary renderer, the functions made while running, and
+// those of the build step.
+import { isLink } from "./address.ts";
+import { isDate, isDay, needsTime } from "./formats.ts";
+import type { Shape } from "./names.ts";
+import type { Setup } from "./render.ts";
+
+/** Stands for a value whose group is something else, so that it counts as wrong and not as missing. */
+export const NOT_A_GROUP = Symbol("not a group");
+
+/** Whether a value is there, and is what the names say. */
+export function stateOf(shape: Shape, value: unknown): "there" | "missing" | "wrong" {
+  if (value === undefined || value === null || value === "") {
+    return "missing";
+  }
+  return fits(shape, value) ? "there" : "wrong";
+}
+
+function fits(shape: Shape, value: unknown): boolean {
+  switch (shape.kind) {
+    case "text":
+    case "html":
+      return typeof value === "string";
+    case "choice":
+      return typeof value === "string" && shape.of.includes(value);
+    case "number":
+      return typeof value === "number" && Number.isFinite(value);
+    case "yes-no":
+      return typeof value === "boolean";
+    case "date":
+      return isDate(value);
+    case "link":
+      return typeof value === "string" && isLink(value);
+    case "list":
+      return Array.isArray(value);
+    case "group":
+      return typeof value === "object" && !Array.isArray(value);
+  }
+}
+
+/** Reads what an object itself holds. */
+export function readOne(from: unknown, name: string): unknown {
+  if (typeof from !== "object" || from === null || Array.isArray(from)) {
+    return from === undefined || from === null ? undefined : NOT_A_GROUP;
+  }
+  return Object.hasOwn(from, name) ? (from as Readonly<Record<string, unknown>>)[name] : undefined;
+}
+
+/** Whether a condition is true, or undefined when its value is wrong or not there and nobody can say. */
+export function isMet(shape: Shape, value: unknown, is: string | undefined): boolean | undefined {
+  if (shape.kind === "yes-no" && typeof value === "boolean") {
+    return value;
+  }
+  const state = stateOf(shape, value);
+  if (state === "there") {
+    return is === undefined ? !Array.isArray(value) || value.length > 0 : value === is;
+  }
+  return state === "wrong" || (shape.kind === "yes-no" && !shape.optional) ? undefined : false;
+}
+
+/** The text of a value that is not a list: null when it is missing, and undefined when it is out of the ordinary. */
+export function textOf(
+  { formats, context }: Setup,
+  shape: Shape,
+  value: unknown,
+  format: string | undefined,
+): string | null | undefined {
+  const state = stateOf(shape, value);
+  if (state !== "there") {
+    return state === "missing" ? null : undefined;
+  }
+  // A date is always written with a format.
+  const name = format ?? (shape.kind === "date" ? "date" : undefined);
+  if (shape.kind === "list" || (needsTime(name) && isDay(value))) {
+    return undefined;
+  }
+  const text: unknown =
+    name === undefined ? String(value) : formats().get(name)?.write(value, context);
+  return typeof text === "string" ? text : undefined;
+}

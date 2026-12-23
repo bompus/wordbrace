@@ -24,11 +24,12 @@ const rules = (output: Output, more: Partial<Rules> = {}): Rules => ({
   names: readNames(names),
   output,
   missing: "report",
-  formats: new Map([
-    ["long date", "date"],
-    ["list", "list"],
-    ["loud", "text"],
-  ]),
+  formats: () =>
+    new Map([
+      ["long date", { for: "date", write: String }],
+      ["list", { for: "list", write: String }],
+      ["loud", { for: "text", write: String }],
+    ]),
   maxSource: 100_000,
   maxDepth: 10,
   ...more,
@@ -125,7 +126,7 @@ test("a suggestion can replace the marked part", () => {
 });
 
 test("finished HTML stays out of text, also with a format", () => {
-  const more = { formats: new Map([["extract", "html"] as const]) };
+  const more = { formats: () => new Map([["extract", { for: "html" as const, write: String }]]) };
   expect(check('{{body as "extract"}}', rules("text", more)).mistakes).toHaveLength(1);
   expect(check('{{body as "extract"}}', rules("html", more)).mistakes).toHaveLength(0);
 });

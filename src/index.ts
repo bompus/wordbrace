@@ -4,10 +4,10 @@ import type { Format, FormatContext } from "./formats.ts";
 import { readFormats } from "./formats.ts";
 import type { Names, ValuesOf } from "./names.ts";
 import { hasDate, readNames } from "./names.ts";
-import { keepParts } from "./parts.ts";
+import type { Shared } from "./parts.ts";
+import { Made } from "./parts.ts";
 import type { Problem } from "./problem.ts";
 import type { Rendered, Setup } from "./render.ts";
-import { render } from "./render.ts";
 
 export type { Output } from "./check.ts";
 export type { Format, FormatContext } from "./formats.ts";
@@ -88,13 +88,11 @@ export function templates<const N extends Names>(options: Options<N>): Engine<N>
     }
   }
   const context: FormatContext = { locale, timeZone };
-  const formats = readFormats(given, context);
-  // As they are now. The host can change its own list later.
-  const added = new Map([...formats].filter(([name]) => Object.hasOwn(given, name)));
+  const { formats, added } = readFormats(given, context);
   const names = readNames(options.names);
   // Wrong options throw now, and not at the first value that needs them.
   Intl.getCanonicalLocales(locale);
-  if (Object.keys(given).length > 0 || hasDate(names)) {
+  if (added.size > 0 || hasDate(names)) {
     // It takes a millisecond, so it is left out where nothing can use a time zone.
     new Intl.DateTimeFormat(locale, { timeZone }).resolvedOptions();
   }
@@ -103,7 +101,7 @@ export function templates<const N extends Names>(options: Options<N>): Engine<N>
     names,
     output,
     missing,
-    formats: new Map([...formats].map(([name, format]) => [name, format.for])),
+    formats,
     maxSource: limits.source,
     maxDepth: limits.depth,
   };
@@ -115,18 +113,12 @@ export function templates<const N extends Names>(options: Options<N>): Engine<N>
     maxSteps: limits.steps,
     maxOutput: limits.output,
   };
+  const shared: Shared = { rules, setup, added };
   const checkOne = (source: string): Checked<N> => {
     const { steps, uses, mistakes, warnings } = check(source, rules);
-    if (mistakes.length > 0) {
-      return { ok: false, mistakes, warnings };
-    }
-    const template: Template<N> = {
-      source,
-      uses,
-      render: (values) => render(source, steps, setup, values),
-    };
-    keepParts(template, { source, uses, steps, setup, added });
-    return { ok: true, template, warnings };
+    return mistakes.length > 0
+      ? { ok: false, mistakes, warnings }
+      : { ok: true, template: new Made(source, uses, steps, shared), warnings };
   };
   return {
     check: checkOne,

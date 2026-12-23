@@ -3,10 +3,11 @@ import { encodePart, isPlainPart, staysInPlace } from "./address.ts";
 import type { Step } from "./check.ts";
 import { escapeHtml } from "./escape.ts";
 import type { Format } from "./formats.ts";
-import { NEEDS_TIME, isDay, readFormats } from "./formats.ts";
+import { readFormats } from "./formats.ts";
 import type { Shape } from "./names.ts";
 import type { Rendered, Setup } from "./render.ts";
-import { readOne, render, stateOf } from "./render.ts";
+import { render } from "./render.ts";
+import { isMet, readOne, stateOf, textOf } from "./values.ts";
 
 /** What a module holds about one template. */
 export interface Built {
@@ -36,7 +37,7 @@ export interface Tools {
   /** The text of a value, `null` when it is missing, and `undefined` when it is wrong. */
   readonly text: (shape: Shape, value: unknown, format?: string) => string | null | undefined;
   /** Whether a condition is true, and `undefined` when nobody can say. */
-  readonly yes: (shape: Shape, value: unknown, is?: string) => boolean | undefined;
+  readonly yes: (shape: Shape, value: unknown, is: string | undefined) => boolean | undefined;
   readonly wrong: (shape: Shape, value: unknown) => boolean;
 }
 
@@ -46,42 +47,15 @@ export function built(
   fast: Fast,
   added: Readonly<Record<string, Format>> = {},
 ): BuiltTemplate {
-  const setup: Setup = { ...rest, context, formats: readFormats(added, context) };
+  const setup: Setup = { ...rest, context, formats: readFormats(added, context).formats };
   const tools: Tools = {
     get: readOne,
     html: escapeHtml,
     part: encodePart,
     plain: isPlainPart,
     stays: staysInPlace,
-    text: (shape, value, format) => {
-      const state = stateOf(shape, value);
-      if (state !== "there") {
-        return state === "missing" ? null : undefined;
-      }
-      const name = format ?? (shape.kind === "date" ? "date" : undefined);
-      if (name !== undefined && NEEDS_TIME.has(name) && isDay(value)) {
-        return undefined;
-      }
-      const write = name === undefined ? String : setup.formats.get(name)?.write;
-      const text: unknown = write?.(value, context);
-      return typeof text === "string" ? text : undefined;
-    },
-    yes: (shape, value, is) => {
-      const state = stateOf(shape, value);
-      if (
-        state === "wrong" ||
-        (state === "missing" && shape.kind === "yes-no" && !shape.optional)
-      ) {
-        return undefined;
-      }
-      if (is !== undefined) {
-        return state === "there" && value === is;
-      }
-      if (Array.isArray(value)) {
-        return value.length > 0;
-      }
-      return shape.kind === "yes-no" ? value === true : state === "there";
-    },
+    text: (shape, value, format) => textOf(setup, shape, value, format),
+    yes: isMet,
     wrong: (shape, value) => stateOf(shape, value) === "wrong",
   };
   return {

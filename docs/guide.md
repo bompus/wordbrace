@@ -39,6 +39,8 @@ if (checked.ok) {
 }
 ```
 
+In a Cloudflare Worker, the compatibility date must be 2025-05-05 or later, because Wordbrace uses `WeakRef`.
+
 A mistake has a `message` for people, a `code` for programs, its `line`, `column` and `length`, and often a
 `suggestion` that can replace the marked part.
 
@@ -110,7 +112,8 @@ invoice.compile('Total: {{total as "money"}}').render({ total: 12 });
 // { ok: true, text: "Total: $12.00" }
 ```
 
-A format gets a checked value, and what it returns is escaped like any other value.
+A format gets a checked value, and what it returns is escaped like any other value. It can run twice for one text, so
+it must only calculate. The same holds for getters in your values: a value can be read twice.
 
 ## Templates that are known when you build
 
@@ -149,8 +152,7 @@ stops the build. When all your templates are built, the program does not contain
 - **Formats of your own** are functions, and cannot be written into the result. Export them as `formats` from a
   module, and name it: `wordbrace("templates.ts", { formats: "./formats.ts" })`. The path is read from the folder of
   `templates.ts`. Use the same module for your engines, so that a format is the same with and without the build; two
-  formats of one name stop the build. A format can run twice for one text, so it must only calculate. The same holds for getters
-  in your values: a value can be read twice.
+  formats of one name stop the build.
 - **The file runs on its own,** in Bun, before the rest of the build. What your build puts in place of a name, with
   `define` or because of its target, does not hold there. So write no template that depends on such a name, also not
   on `process.env.NODE_ENV`; choose between two templates in the code that uses them.

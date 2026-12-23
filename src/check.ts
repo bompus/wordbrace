@@ -1,4 +1,5 @@
 import { decidesPlace, isLink, isLoose, oddIn } from "./address.ts";
+import type { Formats } from "./formats.ts";
 import type { Kind, Shape } from "./names.ts";
 import { parse } from "./parse.ts";
 import type { Place } from "./place.ts";
@@ -26,8 +27,7 @@ export interface Rules {
   readonly names: ReadonlyMap<string, Shape>;
   readonly output: Output;
   readonly missing: "report" | "empty";
-  /** For each format, the kind that it is for. */
-  readonly formats: ReadonlyMap<string, Kind | "list">;
+  readonly formats: Formats;
   readonly maxSource: number;
   readonly maxDepth: number;
 }
@@ -519,9 +519,9 @@ class Checker {
     if (access === undefined) {
       return false;
     }
-    const kind = this.rules.formats.get(format.text);
+    const kind = this.rules.formats().get(format.text)?.for;
     if (kind === undefined) {
-      const suggestion = closest(format.text, this.rules.formats.keys());
+      const suggestion = closest(format.text, this.rules.formats().keys());
       const message = `There is no format "${format.text}".`;
       return this.no(inQuotes(format), "unknown-format", message, { suggestion });
     }

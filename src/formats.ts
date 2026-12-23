@@ -47,7 +47,8 @@ export function isDate(value: unknown): value is Date | string {
 export const isDay = (value: unknown): boolean => typeof value === "string" && DAY.test(value);
 
 /** The formats that need the time of a date, which a day does not have. */
-export const NEEDS_TIME: ReadonlySet<string> = new Set(["time", "date and time"]);
+export const needsTime = (format: string | undefined): boolean =>
+  format === "time" || format === "date and time";
 
 /** Makes something when it is first needed. The objects of `Intl` take long to make. */
 function later<T>(make: () => T): () => T {
@@ -59,6 +60,18 @@ export interface KnownFormat {
   readonly for: Kind | "list";
   readonly write: FormatWriter;
 }
+
+const OWN: ReadonlySet<string> = new Set([
+  "date",
+  "long date",
+  "time",
+  "date and time",
+  "number",
+  "list",
+]);
+
+/** The formats of an engine. They are made when a template first uses one. */
+export type Formats = () => ReadonlyMap<string, KnownFormat>;
 
 /** The formats that every engine has. */
 function ownFormats({ locale, timeZone }: FormatContext): Map<string, KnownFormat> {
@@ -94,10 +107,11 @@ function ownFormats({ locale, timeZone }: FormatContext): Map<string, KnownForma
 export function readFormats(
   given: Readonly<Record<string, Format>>,
   context: FormatContext,
-): Map<string, KnownFormat> {
-  const formats = ownFormats(context);
+): { readonly formats: Formats; readonly added: ReadonlyMap<string, KnownFormat> } {
+  // As they are now. The host can change its own list later.
+  const added = new Map<string, KnownFormat>();
   for (const [name, format] of Object.entries(given)) {
-    if (formats.has(name)) {
+    if (OWN.has(name)) {
       throw new TypeError(`There is a format "${name}" already.`);
     }
     if (name.trim() !== name || name === "" || /["\r\n]/.test(name)) {
@@ -113,7 +127,7 @@ export function readFormats(
     }
     // The checker lets only values of the kind `for` reach `write`.
     const write = format.write as FormatWriter;
-    formats.set(name, { for: format.for, write });
+    added.set(name, { for: format.for, write });
   }
-  return formats;
+  return { added, formats: later(() => new Map([...ownFormats(context), ...added])) };
 }
