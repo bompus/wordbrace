@@ -16,7 +16,9 @@ export type ProblemCode =
 export interface Problem {
   readonly code: ProblemCode;
   readonly message: string;
-  /** Both start at 1. */
+  /** Where it starts in the template: 0 is the first character, as in `source.slice(start, start + length)`. */
+  readonly start: number;
+  /** The same as a line and a column, for people. Both start at 1. */
   readonly line: number;
   readonly column: number;
   /** How many characters are marked. */
@@ -48,5 +50,6 @@ export function problemAt(
     lineStart = found.index + found[0].length;
   }
   const column = span.start - lineStart + 1;
-  return { code, message, line, column, length: span.end - span.start, ...more };
+  const { start, end } = span;
+  return { code, message, start, line, column, length: end - start, ...more };
 }

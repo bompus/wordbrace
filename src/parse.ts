@@ -9,6 +9,16 @@ const WORDS: ReadonlySet<string> = new Set(["if", "else", "each", "in", "as", "o
 /** Whether this is a word of the language, which cannot be a name. */
 export const isWord = (name: string): boolean => name.length < 5 && WORDS.has(name);
 
+/** Words that open a block in other template languages, and what they are here. All of them can be names too. */
+const FOREIGN: ReadonlyMap<string, "if" | "each"> = new Map([
+  ["unless", "if"],
+  ["for", "each"],
+  ["foreach", "each"],
+]);
+const ELSE_IF: ReadonlySet<string> = new Set(["elseif", "elsif", "elif"]);
+
+const LIST = "Write a list as {{each student in students}}.";
+
 interface OpenBlock extends Span {
   readonly type: "if" | "each";
   readonly branches: { readonly when: Condition | undefined; readonly body: Node[] }[];
@@ -161,7 +171,30 @@ class Parser {
     return undefined;
   }
 
+  /** A tag that was reported already can still open or close a block, so that others are not reported for it. */
+  private tagWithMistake({ start, end, tokens }: Tag): void {
+    const [first] = tokens;
+    const word = first?.type === "close" ? first.word : (wordOf(first) ?? "");
+    const kind = word === "if" || word === "each" ? word : FOREIGN.get(word);
+    const block = this.open.at(-1);
+    if (first?.type === "close") {
+      if (block?.type === kind) {
+        this.finish();
+      }
+    } else if (word === "else" && block !== undefined) {
+      this.into = [];
+    } else if (kind === "if") {
+      this.start({ start, end }, { type: "if", when: undefined });
+    } else if (kind === "each") {
+      this.start({ start, end }, { type: "each", each: undefined });
+    }
+  }
+
   private tag(tag: Tag): void {
+    if (tag.hasMistake) {
+      this.tagWithMistake(tag);
+      return;
+    }
     const [first] = tag.tokens;
     if (first?.type === "close") {
       this.close(tag, first.word, tag.tokens.slice(1));
@@ -185,7 +218,7 @@ class Parser {
   }
 
   private start(
-    tag: Tag,
+    tag: Span,
     block:
       | { readonly type: "if"; readonly when: Condition | undefined }
       | { readonly type: "each"; readonly each: OpenBlock["each"] },
@@ -233,6 +266,12 @@ class Parser {
 
   private close(tag: Tag, word: string, rest: readonly Token[]): void {
     const block = this.open.at(-1);
+    const kind = FOREIGN.get(word);
+    if (kind !== undefined && block?.type === kind) {
+      this.bad(tag, `Write {{/${kind}}}.`, `{{/${kind}}}`);
+      this.finish();
+      return;
+    }
     if (word !== "if" && word !== "each") {
       this.bad(
         tag,
@@ -294,7 +333,7 @@ class Parser {
       list?.type !== "name" ||
       extra !== undefined
     ) {
-      return this.bad(tag, "Write a list as {{each student in students}}.");
+      return this.bad(tag, LIST);
     }
     return { item, list };
   }
@@ -311,6 +350,12 @@ class Parser {
     const word = wordOf(is);
     if (word === "or") {
       return this.bad(is, 'A condition asks one thing. Use {{else if …}} in place of "or".');
+    }
+    if (word === "and") {
+      return this.bad(
+        is,
+        'A condition asks one thing. Put one {{if …}} inside the other in place of "and".',
+      );
     }
     if (word !== "is") {
       return this.bad(is, 'After the name comes nothing, or is "…", or is not "…".');
@@ -361,6 +406,9 @@ class Parser {
         }
         format = name;
       } else if (first.type === "name" && word.type === "name" && at === 1) {
+        if (this.foreign(tag, first, word)) {
+          return;
+        }
         const joined = `${this.shown(first)}_${this.shown(word)}`;
         const span = { start: first.start, end: word.end };
         this.bad(span, `"${this.shown(span)}" is two words. A name is one word.`, joined);
@@ -379,6 +427,25 @@ class Parser {
       start,
       end,
     });
+  }
+
+  /** Whether two words are the start of a block in another template language. Then the block is open here too. */
+  private foreign(tag: Tag, first: NameRef, second: NameRef): boolean {
+    const word = wordOf(first) ?? "";
+    const kind = FOREIGN.get(word);
+    const name = this.shown(second);
+    if (kind === "each") {
+      this.bad(tag, LIST);
+      this.start(tag, { type: kind, each: undefined });
+    } else if (kind === "if") {
+      this.bad(tag, `Write {{if not ${name}}}.`, `{{if not ${name}}}`);
+      this.start(tag, { type: kind, when: undefined });
+    } else if (ELSE_IF.has(word)) {
+      this.bad(tag, `Write {{else if ${name}}}.`, `{{else if ${name}}}`);
+    } else {
+      return false;
+    }
+    return true;
   }
 
   private operand(near: Span, token: Token | undefined): Operand | undefined {

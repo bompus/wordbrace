@@ -72,6 +72,17 @@ test("dark and light banner theme pairs meet WCAG AA contrast (>= 4.5:1)", () =>
   }
 });
 
+test("the guide has every code of a mistake", () => {
+  const codes = /type ProblemCode =([^;]+);/.exec(
+    readFileSync(join(rootDir, "src/problem.ts"), "utf8"),
+  );
+  const guide = readFileSync(join(rootDir, "docs/guide.md"), "utf8");
+  const listed = [...guide.matchAll(/^\| `([a-z-]+)` +\|/gm)].map(([, code]) => code);
+  const known = [...(codes?.[1] ?? "").matchAll(/"([a-z-]+)"/g)].map(([, code]) => code);
+  expect(known.length).toBeGreaterThan(10);
+  expect(listed.toSorted()).toEqual(known.toSorted());
+});
+
 test("the README has the figures of the chart, and its example prints what it says", async () => {
   const readme = readFileSync(join(rootDir, "README.md"), "utf8");
   const chart = readFileSync(join(assetsDir, "speed-light.svg"), "utf8");

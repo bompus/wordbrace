@@ -41,8 +41,15 @@ if (checked.ok) {
 
 In a Cloudflare Worker, the compatibility date must be 2025-05-05 or later, because Wordbrace uses `WeakRef`.
 
-A mistake has a `message` for people, a `code` for programs, its `line`, `column` and `length`, and often a
-`suggestion` that can replace the marked part.
+A mistake has a `message` for people and a `code` for programs. It marks `length` characters of the template from
+`start`, and has the same place as a `line` and a `column`. Often it has a `suggestion` that can replace what is marked:
+
+```ts
+const { start, length, suggestion } = checked.mistakes[0];
+const repaired = source.slice(0, start) + suggestion + source.slice(start + length);
+```
+
+[All codes](#codes-of-mistakes) are below.
 
 `checked.template.uses` lists every name in the template, such as `students.name`. Compare it with what the
 reader may see before you render.
@@ -66,6 +73,26 @@ there is a mistake.
 | Compare with a text        | `{{if status is "paid"}}` or `{{if status is not "paid"}}`   |
 | Repeat for a list          | `{{each student in students}} … {{else}} none {{/each}}`     |
 | Print braces               | `{{"{{"}}`                                                   |
+
+The check also knows what people bring from other template languages, such as `{{#if approved}}`, `{{name | upper}}` or
+`{{unless approved}}`, and says what to write instead.
+
+## Codes of mistakes
+
+| Code             | What is wrong                                                                      |
+| ---------------- | ---------------------------------------------------------------------------------- |
+| `bad-tag`        | a tag that cannot be read                                                          |
+| `not-closed`     | a tag or a block without its end                                                   |
+| `wrong-close`    | an end that does not belong to the open block                                      |
+| `unknown-name`   | a name that you did not declare, or that does not exist at this place              |
+| `unknown-format` | a format that does not exist                                                       |
+| `wrong-kind`     | a value of a kind that cannot be used like this                                    |
+| `wrong-choice`   | a text that a choice never has                                                     |
+| `wrong-place`    | a place in HTML or in a web address where no value is safe                         |
+| `too-much`       | more than a limit allows, when checked or when rendered                            |
+| `may-be-missing` | a warning: this value can be missing, and nothing takes its place                  |
+| `missing-value`  | when rendered: there is no value                                                   |
+| `wrong-value`    | when rendered: a value is not of its kind, or would lead an address somewhere else |
 
 ## Kinds of names
 

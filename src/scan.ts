@@ -4,7 +4,9 @@ import type { NameRef, Quoted } from "./tree.ts";
 
 export interface Tag extends Span {
   readonly type: "tag";
+  /** Of a tag with a mistake, only what could be read. */
   readonly tokens: readonly Token[];
+  readonly hasMistake: boolean;
 }
 
 export interface Text {
@@ -52,7 +54,53 @@ function nextOf(source: string, char: string, start: number): number {
   return at === -1 ? source.length : at;
 }
 
-/** Divides a template into text and tags. A tag with a mistake in it is reported and left out. */
+/** What to say about a sign that no tag has. People bring many of them from other template languages. */
+function aboutSign(sign: string, isFirst: boolean, isTwice: boolean): string {
+  const instead = isFirst ? AT_START[sign] : isTwice ? (TWICE[sign] ?? INSIDE[sign]) : INSIDE[sign];
+  return instead ?? `"${sign}" cannot be used in a tag.`;
+}
+
+const SIZE =
+  "A tag cannot compare sizes. Ask for a name that has the answer, such as {{if is_late}}.";
+const SUM = "A tag cannot calculate. Use a name that has the result.";
+const ONE = "A condition asks one thing. Put one {{if …}} inside the other.";
+const IS = 'Write "is", as in {{if status is "paid"}}.';
+const FORMAT = 'Write a format as {{start_date as "long date"}}.';
+
+type Signs = Readonly<Record<string, string | undefined>>;
+const AT_START: Signs = {
+  "#": "Write {{if …}} or {{each … in …}}, without #.",
+  "^": "Write {{if not …}}, without ^.",
+  "!": "A template has no comments. Remove this tag.",
+  "{": "Write two braces, not three. HTML in a value is always escaped.",
+  "&": "Write only the name. HTML in a value is always escaped.",
+  "%": "Write only the name. HTML in a value is always escaped.",
+  ">": "A template cannot load another one.",
+};
+const INSIDE: Signs = {
+  "|": FORMAT,
+  "(": FORMAT,
+  "?": "Write {{if …}} … {{else}} … {{/if}}.",
+  "=": IS,
+  "!": 'Write "not", as in {{if not approved}}.',
+  "<": SIZE,
+  ">": SIZE,
+  "&": ONE,
+  "+": SUM,
+  "*": SUM,
+  "-": "A name has only letters, digits and _.",
+  "[": "Write a list as {{each student in students}}.",
+  "'": 'Use double quotes: ".',
+  "}": "A tag ends with two braces.",
+};
+/** For signs that mean something else when there are two of them, or with "=" behind them. */
+const TWICE: Signs = {
+  "|": 'Write a fallback with "or", as in {{nickname or "there"}}.',
+  "?": 'Write a fallback with "or", as in {{nickname or "there"}}.',
+  "!": 'Write "is not", as in {{if status is not "paid"}}.',
+};
+
+/** Divides a template into text and tags, and reports the tags with a mistake in them. */
 export function scan(source: string, problems: Problem[]): (Text | Tag)[] {
   const parts: (Text | Tag)[] = [];
   let at = 0;
@@ -78,19 +126,12 @@ export function scan(source: string, problems: Problem[]): (Text | Tag)[] {
     }
     const lineEnd = Math.min(nextFeed, nextReturn);
     const tag = readTag(source, start, lineEnd, problems);
-    if (tag.tokens !== undefined) {
-      parts.push({ type: "tag", start, end: tag.end, tokens: tag.tokens });
-    }
+    parts.push(tag);
     at = tag.end;
   }
 }
 
-function readTag(
-  source: string,
-  start: number,
-  lineEnd: number,
-  problems: Problem[],
-): { readonly end: number; readonly tokens?: readonly Token[] } {
+function readTag(source: string, start: number, lineEnd: number, problems: Problem[]): Tag {
   const tokens: Token[] = [];
   let at = start + 2;
   // Only the first mistake in a tag is reported, because the others often follow from it.
@@ -117,14 +158,14 @@ function readTag(
       if (tokens.length === 0) {
         report({ start, end: at + 2 }, "This tag is empty. Write a name in it, or remove it.");
       }
-      return problems.length > before ? { end: at + 2 } : { end: at + 2, tokens };
+      return { type: "tag", start, end: at + 2, tokens, hasMistake: problems.length > before };
     }
     const char = source[at] ?? "";
     if (char === '"') {
       const end = source.indexOf('"', at + 1);
       if (end === -1 || end >= lineEnd) {
         report({ start: at, end: lineEnd }, 'This text has no closing ".');
-        return { end: afterTag(source, at, lineEnd) };
+        return { type: "tag", start, end: afterTag(source, at, lineEnd), tokens, hasMistake: true };
       }
       tokens.push({ type: "quoted", text: source.slice(at + 1, end), start: at, end: end + 1 });
       at = end + 1;
@@ -142,7 +183,10 @@ function readTag(
       if (CURLY.test(char)) {
         report({ start: at, end: at + 1 }, `Use straight quotes: ".`, '"');
       } else {
-        report({ start: at, end: at + 1 }, `"${char}" cannot be used in a tag.`);
+        const next = source[at + 1];
+        const isTwice = next === char || next === "=";
+        const message = aboutSign(char, tokens.length === 0, isTwice);
+        report({ start: at, end: at + (isTwice ? 2 : 1) }, message, char === "'" ? '"' : undefined);
       }
     }
     at++;
@@ -155,7 +199,7 @@ function readTag(
       problemAt(source, { start, end }, "not-closed", `This tag is never closed. Add }}${after}.`),
     );
   }
-  return { end: lineEnd };
+  return { type: "tag", start, end: lineEnd, tokens, hasMistake: true };
 }
 
 /** Where to go on after a quote that was never closed: behind the tag, if it ends on this line. */

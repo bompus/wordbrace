@@ -116,8 +116,7 @@ describe("kinds", () => {
 test("a suggestion can replace the marked part", () => {
   const repaired = (source: string): string => {
     const one = check(source, rules("text")).mistakes[0]!;
-    const at = one.column - 1;
-    return source.slice(0, at) + one.suggestion + source.slice(at + one.length);
+    return source.slice(0, one.start) + one.suggestion + source.slice(one.start + one.length);
   };
   expect(repaired('{{first_name as "luod"}}')).toBe('{{first_name as "loud"}}');
   expect(repaired('{{if status is "padi"}}{{/if}}')).toBe('{{if status is "paid"}}{{/if}}');

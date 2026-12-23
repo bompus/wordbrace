@@ -128,6 +128,7 @@ describe("missing and wrong values", () => {
       {
         code: "missing-value",
         message: 'There is no value for "first_name".',
+        start: 5,
         line: 1,
         column: 6,
         length: 10,
@@ -135,6 +136,7 @@ describe("missing and wrong values", () => {
       {
         code: "missing-value",
         message: 'There is no value for "grade".',
+        start: 20,
         line: 2,
         column: 3,
         length: 5,

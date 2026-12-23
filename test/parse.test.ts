@@ -73,12 +73,41 @@ describe("a template that is right", () => {
 describe("a template with a mistake", () => {
   test.each([
     ["{{first_name", "This tag is never closed. Add }} after first_name."],
-    ["{{first_name}", '"}" cannot be used in a tag.'],
+    ["{{first_name}", "A tag ends with two braces."],
     ["{{}}", "This tag is empty. Write a name in it, or remove it."],
     ['{{a or "x}}', 'This text has no closing ".'],
     ["{{a or “x”}}", 'Use straight quotes: ".'],
     ["{{first name}}", '"first name" is two words. A name is one word.'],
-    ["{{a + b}}", '"+" cannot be used in a tag.'],
+    ["{{a + b}}", "A tag cannot calculate. Use a name that has the result."],
+    ["{{a ~ b}}", '"~" cannot be used in a tag.'],
+    // What people write who know another template language, with one mistake for each tag that must change.
+    ["{{#if a}}1{{else}}2{{/if}}", "Write {{if …}} or {{each … in …}}, without #."],
+    ["{{#each a}}1{{else}}2{{/each}}", "Write {{if …}} or {{each … in …}}, without #."],
+    ["{{^a}}", "Write {{if not …}}, without ^."],
+    ["{{! note }}", "A template has no comments. Remove this tag."],
+    ["{{{a}}}", "Write two braces, not three. HTML in a value is always escaped."],
+    ["{{&a}}", "Write only the name. HTML in a value is always escaped."],
+    ["{{> header}}", "A template cannot load another one."],
+    ["{{a | upper}}", 'Write a format as {{start_date as "long date"}}.'],
+    ["{{a.format()}}", 'Write a format as {{start_date as "long date"}}.'],
+    ['{{a || "x"}}', 'Write a fallback with "or", as in {{nickname or "there"}}.'],
+    ['{{a ?? "x"}}', 'Write a fallback with "or", as in {{nickname or "there"}}.'],
+    ['{{if a == "x"}}1{{else}}2{{/if}}', 'Write "is", as in {{if status is "paid"}}.'],
+    ['{{if a != "x"}}1{{/if}}', 'Write "is not", as in {{if status is not "paid"}}.'],
+    ["{{if !a}}1{{/if}}", 'Write "not", as in {{if not approved}}.'],
+    [
+      "{{if a > b}}1{{else if c}}2{{/if}}",
+      "A tag cannot compare sizes. Ask for a name that has the answer, such as {{if is_late}}.",
+    ],
+    ["{{if a && b}}1{{/if}}", "A condition asks one thing. Put one {{if …}} inside the other."],
+    [
+      "{{if a and b}}1{{/if}}",
+      'A condition asks one thing. Put one {{if …}} inside the other in place of "and".',
+    ],
+    ["{{a[0]}}", "Write a list as {{each student in students}}."],
+    ["{{a or 'x'}}", 'Use double quotes: ".'],
+    ["{{first-name}}", "A name has only letters, digits and _."],
+    ["{{if a}}1{{elseif b}}2{{/if}}", "Write {{else if b}}."],
     ["{{a as long}}", 'After "as" comes a format in quotes, such as "long date".'],
     ['{{a or "b" as "c"}}', 'There is one "as", and it comes before "or".'],
     ["{{a or}}", 'After "or" comes a name, or text in quotes.'],
@@ -105,12 +134,31 @@ describe("a template with a mistake", () => {
     expect(read(source).problems.map((one) => one.message)).toEqual([message]);
   });
 
+  test("blocks of other languages are two mistakes, one for each end", () => {
+    const messages = (source: string): string[] => read(source).problems.map((one) => one.message);
+    expect(messages("{{unless a}}1{{else}}2{{/unless}}")).toEqual([
+      "Write {{if not a}}.",
+      "Write {{/if}}.",
+    ]);
+    for (const open of ["{{for a in b}}", "{{foreach b}}"]) {
+      const close = open.startsWith("{{foreach") ? "{{/foreach}}" : "{{/for}}";
+      expect(messages(`${open}{{a}}${close}`)).toEqual([
+        "Write a list as {{each student in students}}.",
+        "Write {{/each}}.",
+      ]);
+    }
+    // All of these can be names.
+    expect(messages("{{for}} {{unless}} {{elseif}}{{if for}}{{/if}}")).toEqual([]);
+  });
+
   test("all mistakes are reported, each with its place", () => {
     const { problems } = read("Hi\n  {{first name}}\n{{if a}}{{b +}}");
-    expect(problems.map(({ line, column, length }) => [line, column, length])).toEqual([
-      [3, 13, 1],
-      [2, 5, 10],
-      [3, 1, 8],
+    expect(
+      problems.map(({ start, line, column, length }) => [start, line, column, length]),
+    ).toEqual([
+      [32, 3, 13, 1],
+      [7, 2, 5, 10],
+      [20, 3, 1, 8],
     ]);
     expect(problems[1]?.suggestion).toBe("first_name");
   });

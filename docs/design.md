@@ -453,9 +453,10 @@ interface KindValues {
 interface Problem {
   code: string; // "unknown-name", "wrong-kind", "not-closed", "missing-value", "too-much", …
   message: string; // for people
-  line: number;
-  column: number;
+  start: number; // where it is in the template, from 0
   length: number;
+  line: number; // the same place for people, from 1
+  column: number;
   name?: string;
   suggestion?: string; // text that can replace the marked part
 }
