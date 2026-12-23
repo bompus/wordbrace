@@ -112,6 +112,51 @@ invoice.compile('Total: {{total as "money"}}').render({ total: 12 });
 
 A format gets a checked value, and what it returns is escaped like any other value.
 
+## Templates that are known when you build
+
+Templates in your own code do not have to be read while the program runs. Put them in a file that exports only
+templates:
+
+```ts
+// templates.ts
+import { templates } from "wordbrace";
+
+const titles = templates({
+  names: { last_name: "text", first_name: "text" },
+  output: "line",
+  locale: "en-US",
+  timeZone: "America/Denver",
+});
+export const studentTitle = titles.compile("{{last_name}}, {{first_name}}");
+```
+
+Then add the plugin to your build:
+
+```ts
+import { wordbrace } from "wordbrace/build";
+
+await Bun.build({
+  entrypoints: ["main.ts"],
+  outdir: "dist",
+  plugins: [wordbrace("templates.ts")],
+});
+```
+
+Each template becomes its own function, and code that calls `studentTitle.render(values)` stays as it is. The
+result has no `eval` or `new Function`, so it runs in a Worker and in a compiled program. A mistake in a template
+stops the build. When all your templates are built, the program does not contain the reader and the checker.
+
+- **Formats of your own** are functions, and cannot be written into the result. Export them as `formats` from a
+  module, and name it: `wordbrace("templates.ts", { formats: "./formats.ts" })`. The path is read from the folder of
+  `templates.ts`. Use the same module for your engines, so that a format is the same with and without the build; two
+  formats of one name stop the build. A format can run twice for one text, so it must only calculate. The same holds for getters
+  in your values: a value can be read twice.
+- **The file runs on its own,** in Bun, before the rest of the build. What your build puts in place of a name, with
+  `define` or because of its target, does not hold there. So write no template that depends on such a name, also not
+  on `process.env.NODE_ENV`; choose between two templates in the code that uses them.
+- **Another build tool, or templates from a config:** `toModule({ studentTitle })` from `wordbrace/build` returns the
+  module as text.
+
 ## Limits
 
 A template can have 100,000 characters and 10 blocks inside each other. One render can run 100,000 tags and list

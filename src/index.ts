@@ -4,6 +4,7 @@ import type { Format, FormatContext } from "./formats.ts";
 import { readFormats } from "./formats.ts";
 import type { Names, ValuesOf } from "./names.ts";
 import { hasDate, readNames } from "./names.ts";
+import { keepParts } from "./parts.ts";
 import type { Problem } from "./problem.ts";
 import type { Rendered, Setup } from "./render.ts";
 import { render } from "./render.ts";
@@ -79,6 +80,8 @@ export function templates<const N extends Names>(options: Options<N>): Engine<N>
   const { output, locale, timeZone, missing = "report", formats: given = {} } = options;
   const context: FormatContext = { locale, timeZone };
   const formats = readFormats(given, context);
+  // As they are now. The host can change its own list later.
+  const added = new Map([...formats].filter(([name]) => Object.hasOwn(given, name)));
   const names = readNames(options.names);
   // Wrong options throw now, and not at the first value that needs them.
   Intl.getCanonicalLocales(locale);
@@ -113,6 +116,7 @@ export function templates<const N extends Names>(options: Options<N>): Engine<N>
       uses,
       render: (values) => render(source, steps, setup, values),
     };
+    keepParts(template, { source, uses, steps, setup, added });
     return { ok: true, template, warnings };
   };
   return {

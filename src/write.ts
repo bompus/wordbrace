@@ -1,0 +1,260 @@
+import { encodePart } from "./address.ts";
+import type { Access, Step } from "./check.ts";
+import { escapeInJs } from "./escape.ts";
+import type { Shape } from "./names.ts";
+import type { Parts } from "./parts.ts";
+
+type StepOf<T extends Step["type"]> = Extract<Step, { readonly type: T }>;
+
+/**
+ * Writes the function for one template as JavaScript. It does the ordinary work and leaves with `return;` as soon
+ * as a value is missing or wrong or a limit is reached; then the ordinary renderer does all of it. So the function
+ * must count and check like `render.ts`, but it never has to say what is wrong.
+ *
+ * Text from the template gets into the code only through `JSON.stringify`.
+ */
+export function writeFast({ steps, setup }: Parts): string {
+  return new Writer(setup).write(steps);
+}
+
+class Writer {
+  private readonly setup: Parts["setup"];
+  /** Kinds that the function needs while running, each once. */
+  private readonly shapes: string[] = [];
+  private lines: string[] = [];
+  /** Fixed text and values that are added to the result together. */
+  private pending: string[] = [];
+  private variables = 0;
+  /** A list in one tag has its own way to count and to leave items out, so the ordinary renderer writes it. */
+  private hasListValue = false;
+
+  constructor(setup: Parts["setup"]) {
+    this.setup = setup;
+  }
+
+  write(steps: readonly Step[]): string {
+    const { output } = this.setup;
+    this.all(steps);
+    this.flush();
+    if (this.hasListValue) {
+      return "() => undefined";
+    }
+    if (output === "url") {
+      this.lines.push("if (hasPart && !t.stays(o)) return;");
+    }
+    const line = "o.replace(/\\r\\n|[\\p{Cc}\\u2028\\u2029]/gu, ' ')";
+    return [
+      "(s0, t) => {",
+      ...this.shapes.map((shape, index) => `const k${index} = ${shape};`),
+      "let o = '', n = 0, a = 0, hasPart = false;",
+      ...this.lines,
+      `return ${output === "line" ? line : "o"};`,
+      "}",
+    ].join("\n");
+  }
+
+  private shape(shape: Shape): string {
+    const text = JSON.stringify(plainShape(shape));
+    const known = this.shapes.indexOf(text);
+    return `k${known === -1 ? this.shapes.push(text) - 1 : known}`;
+  }
+
+  /** All that is counted here would run, so a count over the limit is one for the ordinary renderer too. */
+  private leaveAtLimit(): string {
+    return `if (n > ${this.setup.maxSteps}) return;`;
+  }
+
+  private flush(): void {
+    if (this.pending.length > 0) {
+      this.lines.push(
+        `o += ${this.pending.join(" + ")};`,
+        `if (o.length > ${this.setup.maxOutput}) return;`,
+      );
+      this.pending = [];
+    }
+  }
+
+  private say(...lines: readonly string[]): void {
+    this.flush();
+    this.lines.push(...lines);
+  }
+
+  private all(steps: readonly Step[]): void {
+    // Every value and every list is a step whenever this part runs. Conditions are counted when they are asked.
+    const always = steps.filter((step) => step.type === "value" || step.type === "each").length;
+    if (always > 0) {
+      this.say(`n += ${always};`, this.leaveAtLimit());
+    }
+    for (const step of steps) {
+      switch (step.type) {
+        case "text":
+          this.pending.push(JSON.stringify(step.text));
+          break;
+        case "value":
+          this.value(step);
+          break;
+        case "if":
+          this.choose(step);
+          break;
+        case "each":
+          this.repeat(step);
+          break;
+        case "address-start":
+          this.say("a = o.length;");
+          break;
+        case "address-end":
+          this.say("if (hasPart && !t.stays(o.slice(a))) return;", "hasPart = false;");
+          break;
+      }
+    }
+  }
+
+  private read({ slot, path }: Access): string {
+    return path.reduce((from, name) => `t.get(${from}, ${JSON.stringify(name)})`, `s${slot}`);
+  }
+
+  private variable(value: string): string {
+    const name = `v${this.variables++}`;
+    this.say(`const ${name} = ${value};`);
+    return name;
+  }
+
+  private value(step: StepOf<"value">): void {
+    const { writing, parts } = step;
+    if (writing === "address-part") {
+      this.say("hasPart = true;");
+    }
+    const [first] = parts;
+    this.hasListValue ||= parts.some(
+      (part) => typeof part !== "string" && part.shape.kind === "list",
+    );
+    const isText = first !== undefined && typeof first !== "string" && first.shape.kind === "text";
+    if (parts.length === 1 && first !== undefined && isText && step.format === undefined) {
+      // The most common tag, without a helper.
+      const value = this.variable(this.read(first));
+      this.say(
+        `if (typeof ${value} !== 'string' || ${value} === '') ${this.whenMissing(step, value)}`,
+        `else if (${this.isTooLong(value)}) return;`,
+      );
+      const isLeft = this.setup.missing === "empty" && writing !== "address-part";
+      this.pending.push(
+        isLeft ? `(${value} ? ${this.wrap(value, step)} : '')` : this.wrap(value, step),
+      );
+      return;
+    }
+    const result = `v${this.variables++}`;
+    this.say(`let ${result} = null;`);
+    for (const [index, part] of parts.entries()) {
+      this.say(index === 0 ? "{" : `if (${result} === null) {`);
+      if (typeof part === "string") {
+        this.say(`${result} = ${JSON.stringify(this.written(part, step))};`);
+      } else {
+        const format = index === 0 && step.format !== undefined ? step.format : undefined;
+        const rest = format === undefined ? "" : `, ${JSON.stringify(format)}`;
+        this.say(
+          `const text = t.text(${this.shape(part.shape)}, ${this.read(part)}${rest});`,
+          `if (text === undefined || (text !== null && ${this.isTooLong("text")})) return;`,
+          `if (text !== null) ${result} = ${this.wrap("text", step, part.shape)};`,
+        );
+      }
+      this.say("}");
+    }
+    if (typeof parts.at(-1) !== "string") {
+      const isLeft = this.setup.missing === "empty" && writing !== "address-part";
+      this.say(`if (${result} === null) ${isLeft ? `${result} = '';` : "return;"}`);
+    }
+    this.pending.push(result);
+  }
+
+  /** What to do with a text that is not there, or is no text. */
+  private whenMissing(step: StepOf<"value">, value: string): string {
+    return this.setup.missing === "empty" && step.writing !== "address-part"
+      ? `{ if (${value} !== undefined && ${value} !== null && ${value} !== '') return; }`
+      : "return;";
+  }
+
+  /** Asked before a text is escaped, which can make it six times as long. */
+  private isTooLong(text: string): string {
+    return `o.length + ${text}.length > ${this.setup.maxOutput}`;
+  }
+
+  /** A fixed text as it stands in the result. It is known now, so nothing is left to do while running. */
+  private written(text: string, { writing }: StepOf<"value">): string {
+    const plain = writing === "address-part" ? encodePart(text) : text;
+    const isHtml = writing !== "text" && this.setup.output === "html";
+    return isHtml ? escapeInJs(plain) : plain;
+  }
+
+  private wrap(text: string, { writing }: StepOf<"value">, shape?: Shape): string {
+    const isHtml = this.setup.output === "html";
+    switch (writing) {
+      case "text":
+        return text;
+      case "html":
+        return shape?.kind === "html" ? text : `t.html(${text})`;
+      case "address-whole":
+        return isHtml ? `t.html(${text})` : text;
+      case "address-part":
+        return isHtml ? `t.html(t.part(${text}))` : `t.part(${text})`;
+    }
+  }
+
+  private choose(step: StepOf<"if">): void {
+    // One block that is left after the first branch that runs, so that many branches stay side by side.
+    const end = `b${this.variables++}`;
+    this.say(`${end}: {`);
+    for (const { access, not, is, body } of step.branches) {
+      this.say("n++;", this.leaveAtLimit());
+      const value = this.variable(this.read(access));
+      const rest = is === undefined ? "" : `, ${JSON.stringify(is)}`;
+      const isMet = this.variable(`t.yes(${this.shape(access.shape)}, ${value}${rest})`);
+      this.say(`if (${isMet} === undefined) return;`, `if (${not ? "!" : ""}${isMet}) {`);
+      this.all(body);
+      this.say(`break ${end};`, "}");
+    }
+    this.all(step.otherwise);
+    this.say("}");
+  }
+
+  private repeat(step: StepOf<"each">): void {
+    const { access, slot } = step;
+    const list = this.variable(this.read(access));
+    const { shape } = access;
+    const mayBeMissing = shape.optional || this.setup.missing === "empty";
+    const leave = mayBeMissing
+      ? `${list} !== undefined && ${list} !== null && ${list} !== ''`
+      : "true";
+    this.say(
+      `if (!Array.isArray(${list}) && ${leave}) return;`,
+      `if (Array.isArray(${list}) && ${list}.length > 0) {`,
+      `for (const s${slot} of ${list}) {`,
+      "n++;",
+      this.leaveAtLimit(),
+    );
+    if (shape.kind === "list") {
+      this.say(`if (t.wrong(${this.shape(shape.item)}, s${slot})) return;`);
+    }
+    this.all(step.body);
+    this.say("}", "} else {");
+    this.all(step.otherwise);
+    this.say("}");
+  }
+}
+
+/** A kind without the names in a group, which nobody asks for while rendering. */
+export function plainShape(shape: Shape): Shape {
+  switch (shape.kind) {
+    case "group":
+      return { kind: "group", names: new Map(), name: shape.name, optional: shape.optional };
+    case "list":
+      return { ...shape, item: plainShape(shape.item) };
+    case "text":
+    case "number":
+    case "yes-no":
+    case "date":
+    case "link":
+    case "html":
+    case "choice":
+      return shape;
+  }
+}

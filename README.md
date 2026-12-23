@@ -13,7 +13,7 @@
 Wordbrace is a small template engine for text that people write: e-mails, messages, labels and titles. It knows
 which names a template may use, so mistakes show when the template is saved, not when it is sent.
 
-**It is not on npm yet.** Checking and rendering work; a benchmark and a build step come next.
+**It is not on npm yet.** Checking, rendering and the build step work; a benchmark comes next.
 [The guide](docs/guide.md) shows how to use it, and [the design](docs/design.md) says why it works as it does.
 
 ```text
