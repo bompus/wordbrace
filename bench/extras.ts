@@ -1,5 +1,6 @@
-// Two tests that are not about the templates: checking names, and a format for dates.
-import { LIQUID_OPTIONS } from "./engines.ts";
+// Tests that are not about reading and writing the templates alone.
+import { DATA, expected } from "./cases.ts";
+import { LIQUID_OPTIONS, engineOf } from "./engines.ts";
 import { names } from "./names.ts";
 
 export type Arm = () => string;
@@ -15,7 +16,7 @@ export async function checks(): Promise<Record<string, Arm>> {
     import("model-language"),
     import("liquidjs"),
   ]);
-  const engine = templates({ names, output: "html", ...place });
+  const engine = templates({ names, output: "html", keep: 0, ...place });
   const schema = [
     { path: "nickname", type: "string" as const, nullable: true },
     { path: "first_name", type: "string" as const },
@@ -90,5 +91,41 @@ export async function dates(what: "day" | "moment"): Promise<Record<string, Arm>
     Wordbrace: wordbrace,
     "Wordbrace again": wordbrace,
     LiquidJS: () => right(String(liquid.renderSync(parsed, next()))),
+  };
+}
+
+/**
+ * The e-mail with a condition, from its text each time, as from a database: every turn has a new string with the same
+ * text. Wordbrace and Mustache remember it, each in its usual way.
+ */
+export async function again(): Promise<Record<string, Arm>> {
+  const [{ templates }, { default: Mustache }] = await Promise.all([
+    import("../src/index.ts"),
+    import("mustache"),
+  ]);
+  const engine = templates({ names, output: "html", ...place });
+  const data = DATA.condition;
+  const arm = async (name: string, render?: (source: string) => string): Promise<Arm> => {
+    const { escapes, load, templates: sources } = engineOf(name);
+    const bytes = new TextEncoder().encode(sources().condition);
+    const decoder = new TextDecoder();
+    const read = await load();
+    const write = render ?? ((source: string) => read(source, "condition")(data));
+    const run = (): string => write(decoder.decode(bytes));
+    if (run() !== expected("condition", escapes)) {
+      throw new Error(`${name} wrote the wrong text`);
+    }
+    return run;
+  };
+  const wordbrace = (source: string): string => {
+    const result = engine.compile(source).render(data);
+    return result.ok ? result.text : "";
+  };
+  return {
+    Wordbrace: await arm("Wordbrace", wordbrace),
+    "Wordbrace again": await arm("Wordbrace", wordbrace),
+    Goatee: await arm("Goatee"),
+    LiquidJS: await arm("LiquidJS"),
+    Mustache: await arm("Mustache", (source) => Mustache.render(source, data)),
   };
 }

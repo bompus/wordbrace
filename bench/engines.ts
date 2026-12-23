@@ -7,7 +7,10 @@ import { names } from "./names.ts";
 export type Group = "stored" | "generated" | "built" | "reference";
 export type Render = (data: Data) => string;
 
-/** Reads a template from its text, without anything kept from the last time, except where an engine `remembers`. */
+/**
+ * Reads a template from its text, without anything kept from the last time, except where an engine `remembers`. So
+ * Wordbrace has its memory of texts turned off.
+ */
 export type Reader = (source: string, name: CaseName) => Render;
 
 export interface Engine {
@@ -66,7 +69,7 @@ const wordbrace: Omit<Engine, "name"> = {
   encodes: true,
   load: async () => {
     const { templates } = await import("../src/index.ts");
-    const make = (output: "html" | "url") => templates({ names, output, ...place });
+    const make = (output: "html" | "url") => templates({ names, output, keep: 0, ...place });
     let html: ReturnType<typeof make> | undefined;
     let url: ReturnType<typeof make> | undefined;
     return (source, name) => {

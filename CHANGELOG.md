@@ -12,6 +12,8 @@
   than 50 items in a list at its first use. Templates of only fixed text and names, such as titles and links, get one
   when they are read, and keep it. Any other that is not in use keeps only its text when the memory is needed. A
   Cloudflare Worker needs a compatibility date of 2025-05-05 or later.
+- The engine remembers the 500 templates that are used most by their text, from the second time that they come. `keep` changes
+  the number, and `keep: 0` turns it off. A remembered template cannot be changed.
 - A day such as `2027-01-05` is written once for each format and remembered, up to 1,000 days.
 - Wrong options throw when the engine is made, also in JavaScript without types. The time zone is checked when
   there are dates or formats that the host adds, which can use it.

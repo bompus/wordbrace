@@ -47,6 +47,10 @@ A mistake has a `message` for people, a `code` for programs, its `line`, `column
 `checked.template.uses` lists every name in the template, such as `students.name`. Compare it with what the
 reader may see before you render.
 
+You can check a text from your database each time you need it. The engine remembers the 500 templates that are used
+most, by their text, from the second time on, and gives you the same template again. Change the number with `keep` beside `names`; `keep: 0`
+remembers none. All callers share a remembered template, so it cannot be changed.
+
 For a template in your own code, `welcome.compile(source)` returns the template and throws a `TemplateError` when
 there is a mistake.
 
@@ -163,4 +167,5 @@ stops the build. When all your templates are built, the program does not contain
 
 A template can have 100,000 characters and 10 blocks inside each other. One render can run 100,000 tags and list
 items and write 1,000,000 characters. Change them with `limits: { source, depth, steps, output }`. A format that
-you add is your own code, and these limits do not stop it.
+you add is your own code, and these limits do not stop it. The templates that an engine remembers have 2,000,000
+characters together at most.

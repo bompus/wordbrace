@@ -3,7 +3,7 @@ import { Bench } from "tinybench";
 import type { CaseName } from "./cases.ts";
 import { CASES, DATA } from "./cases.ts";
 import { ENGINES, absence, prepare } from "./engines.ts";
-import { checks, dates } from "./extras.ts";
+import { again, checks, dates } from "./extras.ts";
 import { middle } from "./verdict.ts";
 
 export type Mode = "first" | "repeated";
@@ -98,6 +98,7 @@ for (const name of CASES) {
 speeds["check"] = await compare(await checks());
 speeds["date"] = await compare(await dates("day"));
 speeds["moment"] = await compare(await dates("moment"));
+speeds["again"] = await compare(await again());
 if (used === 0) {
   throw new Error("nothing was rendered");
 }

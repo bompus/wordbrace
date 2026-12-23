@@ -396,6 +396,7 @@ interface Options<N extends Names> {
   missing?: "report" | "empty"; // default: "report"
   formats?: Record<string, Format>;
   limits?: Partial<Limits>;
+  keep?: number; // templates that the engine remembers: 500
 }
 
 interface Format {
@@ -474,7 +475,10 @@ interface Problem {
   A date without a format uses `"date"`. The host adds others, such as for money. A date without a time,
   such as `2027-01-05`, never moves to another day because of a time zone.
 - **Stored templates** are kept as text and checked again when loaded, which also finds names that no longer
-  exist. The host keeps the template; its checked form goes when memory is needed and is read again. Only a template
+  exist. The engine remembers the templates that are used most by their text, up to 500 of them and 2,000,000
+  characters, so a host can give it the same text each time. A text is
+  remembered when it comes the second time. `keep` changes the number, and 0 turns it off. A text with
+  a mistake is not remembered. The checked form of a template goes when memory is needed and is read again. Only a template
   that is in use and writes a whole list in one tag keeps it. There is no second stored form.
 - **The build step** is `wordbrace/build`, for templates that are known at build time. A file exports checked
   templates by name, and a plugin for `Bun.build` puts a function in the place of each. [The guide](guide.md) shows

@@ -37,7 +37,7 @@ function tableOf(
 
 /** By the fastest tenth of the blocks, which decides, or by the median. */
 export const fromSpeeds = (speeds: readonly Speeds[], by: "fast" | "median" = "fast"): Table =>
-  tableOf([...RENDERS, "check", "date", "moment"], speeds.length, (run, row, engine) => {
+  tableOf([...RENDERS, "check", "date", "moment", "again"], speeds.length, (run, row, engine) => {
     const cell = speeds[run]?.[row]?.[engine] ?? "not run";
     return typeof cell === "string" ? cell : cell[by];
   });

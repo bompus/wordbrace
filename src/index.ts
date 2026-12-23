@@ -2,6 +2,7 @@ import type { Output, Rules } from "./check.ts";
 import { check } from "./check.ts";
 import type { Format, FormatContext } from "./formats.ts";
 import { readFormats } from "./formats.ts";
+import { Kept } from "./keep.ts";
 import type { Names, ValuesOf } from "./names.ts";
 import { hasDate, readNames } from "./names.ts";
 import type { Shared } from "./parts.ts";
@@ -42,7 +43,11 @@ export interface Options<N extends Names> {
   readonly missing?: "report" | "empty";
   readonly formats?: Readonly<Record<string, Format>>;
   readonly limits?: Partial<Limits>;
+  /** How many templates the engine remembers by their text, so that the same text is read once: 500. 0 is none. */
+  readonly keep?: number;
 }
+
+const KEEP = 500;
 
 export interface Template<N extends Names> {
   readonly source: string;
@@ -78,7 +83,14 @@ export class TemplateError extends Error {
 
 /** Makes an engine for templates that may use these names. Throws when an option is wrong. */
 export function templates<const N extends Names>(options: Options<N>): Engine<N> {
-  const { output, locale, timeZone, missing = "report", formats: given = {} } = options;
+  const {
+    output,
+    locale,
+    timeZone,
+    missing = "report",
+    formats: given = {},
+    keep = KEEP,
+  } = options;
   // Without types, a wrong word here would be taken for one of the others.
   readChoice("output", output, ["text", "line", "html", "url"]);
   readChoice("missing", missing, ["report", "empty"]);
@@ -87,6 +99,9 @@ export function templates<const N extends Names>(options: Options<N>): Engine<N>
     if (typeof value !== "string") {
       throw new TypeError(`"${name}" is missing.`);
     }
+  }
+  if (!Number.isInteger(keep) || keep < 0) {
+    throw new RangeError('"keep" must be a whole number, or 0.');
   }
   const context: FormatContext = { locale, timeZone };
   const { formats, added } = readFormats(given, context);
@@ -115,24 +130,36 @@ export function templates<const N extends Names>(options: Options<N>): Engine<N>
     maxOutput: limits.output,
   };
   const shared: Shared = { rules, setup, added };
-  /** For all templates that `readPlain` leaves. */
-  const checkFully = (source: string): Checked<N> => {
+  const kept = new Kept<Checked<N>>(keep);
+  const read = (source: string): Checked<N> => {
+    const before = kept.get(source);
+    if (before !== undefined) {
+      return before;
+    }
+    const plain = readPlain(source, shared);
+    if (plain !== undefined) {
+      return remember({ ok: true, template: plain, warnings: [] });
+    }
     const { steps, uses, mistakes, warnings } = check(source, rules);
     return mistakes.length > 0
       ? { ok: false, mistakes, warnings }
-      : { ok: true, template: new Made(source, uses, shared, steps), warnings };
+      : remember({ ok: true, template: new Made(source, uses, shared, steps), warnings });
+  };
+  /** The next one who has this text gets the same object, so nobody may change it. */
+  const remember = (checked: Checked<N> & { readonly ok: true }): Checked<N> => {
+    if (kept.cameBefore(checked.template.source)) {
+      const { template, warnings } = checked;
+      for (const one of [checked, template, template.uses, warnings, ...warnings]) {
+        Object.freeze(one);
+      }
+      kept.add(template.source, checked);
+    }
+    return checked;
   };
   return {
-    check: (source) => {
-      const plain = readPlain(source, shared);
-      return plain === undefined ? checkFully(source) : { ok: true, template: plain, warnings: [] };
-    },
+    check: read,
     compile: (source) => {
-      const plain = readPlain(source, shared);
-      if (plain !== undefined) {
-        return plain;
-      }
-      const checked = checkFully(source);
+      const checked = read(source);
       if (!checked.ok) {
         throw new TemplateError(checked.mistakes);
       }

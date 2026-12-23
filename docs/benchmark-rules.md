@@ -45,15 +45,16 @@ tag that calls a function, and no template here has one.
 
 ## What is measured
 
-| Measurement              | How                                                                                                                                                                            |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| First use                | From the template text to the first result: read, compile if the engine does that, and render once. Every timed repeat starts again from the text, with caches off or emptied. |
-| First use, built earlier | Load a module that a build step made and render once, in a new process, timed with Hyperfine. Never compared with "First use".                                                 |
-| Repeated use             | Render a template that was read before.                                                                                                                                        |
-| Check                    | Check a template against known names; only engines that can do it, with what each one finds stated beside it                                                                   |
-| Start                    | A new process that loads the engine and renders one title, timed with Hyperfine, beside one that loads nothing                                                                 |
-| Memory                   | Peak memory of a process that renders e-mail 4 repeatedly, and heap kept by 1,000 different templates                                                                          |
-| Size                     | Minified and gzip-compressed bundle from `bun build`, for everything and for rendering only                                                                                    |
+| Measurement              | How                                                                                                                                                                                                |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| First use                | From the template text to the first result: read, compile if the engine does that, and render once. Every timed repeat starts again from the text, with caches off or emptied.                     |
+| First use, built earlier | Load a module that a build step made and render once, in a new process, timed with Hyperfine. Never compared with "First use".                                                                     |
+| The same text again      | From the template text each time, in a new string, as from a database. Engines that remember texts do so in their usual way. Added with that memory in Wordbrace, which is off in all other tests. |
+| Repeated use             | Render a template that was read before.                                                                                                                                                            |
+| Check                    | Check a template against known names; only engines that can do it, with what each one finds stated beside it                                                                                       |
+| Start                    | A new process that loads the engine and renders one title, timed with Hyperfine, beside one that loads nothing                                                                                     |
+| Memory                   | Peak memory of a process that renders e-mail 4 repeatedly, and heap kept by 1,000 different templates                                                                                              |
+| Size                     | Minified and gzip-compressed bundle from `bun build`, for everything and for rendering only                                                                                                        |
 
 - Runtimes: the newest stable Bun, a program that it compiled with `bun build --compile --aot`, and the newest
   `workerd` run locally. Generated code that needs

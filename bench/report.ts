@@ -134,7 +134,7 @@ function speedSection(title: string, table: Table, medians?: Table): string {
 }
 
 /** A test with only a few engines, in Bun and in a compiled program: the fastest tenth of the blocks, and the median. */
-function smallTable(name: "check" | "date" | "moment"): string {
+function smallTable(name: "check" | "date" | "moment" | "again"): string {
   const rows = [results.bunSpeed, results.compiledSpeed].map((speeds) => ({
     fast: fromSpeeds(speeds)[name] ?? {},
     median: fromSpeeds(speeds, "median")[name] ?? {},
@@ -259,6 +259,13 @@ The program was made with \`bun build --compile --aot\`, and may not make code f
 ${speedSection("In a Worker", inWorkerd)}
 Measured with \`workerd\` on this computer. One request renders a template 1,000 times, or 20 times for 1,000 items; the
 time of an empty request is subtracted. Templates are read and checked before that, except where first use is measured.
+
+## The same text again
+
+The e-mail with a condition, read from its text each time, as when a program gets it from a database for every e-mail.
+Wordbrace and Mustache remember the text and read it once. In all other tests this is turned off in Wordbrace.
+
+${smallTable("again")}
 
 ## Checking names
 
