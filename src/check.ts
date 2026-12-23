@@ -661,9 +661,9 @@ class Checker {
     const branches: Extract<Step, { readonly type: "if" }>["branches"][number][] = [];
     for (const { when, body } of node.branches) {
       const access = this.condition(when);
-      this.filled = access !== undefined && !when.not ? { access, before: known } : known;
+      this.filled = access !== undefined && !when.not ? withFilled(known, access) : known;
       if (access !== undefined && when.is === undefined && when.not) {
-        known = { access, before: known };
+        known = withFilled(known, access);
       }
       this.place = start;
       const inner = this.steps(body);
@@ -791,6 +791,12 @@ interface Filled {
   readonly access: Access;
   readonly before: Filled | undefined;
 }
+
+/** Adds a name, once: a template can ask for the same one in thousands of branches. */
+const withFilled = (filled: Filled | undefined, access: Access): Filled | undefined =>
+  isFilled(filled, access.slot, access.path, access.path.length)
+    ? filled
+    : { access, before: filled };
 
 /** Whether the first `length` parts of a path are filled in. When a name is filled in, so is every group around it. */
 function isFilled(

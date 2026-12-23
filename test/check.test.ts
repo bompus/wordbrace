@@ -143,6 +143,20 @@ test.each(["\n", "\r", "\r\n"])("many lines take no more time for each line: %j"
   expect(time(60_000) / Math.max(time(6000), 0.5)).toBeLessThan(40);
 });
 
+test("many branches that ask for the same name take no more time for each value", () => {
+  const time = (count: number): number => {
+    const branches = "{{else if not approved}}".repeat(count);
+    const source = `{{if not nickname}}${branches}{{else}}${"{{nickname}}".repeat(count)}{{/if}}`;
+    const more = { maxSource: 2_000_000 };
+    const start = performance.now();
+    expect(check(source, rules("text", more)).warnings).toEqual([]);
+    return performance.now() - start;
+  };
+  time(3000);
+  // With work that grows with the square, it would be a hundred times.
+  expect(time(30_000) / Math.max(time(3000), 0.5)).toBeLessThan(40);
+});
+
 test("a block that is not closed is still looked into", () => {
   expect(mistakes("{{if approved}}<b title='{{xyz}}", "html")).toEqual([
     "This {{if approved}} is never closed. Add {{/if}} where it should end.",
