@@ -33,7 +33,8 @@ a group is not allowed. An engine that cannot do a template is listed as "not su
 - The timed part ends when the text is whole: one character in the middle of the result is read. Engines
   in JavaScript can return a chain of pieces that is joined only when somebody reads it. This rule was added
   after the first exploratory run, which had missed that work.
-- An engine that cannot escape HTML is shown apart and is not compared with the others on HTML.
+- An engine that cannot escape HTML is shown apart and is not compared with the others on HTML. The link has no HTML, so
+  there it is compared.
 - HTML escaping is on in every engine, and so are its limits, if it has them. Results with the limits off
   may be added, and are labeled.
 
@@ -60,10 +61,11 @@ tag that calls a function, and no template here has one.
   milliseconds, in an order that rotates and reverses, for at least 60 passes. The compared figure is the
   fastest tenth of the blocks; the median is shown beside it.
 - In `workerd`, oha sends requests to a local server, one at a time. For repeated use, one request renders a
-  template that was read before; for first use, one request reads the text again for every render. Both do it
-  1,000 times in a request, and an arm that renders nothing shows what the server itself costs. The compared
-  figure is the median time of a request. The result names the batch size. Clocks inside a deployed Worker
-  stand still while code runs, so they are not used.
+  template that was read and checked before the measured time; for first use, one request reads the text again for
+  every render. Both do it 1,000 times in a request, or 20 times for the e-mail with 1,000 items. (The 20 came later:
+  one such e-mail is as long as 100 of the short ones, and 1,000 of them take seconds in some engines.) An arm that
+  renders nothing shows what the server itself costs. The compared figure is the median time of a request. Clocks
+  inside a deployed Worker stand still while code runs, so they are not used.
 - Wordbrace is run twice under two names in every test. The difference between the two is the noise.
 - Each run is repeated in 3 new processes. If ranges overlap, 2 more are added. After 5 the answer is
   "no clear difference".

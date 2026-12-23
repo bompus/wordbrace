@@ -1,0 +1,317 @@
+// Writes docs/benchmarks.md from results/latest.json: `bun report.ts`. With --check it only says whether the
+// document is up to date.
+import path from "node:path";
+import { CASES } from "./cases.ts";
+import { ENGINES } from "./engines.ts";
+import type { Results } from "./run.ts";
+import type { Runs, Table } from "./verdict.ts";
+import { fromSpeeds, fromTimes, middle, verdict, isComparable } from "./verdict.ts";
+
+const here = import.meta.dir;
+const file = path.join(here, "../docs/benchmarks.md");
+const results = (await Bun.file(path.join(here, "results/latest.json")).json()) as Results;
+
+const TITLES: Readonly<Record<string, string>> = {
+  title: "Title",
+  link: "Link",
+  condition: "E-mail with a condition",
+  list10: "E-mail with 10 items",
+  list1000: "E-mail with 1,000 items",
+};
+const GROUPS = {
+  stored: "no",
+  generated: "yes",
+  built: "in the build",
+  reference: "no engine",
+} as const;
+
+const inWorkerd = fromTimes(results.workerd);
+
+/** A number that people can read, without digits that the measurement does not have. */
+function show(runs: Runs | undefined): string {
+  if (runs === undefined || typeof runs === "string") {
+    return /^(?:does not run|read in the build)/.exec(runs ?? "")?.[0] ?? "not supported";
+  }
+  const value = middle(runs);
+  const step = 10 ** Math.max(0, Math.floor(Math.log10(value)) - 2);
+  return (Math.round(value / step) * step).toLocaleString("en-US");
+}
+
+const line = (cells: readonly string[]): string => `| ${cells.join(" | ")} |`;
+
+/** Wordbrace first, then the others by the first column. */
+function speedTable(table: Table, mode: "repeated" | "first", escapes: boolean): string {
+  const first = table[`${CASES[0]} ${mode}`] ?? {};
+  const rank = (engine: string): number => {
+    const runs = first[engine];
+    return runs === undefined || typeof runs === "string" ? 0 : middle(runs);
+  };
+  const others = ENGINES.filter(
+    (one) =>
+      !one.name.startsWith("Wordbrace") && one.escapes === escapes && one.group !== "reference",
+  ).toSorted((one, other) => rank(other.name) - rank(one.name));
+  const wordbrace = ENGINES.filter(
+    (one) => one.name === "Wordbrace" || (one.group === "built" && mode === "repeated"),
+  );
+  const reference = ENGINES.filter(
+    (one) => one.group === "reference" && mode === "repeated" && Array.isArray(first[one.name]),
+  );
+  const rows = [...(escapes ? [...wordbrace, ...reference] : []), ...others].map((engine) =>
+    line([
+      engine.name.startsWith("Wordbrace") ? `**${engine.name}**` : engine.name,
+      GROUPS[engine.group],
+      ...CASES.map((name) => show(table[`${name} ${mode}`]?.[engine.name])),
+    ]),
+  );
+  return [
+    line(["Engine", "Generates code", ...CASES.map((name) => `${TITLES[name]} ↑`)]),
+    line(["---", "---", ...CASES.map(() => "---:")]),
+    ...rows,
+  ].join("\n");
+}
+
+/** How many times as fast one engine is as another, by the rules. */
+function comparison(row: Table[string], other: string, one = "Wordbrace"): string {
+  const result = verdict(row, other, one);
+  const [mine, theirs] = [row[one], row[other]];
+  if (result === undefined || !Array.isArray(mine) || !Array.isArray(theirs)) {
+    return "does not run";
+  }
+  if (result === "no clear difference") {
+    return result;
+  }
+  const ratio = middle(mine) / middle(theirs);
+  return result === "faster"
+    ? `${ratio.toFixed(1)} times as fast`
+    : `slower: ${ratio.toFixed(2)} times`;
+}
+
+function verdicts(table: Table, mode: "repeated" | "first"): string {
+  const rows = ENGINES.filter(
+    (one) => !one.name.startsWith("Wordbrace") && one.group !== "reference",
+  )
+    .toSorted((one, other) => one.name.localeCompare(other.name))
+    .flatMap((engine) => {
+      const cells = CASES.map((name) =>
+        isComparable(engine, name)
+          ? comparison(table[`${name} ${mode}`] ?? {}, engine.name)
+          : "not compared",
+      );
+      return cells.every((cell) => cell === "does not run") ? [] : [line([engine.name, ...cells])];
+    });
+  if (mode === "repeated") {
+    const cells = CASES.map((name) =>
+      comparison(table[`${name} repeated`] ?? {}, "Wordbrace", "Wordbrace, built"),
+    );
+    rows.push(line(["Wordbrace, built, against Wordbrace", ...cells]));
+  }
+  return [
+    line(["Wordbrace against", ...CASES.map((name) => TITLES[name] ?? name)]),
+    line(["---", ...CASES.map(() => "---")]),
+    ...rows,
+  ].join("\n");
+}
+
+function speedSection(title: string, table: Table, medians?: Table): string {
+  const parts = [`## ${title}`];
+  for (const mode of ["repeated", "first"] as const) {
+    parts.push(
+      mode === "repeated" ? "### Repeated use" : "### First use",
+      speedTable(table, mode, true),
+      verdicts(table, mode),
+      "These engines do not escape HTML. They do less work for the same template, so they are compared only for the link, which has no HTML:",
+      speedTable(table, mode, false),
+    );
+    if (medians !== undefined) {
+      parts.push(
+        "The median of all blocks, where the tables above have the fastest tenth:",
+        speedTable(medians, mode, true),
+        speedTable(medians, mode, false),
+      );
+    }
+  }
+  return `${parts.join("\n\n")}\n`;
+}
+
+/** A test with only a few engines, in Bun and in a compiled program: the fastest tenth of the blocks, and the median. */
+function smallTable(name: "check" | "date"): string {
+  const rows = [results.bunSpeed, results.compiledSpeed].map((speeds) => ({
+    fast: fromSpeeds(speeds)[name] ?? {},
+    median: fromSpeeds(speeds, "median")[name] ?? {},
+  }));
+  const engines = ENGINES.map((one) => one.name).filter(
+    (engine) => engine !== "Wordbrace again" && Array.isArray(rows[0]?.fast[engine]),
+  );
+  return [
+    line([
+      "Engine",
+      ...["In Bun", "Compiled"].flatMap((where) => [`${where} ↑`, `${where}, median ↑`]),
+      "Wordbrace is, in Bun",
+      "Wordbrace is, compiled",
+    ]),
+    line(["---", "---:", "---:", "---:", "---:", "---", "---"]),
+    ...engines.map((engine) =>
+      line([
+        engine === "Wordbrace" ? "**Wordbrace**" : engine,
+        ...rows.flatMap(({ fast, median }) => [show(fast[engine]), show(median[engine])]),
+        ...rows.map(({ fast }) => (engine === "Wordbrace" ? "" : comparison(fast, engine))),
+      ]),
+    ),
+  ].join("\n");
+}
+
+const mb = (bytes: number): string => (bytes / 1_000_000).toFixed(1);
+const kb = (bytes: number): string => (bytes / 1000).toFixed(1);
+
+function memoryTable(): string {
+  const of = (runs: Results["peak"], name: string): number =>
+    middle(runs.map((run) => run[name]).filter((one) => typeof one === "number"));
+  const cell = (runs: Results["peak"], name: string): string =>
+    typeof runs[0]?.[name] === "number" ? mb(of(runs, name)) : "not supported";
+  // An engine without a peak comes last.
+  const rank = (name: string): number => of(results.peak, name) || Number.POSITIVE_INFINITY;
+  const others = Object.keys(results.peak[0] ?? {})
+    .filter((name) => name !== "none" && name !== "Wordbrace")
+    .toSorted((one, other) => (rank(one) < rank(other) ? -1 : 1));
+  return [
+    line(["Engine", "Peak memory, MB ↓", "1,000 different templates, MB ↓"]),
+    line(["---", "---:", "---:"]),
+    ...["Wordbrace", ...others].map((name) =>
+      line([
+        name === "Wordbrace" ? "**Wordbrace**" : name,
+        cell(results.peak, name),
+        cell(results.heap, name),
+      ]),
+    ),
+    line(["_No rendering_", cell(results.peak, "none"), ""]),
+  ].join("\n");
+}
+
+function sizeTable(): string {
+  const { Wordbrace: mine, "Wordbrace, built": runtime, ...rest } = results.size;
+  const others = Object.entries(rest).toSorted(([, one], [, other]) => one.gzip - other.gzip);
+  return [
+    line(["Engine", "Minified and gzip, kB ↓", "Minified, kB ↓"]),
+    line(["---", "---:", "---:"]),
+    line(["**Wordbrace**", kb(mine.gzip), kb(mine.min)]),
+    line(["**Wordbrace, built**, without the templates", kb(runtime.gzip), kb(runtime.min)]),
+    ...others.map(([name, one]) =>
+      line([name.replace(", built", ", for templates built before"), kb(one.gzip), kb(one.min)]),
+    ),
+  ].join("\n");
+}
+
+function startTable(): string {
+  const rows = Object.entries(results.start).filter(([name]) => name !== "none");
+  const mine = rows.filter(([name]) => name.startsWith("Wordbrace"));
+  const others = rows
+    .filter(([name]) => !name.startsWith("Wordbrace"))
+    .toSorted(([, one], [, other]) => one.median - other.median);
+  const none = results.start["none"];
+  return [
+    line(["Engine", "Median, ms ↓", "Fastest to slowest, ms"]),
+    line(["---", "---:", "---"]),
+    ...[...mine, ...others].map(([name, one]) =>
+      line([
+        name.startsWith("Wordbrace") ? `**${name}**` : name,
+        one.median.toFixed(2),
+        `${one.min.toFixed(2)} to ${one.max.toFixed(2)}`,
+      ]),
+    ),
+    line(["_No engine_", none?.median.toFixed(2) ?? "", ""]),
+  ].join("\n");
+}
+
+const encoding = new Intl.ListFormat("en").format(
+  ENGINES.filter(
+    (one) => one.encodes && one.group === "stored" && one.name !== "Wordbrace again",
+  ).map((one) => one.name),
+);
+
+const versions = Object.entries(results.versions)
+  .map(([name, version]) => `${name} ${version}`)
+  .join(", ");
+
+const document = `# Benchmarks
+
+Written by \`bench/report.ts\` from \`bench/results/latest.json\`; do not change it by hand.
+[The rules](benchmark-rules.md) say what is measured and what counts as faster.
+
+Measured on ${results.date} with Bun ${results.bun} on ${results.cpu}. Versions: ${versions}.
+
+Speeds are renders per second, one at a time, and the middle of 3 runs, or of 5 where 3 did not settle every comparison. A higher number is better. Wordbrace comes
+first; the others are in the order of the first column. An engine that generates code cannot run a stored template
+where that is forbidden, such as in Cloudflare Workers, and shows "does not run" there. Wordbrace has its limits
+on, and at first use it also checks every name; the others do not check names. "Wordbrace, built" are the same
+templates, made into functions by \`wordbrace/build\` before the program started.
+
+In the link, ${encoding} encode the value for an address, each in the way that its documentation
+shows. The others document no way of their own, so they escape the value for HTML or put it in as it is. Only Wordbrace
+also checks where the address leads.
+
+${speedSection("In Bun", fromSpeeds(results.bunSpeed), fromSpeeds(results.bunSpeed, "median"))}
+${speedSection("In a compiled program", fromSpeeds(results.compiledSpeed), fromSpeeds(results.compiledSpeed, "median"))}
+The program was made with \`bun build --compile --aot\`, and may not make code from text.
+
+${speedSection("In a Worker", inWorkerd)}
+Measured with \`workerd\` on this computer. One request renders a template 1,000 times, or 20 times for 1,000 items; the
+time of an empty request is subtracted. Templates are read and checked before that, except where first use is measured.
+
+## Checking names
+
+One e-mail with a condition and a list is checked against its names. What they find is not the same. Wordbrace reports
+unknown names everywhere, wrong kinds, formats and choices, and values that no HTML may have at their place.
+model-language reports unknown names, but not those of list items. LiquidJS lists the names, and they are compared
+here; it does not list the names of list items.
+
+${smallTable("check")}
+
+## A date
+
+"2027-01-05" is written as "January 5, 2027", with a template that was read before. The other engines have no format
+for dates.
+
+${smallTable("date")}
+
+## Memory
+
+Each engine is loaded alone. Peak memory is that of a Bun process that renders the e-mail with 1,000 items 2,000 times. The other column is the
+memory that stays in use for 1,000 different templates that were read and used once.
+
+${memoryTable()}
+
+## Start
+
+A new Bun process that loads the engine from a bundle, reads one title, renders it and checks the text. In the order of the median. "No engine" is an empty file.
+
+${startTable()}
+
+## Size
+
+Everything that the package exports, built by \`bun build\` for a browser. In the order of the first column.
+
+${sizeTable()}
+
+## Repeat it
+
+\`\`\`sh
+cd bench
+bun install --frozen-lockfile
+bun run.ts
+bun report.ts
+\`\`\`
+
+It needs \`oha\` and \`hyperfine\`, and takes about 7 minutes.
+`;
+
+if (process.argv.includes("--check")) {
+  // The formatter changes only spaces, so they do not count.
+  const bare = (text: string): string => text.replaceAll(/[\s-]+/g, "");
+  const isSame = bare(await Bun.file(file).text()) === bare(document);
+  if (!isSame) {
+    console.error("docs/benchmarks.md is not up to date: run `bun report.ts` in bench/.");
+    process.exit(1);
+  }
+} else {
+  await Bun.write(file, document);
+}
