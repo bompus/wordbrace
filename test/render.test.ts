@@ -412,6 +412,29 @@ describe("the engine", () => {
     expect(looks).toBe(0);
   });
 
+  test("a list in one tag does not make other work run twice", () => {
+    let written = 0;
+    const formats = { count: { for: "text", write: (value: string) => (written++, value) } };
+    const template = engine("text", { formats }).compile(
+      '{{each s in students}}{{s.name as "count"}}{{/each}}{{papers as "list"}}',
+    );
+    for (let use = 1; use < 10; use++) {
+      const values = { students: [{ name: "a", papers: [] }], papers: ["b"] };
+      expect(template.render(values)).toEqual({ ok: true, text: "ab" });
+      expect(written).toBe(use);
+    }
+  });
+
+  test("everything in a group that is missing is missing", () => {
+    const template = engine("text").compile('{{family.teacher.name or "nobody"}}');
+    for (let use = 0; use < 6; use++) {
+      for (const family of [undefined, null, ""]) {
+        expect(template.render({ family })).toEqual({ ok: true, text: "nobody" });
+      }
+      expect(template.render({ family: "x" }).ok).toBe(false);
+    }
+  });
+
   test("a very wide template gets its functions without trouble", () => {
     const wide = engine("text", { limits: { source: 1_000_000 } }).compile(
       "{{grade}}".repeat(60_000),

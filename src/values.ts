@@ -41,7 +41,8 @@ function fits(shape: Shape, value: unknown): boolean {
 /** Reads what an object itself holds. */
 export function readOne(from: unknown, name: string): unknown {
   if (typeof from !== "object" || from === null || Array.isArray(from)) {
-    return from === undefined || from === null ? undefined : NOT_A_GROUP;
+    // In a group that is missing, everything is. An empty text is missing too.
+    return from === undefined || from === null || from === "" ? undefined : NOT_A_GROUP;
   }
   return Object.hasOwn(from, name) ? (from as Readonly<Record<string, unknown>>)[name] : undefined;
 }

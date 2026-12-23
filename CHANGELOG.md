@@ -13,6 +13,7 @@
 - Wrong options throw when the engine is made, also in JavaScript without types. The time zone is checked when
   there are dates or formats that the host adds, which can use it.
 - A wrong value in a condition is a problem, and neither the condition nor its opposite is true.
+- A name in a group that is an empty text is missing, as in a group that is not there.
 - An address with a value in it is written plainly: without backslashes, tabs and line breaks, and in HTML with `&amp;`
   as the only character by its name or number. A browser could read others as the end of the host.
 - The fixed start of an address can have 2,000 characters in front of the "/" after its host.

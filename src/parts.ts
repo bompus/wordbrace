@@ -47,7 +47,7 @@ export class Made {
   }
 
   #render(values: unknown): Rendered {
-    if (this.#fast === undefined && ++this.#times > FEW) {
+    if (this.#times <= FEW && ++this.#times > FEW) {
       this.#fast = makeFast(this.#read(), this.#shared.setup);
     }
     const text = this.#fast?.(values);

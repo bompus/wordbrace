@@ -28,12 +28,16 @@ const LEAVE: unknown = {};
 /**
  * Makes a function that writes a template, or gives `undefined` when a value is missing or wrong or a limit is
  * reached. It counts and checks like `render.ts`, but never has to say what is wrong. Each function in it
- * writes the fixed text in front of its value too, which is why it is faster.
+ * writes the fixed text in front of its value too, which is why it is faster. A template with a list in one tag gets
+ * none: such a list has its own way to count and to leave items out.
  */
 export function makeFast(
   steps: readonly Step[],
   setup: Setup,
-): (values: unknown) => string | undefined {
+): ((values: unknown) => string | undefined) | undefined {
+  if (steps.some(writesList)) {
+    return undefined;
+  }
   const maker = new Maker(setup);
   const write = maker.block(steps, 0);
   const { hasInnerList } = maker;
@@ -132,6 +136,12 @@ class Maker {
         return (state, _item, out) => {
           const all = out + before;
           state.addressAt = all.length;
+          return all;
+        };
+      case "slash":
+        return (state, _item, out) => {
+          const all = out + before;
+          state.isLoose ||= all.length - state.addressAt === 1;
           return all;
         };
       case "loose":
@@ -325,6 +335,26 @@ class Maker {
     };
   }
 }
+
+/** Whether a tag in it writes a whole list, as in `{{papers as "list"}}`. */
+const writesList = (step: Step): boolean => {
+  switch (step.type) {
+    case "value":
+      return step.parts.some((part) => typeof part !== "string" && part.shape.kind === "list");
+    case "if":
+      return (
+        step.otherwise.some(writesList) || step.branches.some((one) => one.body.some(writesList))
+      );
+    case "each":
+      return step.body.some(writesList) || step.otherwise.some(writesList);
+    case "text":
+    case "address-start":
+    case "slash":
+    case "loose":
+    case "address-end":
+      return false;
+  }
+};
 
 const holdsList = (step: Step): boolean =>
   step.type === "each" ||
