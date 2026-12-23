@@ -113,3 +113,12 @@ function readSpec(spec: unknown, name: string): Shape {
 
 const isNames = (value: unknown): value is Names =>
   typeof value === "object" && value !== null && !Array.isArray(value);
+
+/** Whether a date is among these names, at any depth. */
+export function hasDate(names: ReadonlyMap<string, Shape>): boolean {
+  const isDate = (shape: Shape): boolean =>
+    shape.kind === "date" ||
+    (shape.kind === "list" && isDate(shape.item)) ||
+    (shape.kind === "group" && hasDate(shape.names));
+  return [...names.values()].some(isDate);
+}

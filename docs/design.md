@@ -231,7 +231,8 @@ and a checker that depends on a part of LiquidJS that its documentation calls ex
 
 ## 3. Speed
 
-[The benchmark rules](benchmark-rules.md) were committed before anything was measured. No claim is made yet.
+[The benchmark rules](benchmark-rules.md) were committed before anything was measured. What follows
+is from before the engine was built.
 
 ### Exploratory run
 
@@ -474,23 +475,16 @@ interface Problem {
   such as `2027-01-05`, never moves to another day because of a time zone.
 - **Stored templates** are kept as text and checked again when loaded, which also finds names that no longer
   exist. The host keeps the checked template in memory. There is no second stored form.
-- **The build step** is `wordbrace/build`, for templates that are known at build time:
-
-  ```ts
-  // templates.ts: checked templates, exported by name
-  export const studentTitle = titles.compile("{{last_name}}, {{first_name}}");
-
-  // build.ts
-  import { wordbrace } from "wordbrace/build";
-  await Bun.build({ entrypoints: ["main.ts"], plugins: [wordbrace("templates.ts")] });
-  ```
-
-  `compile` is `check` for templates in code: it returns the template, and throws with all mistakes if there is
-  one. The plugin runs `templates.ts` during the build and puts functions with the same `render` in its place,
-  so the code that uses `studentTitle` stays as it is, and it works without the build step too. A mistake in a
-  template stops the build. The text of a template gets into the code only as quoted text. A host that makes its
-  templates from other data, such as a config, calls `toModule(templates)` and gets the module as text. Formats
-  from the host are given to the module when it is loaded, because functions cannot be written into it.
+- **The build step** is `wordbrace/build`, for templates that are known at build time. A file exports checked
+  templates by name, and a plugin for `Bun.build` puts a function in the place of each. [The guide](guide.md) shows
+  how. `compile` is `check` for templates in code: it returns the template, and throws with all mistakes if there is
+  one. The code that uses a template stays as it is, and works without the build step too. A mistake in a template
+  stops the build. The text of a template gets into the code only as quoted text. A host that makes its templates from
+  other data, such as a config, calls `toModule(templates)` and gets the module as text. Formats from the host come
+  from a module of the host, because functions cannot be written into the result.
+- **One behavior.** The function of a template does only ordinary work. As soon as a value is missing or wrong or a
+  limit is reached, it stops, and the ordinary renderer does all of it and says what is wrong. A random test compares
+  both ways.
 
 ### Safety
 

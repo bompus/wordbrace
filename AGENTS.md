@@ -2,8 +2,9 @@
 
 This file adds to your own rules for work on this repository.
 
-Read [docs/brief.md](docs/brief.md) first: it has the goals, the open decisions and what the owner has
-approved. Build no engine before the owner approves the design.
+Read [docs/brief.md](docs/brief.md) for the goals and [docs/design.md](docs/design.md) for how it works. The owner
+approved the design on 2026-12-23; ask before you change what it promises to users. Speed claims follow
+[docs/benchmark-rules.md](docs/benchmark-rules.md).
 
 The checks are in [CONTRIBUTING.md](CONTRIBUTING.md); run `bun run check` before committing and before landing.
 

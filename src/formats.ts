@@ -48,32 +48,63 @@ export const isDay = (value: unknown): boolean => typeof value === "string" && D
 /** The formats that need the time of a date, which a day does not have. */
 export const NEEDS_TIME: ReadonlySet<string> = new Set(["time", "date and time"]);
 
+/** Makes something when it is first needed. The objects of `Intl` take long to make. */
+function later<T>(make: () => T): () => T {
+  let made: T | undefined;
+  return () => (made ??= make());
+}
+
+export interface KnownFormat {
+  readonly for: Kind | "list";
+  readonly write: FormatWriter;
+}
+
 /** The formats that every engine has. */
-export function ownFormats({
-  locale,
-  timeZone,
-}: FormatContext): Map<string, { readonly for: Kind | "list"; readonly write: FormatWriter }> {
-  const date = (style: Intl.DateTimeFormatOptions): FormatWriter => {
-    const local = new Intl.DateTimeFormat(locale, { ...style, timeZone });
+function ownFormats({ locale, timeZone }: FormatContext): Map<string, KnownFormat> {
+  const date = (style: Intl.DateTimeFormatOptions): KnownFormat => {
+    const local = later(() => new Intl.DateTimeFormat(locale, { ...style, timeZone }));
     // A day is the same day everywhere, so it does not go through the time zone.
-    const day = new Intl.DateTimeFormat(locale, { ...style, timeZone: "UTC" });
-    return (value) =>
-      isDate(value) ? (isDay(value) ? day : local).format(new Date(value)) : String(value);
+    const day = later(() => new Intl.DateTimeFormat(locale, { ...style, timeZone: "UTC" }));
+    return {
+      for: "date",
+      write: (value) =>
+        isDate(value) ? (isDay(value) ? day() : local()).format(new Date(value)) : String(value),
+    };
   };
-  const number = new Intl.NumberFormat(locale);
-  const list = new Intl.ListFormat(locale, { type: "conjunction" });
-  return new Map<string, { readonly for: Kind | "list"; readonly write: FormatWriter }>([
-    ["date", { for: "date", write: date({ dateStyle: "medium" }) }],
-    ["long date", { for: "date", write: date({ dateStyle: "long" }) }],
-    ["time", { for: "date", write: date({ timeStyle: "short" }) }],
-    ["date and time", { for: "date", write: date({ dateStyle: "medium", timeStyle: "short" }) }],
-    ["number", { for: "number", write: (value) => number.format(Number(value)) }],
+  const number = later(() => new Intl.NumberFormat(locale));
+  const list = later(() => new Intl.ListFormat(locale, { type: "conjunction" }));
+  return new Map<string, KnownFormat>([
+    ["date", date({ dateStyle: "medium" })],
+    ["long date", date({ dateStyle: "long" })],
+    ["time", date({ timeStyle: "short" })],
+    ["date and time", date({ dateStyle: "medium", timeStyle: "short" })],
+    ["number", { for: "number", write: (value) => number().format(Number(value)) }],
     [
       "list",
       {
         for: "list",
-        write: (value) => (Array.isArray(value) ? list.format(value.map(String)) : ""),
+        write: (value) => (Array.isArray(value) ? list().format(value.map(String)) : ""),
       },
     ],
   ]);
+}
+
+/** The formats of an engine: its own, and those that the host adds. */
+export function readFormats(
+  given: Readonly<Record<string, Format>>,
+  context: FormatContext,
+): Map<string, KnownFormat> {
+  const formats = ownFormats(context);
+  for (const [name, format] of Object.entries(given)) {
+    if (formats.has(name)) {
+      throw new TypeError(`There is a format "${name}" already.`);
+    }
+    if (name.trim() !== name || name === "" || /["\r\n]/.test(name)) {
+      throw new TypeError(`${JSON.stringify(name)} cannot be the name of a format.`);
+    }
+    // The checker lets only values of the kind `for` reach `write`.
+    const write = format.write as FormatWriter;
+    formats.set(name, { for: format.for, write });
+  }
+  return formats;
 }

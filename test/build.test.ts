@@ -1,0 +1,311 @@
+import { afterAll, describe, expect, test } from "bun:test";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { toModule, wordbrace } from "../src/build.ts";
+import type { Output, Template } from "../src/index.ts";
+import { templates } from "../src/index.ts";
+
+const folder = mkdtempSync(path.join(tmpdir(), "wordbrace-"));
+afterAll(() => {
+  rmSync(folder, { recursive: true, force: true });
+});
+
+const runtime = path.join(import.meta.dir, "../src/runtime.ts");
+const names = {
+  a: "text",
+  o: { kind: "text", optional: true },
+  n: "number",
+  b: "yes-no",
+  m: { kind: "yes-no", optional: true },
+  d: "date",
+  c: { kind: "choice", of: ["x", "y z"] },
+  l: "link",
+  h: "html",
+  g: { group: { a: "text", s: { list: "number" } }, optional: true },
+  s: { list: "text" },
+  p: { list: { a: "text", n: "number", s: { list: "text", optional: true } }, optional: true },
+} as const;
+const formats = {
+  loud: { for: "text", write: (value: string) => `<${value.toUpperCase()}>` },
+} as const;
+
+const engineFor = (output: Output, missing: "report" | "empty", limits = {}) =>
+  templates({ names, output, missing, formats, limits, locale: "en-US", timeZone: "UTC" });
+
+let files = 0;
+async function load(all: Readonly<Record<string, unknown>>): Promise<any> {
+  const file = path.join(folder, `built-${files++}.mjs`);
+  const added = path.join(import.meta.dir, "formats.ts");
+  await Bun.write(file, toModule(all, { runtime, formats: added }));
+  return import(file);
+}
+
+/** The same numbers in every run. */
+function randomFrom(seed: number): (below: number) => number {
+  let state = seed;
+  return (below) => {
+    state = (Math.imul(state, 1_664_525) + 1_013_904_223) >>> 0;
+    return Math.floor((state / 2 ** 32) * below);
+  };
+}
+const random = randomFrom(Number(process.env.SEED ?? 7));
+const pick = <T>(from: readonly T[]): T => from[random(from.length)]!;
+
+const TEXTS = [
+  "x",
+  " ",
+  "\n",
+  "<b>",
+  "</b>",
+  '<a href="',
+  '<i title="',
+  '">',
+  "/",
+  "https://h.example/",
+  "?q=",
+  "'",
+];
+function makeTemplate(depth: number, items: readonly string[]): string {
+  const paths = ["a", "a", "o", "n", "d", "c", "l", "h", "g.a", ...items, ...items];
+  let source = "";
+  for (let count = 1 + random(4); count > 0; count--) {
+    const kind = random(depth > 0 ? 9 : 6);
+    if (kind < 2) {
+      source += pick(TEXTS);
+    } else if (kind < 5) {
+      source += `{{${pick(paths)}${pick(["", "", "", ' or "z&"', ` or ${pick(paths)}`, ' or ""'])}}}`;
+    } else if (kind === 5) {
+      source += pick([
+        '{{a as "loud"}}',
+        '{{s as "list"}}',
+        '{{d as "time" or o}}',
+        '{{n as "number"}}',
+        '<a href="{{l}}">',
+        '<a href="/{{a}}/{{o or n}}">',
+      ]);
+    } else if (kind < 8) {
+      const when = pick([
+        "b",
+        "not b",
+        "m",
+        "o",
+        "s",
+        "g",
+        'c is "x"',
+        'a is not "x"',
+        'a is ""',
+        "n",
+        ...items,
+      ]);
+      const more = random(2)
+        ? `{{else if ${pick(["m", "o", "not a"])}}}${makeTemplate(depth - 1, items)}`
+        : "";
+      const other = random(2) ? `{{else}}${makeTemplate(depth - 1, items)}` : "";
+      source += `{{if ${when}}}${makeTemplate(depth - 1, items)}${more}${other}{{/if}}`;
+    } else {
+      const item = `i${depth}`;
+      const [list, inner] = pick([
+        ["s", [item]],
+        ["g.s", [item]],
+        ["p", [`${item}.a`, `${item}.n`]],
+      ] as const);
+      source += `{{each ${item} in ${list}}}${makeTemplate(depth - 1, [...items, ...inner])}{{else}}${makeTemplate(0, items)}{{/each}}`;
+    }
+  }
+  return source;
+}
+
+const text = (): unknown => pick(["Ann & Bo", "x", "..", "a/b'\"<", "", "y z", "é\n"]);
+const odd = (): unknown =>
+  pick([undefined, null, "", 3, true, {}, [], "x", Number.NaN, [3], ["x"]]);
+function makeValues(): Record<string, unknown> {
+  const list = (one: () => unknown): unknown[] => Array.from({ length: random(4) }, one);
+  const values: Record<string, unknown> = {
+    a: text(),
+    o: pick([undefined, null, text()]),
+    n: pick([0, 3, -1.5]),
+    b: pick([true, false]),
+    m: pick([true, false, undefined]),
+    d: pick(["2027-01-05", "2027-01-05T10:00:00Z", new Date(0)]),
+    c: pick(["x", "y z"]),
+    l: "https://h.example/?a=1&b=2",
+    h: "<b>1</b>",
+    g: pick([undefined, { a: text(), s: list(() => random(9)) }]),
+    s: list(text),
+    p: pick([undefined, list(() => ({ a: text(), n: random(9), s: list(text) }))]),
+  };
+  // Half of the time, something is not as the names say.
+  if (random(2) === 0) {
+    values[pick(Object.keys(values))] = odd();
+  }
+  return values;
+}
+
+test("built templates write and report the same as those read while running", async () => {
+  const ordinary: Record<string, Template<typeof names>> = {};
+  const engines = (["text", "line", "html", "url"] as const).flatMap((output) =>
+    (["report", "empty"] as const).flatMap((missing) => [
+      engineFor(output, missing),
+      engineFor(output, missing, { steps: 12, output: 40 }),
+    ]),
+  );
+  for (let turn = 0; turn < 12_000; turn++) {
+    const checked = pick(engines).check(makeTemplate(2, []));
+    if (checked.ok) {
+      ordinary[`t${turn}`] = checked.template;
+    }
+  }
+  const all = await load(ordinary);
+  let written = 0;
+  let refused = 0;
+  for (const [name, template] of Object.entries(ordinary)) {
+    for (let turn = 0; turn < 4; turn++) {
+      const values = makeValues() as any;
+      const expected = template.render(values);
+      const { source } = template;
+      expect({ source, values, result: all[name].render(values) }).toEqual({
+        source,
+        values,
+        result: expected,
+      });
+      if (expected.ok) {
+        written++;
+      } else {
+        refused++;
+      }
+    }
+  }
+  expect(written).toBeGreaterThan(5000);
+  expect(refused).toBeGreaterThan(2000);
+});
+
+describe("the module", () => {
+  const engine = engineFor("html", "report");
+
+  test("keeps the source and the names, and uses the function for ordinary values", async () => {
+    const page = engine.compile("<p>{{a}}: {{each i in p}}{{i.n}},{{/each}}</p>");
+    const built = (await load({ page })).page;
+    expect([built.source, built.uses]).toEqual([page.source, page.uses]);
+    // A getter that is read once shows that the ordinary renderer did not run too.
+    let reads = 0;
+    const values = {
+      get a() {
+        reads++;
+        return "x";
+      },
+      p: [{ a: "", n: 1 }],
+    };
+    expect(built.render(values)).toEqual({ ok: true, text: "<p>x: 1,</p>" });
+    expect(reads).toBe(1);
+  });
+
+  test("text in a template cannot become code", async () => {
+    const source = '"\');`${process.exit(1)}`\\ \u2028 */ {{o or "\');`${1}`\\\\"}}';
+    const page = engineFor("text", "report").compile(source);
+    const built = (await load({ page })).page;
+    expect(built.render({})).toEqual(page.render({} as any));
+    expect(built.render({}).ok).toBe(true);
+  });
+
+  test("a template can have any name that an export can have", async () => {
+    const page = engine.compile("x");
+    const all = await load({ built: page, default: page, class: page, t0: page, formats: page });
+    expect(Object.keys(all).toSorted()).toEqual(["built", "class", "default", "formats", "t0"]);
+    expect(all.class.render({})).toEqual({ ok: true, text: "x" });
+  });
+
+  test("stops at the limit before it goes on to write", async () => {
+    let written = 0;
+    const loud = { for: "text", write: () => (written++, "x".repeat(60)) } as const;
+    const small = templates({
+      names,
+      output: "text",
+      formats: { loud },
+      limits: { output: 100 },
+      locale: "en-US",
+      timeZone: "UTC",
+    });
+    const many = small.compile('{{a as "loud"}}'.repeat(50));
+    const file = path.join(folder, "limit.mjs");
+    const added = path.join(folder, "limit-formats.ts");
+    await Bun.write(added, "export const formats = globalThis.limitFormats;");
+    (globalThis as any).limitFormats = { loud };
+    await Bun.write(file, toModule({ many }, { runtime, formats: added }));
+    const result = (await import(file)).many.render({ a: "x" });
+    expect(result.problems[0].code).toBe("too-much");
+    expect(written).toBeLessThan(6);
+  });
+
+  test("says what is wrong with its input", () => {
+    expect(() => toModule({ x: {} })).toThrow('"x" is not a template that Wordbrace made.');
+    expect(() => toModule({ "a-b": engine.compile("x") }, { formats: "x" })).toThrow(
+      '"a-b" cannot be the name of an export.',
+    );
+    expect(() => toModule({ x: engine.compile("x") })).toThrow("has formats of its own (loud)");
+  });
+});
+
+describe("the plugin", () => {
+  const build = async (source: string) => {
+    const name = `site-${files++}`;
+    const api = JSON.stringify(path.join(import.meta.dir, "../src/index.ts"));
+    await Bun.write(
+      path.join(folder, `${name}.ts`),
+      `import { templates } from ${api};
+const titles = templates({ names: { last: "text", first: "text" }, output: "line", locale: "en-US", timeZone: "UTC" });
+export const title = titles.compile(${JSON.stringify(source)});`,
+    );
+    const main = path.join(folder, `${name}-main.ts`);
+    await Bun.write(
+      main,
+      `import { title } from "./${name}.ts"; export const run = (v) => title.render(v);`,
+    );
+    return Bun.build({
+      entrypoints: [main],
+      minify: true,
+      plugins: [wordbrace(path.join(folder, `${name}.ts`), { runtime })],
+      throw: false,
+    });
+  };
+
+  test("puts functions in place of the templates, without the reader and the checker", async () => {
+    const result = await build("{{last}}, {{first}}");
+    expect(result.success).toBe(true);
+    const code = await result.outputs[0]!.text();
+    expect(code).not.toContain("Did you mean");
+    const file = path.join(folder, `bundle-${files++}.mjs`);
+    await Bun.write(file, code);
+    const { run } = await import(file);
+    expect(run({ last: "Lee", first: "Ann" })).toEqual({ ok: true, text: "Lee, Ann" });
+    expect(run({ last: "Lee" }).problems[0].message).toBe('There is no value for "first".');
+  });
+
+  test("every build reads the files as they are", async () => {
+    const file = path.join(folder, "changing.ts");
+    const api = JSON.stringify(path.join(import.meta.dir, "../src/index.ts"));
+    const main = path.join(folder, "changing-main.ts");
+    await Bun.write(main, 'export { title } from "./changing.ts";');
+    const buildNow = async (source: string): Promise<string> => {
+      await Bun.write(
+        file,
+        `import { templates } from ${api};
+console.log("printed by the file");
+export const title = templates({ names: {}, output: "text", locale: "en-US", timeZone: "UTC" }).compile("${source}");`,
+      );
+      const plugins = [wordbrace(file, { runtime })];
+      return (await Bun.build({ entrypoints: [main], plugins })).outputs[0]!.text();
+    };
+    expect(await buildNow("one one")).toContain("one one");
+    expect(await buildNow("two two")).toContain("two two");
+  });
+
+  test("a mistake in a template stops the build", async () => {
+    const result = await build("{{last}}, {{frist}}").catch((error: unknown) => ({
+      success: false,
+      logs: [error],
+    }));
+    expect(result.success).toBe(false);
+    expect(result.logs.map(String).join()).toContain('There is no "frist". Did you mean "first"?');
+  });
+});

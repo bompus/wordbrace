@@ -1,5 +1,5 @@
 import { encodePart, isLink, staysInPlace } from "./address.ts";
-import type { Access, Output, Step, Writing } from "./check.ts";
+import type { Access, Output, Step } from "./check.ts";
 import { escapeHtml } from "./escape.ts";
 import type { FormatContext, FormatWriter } from "./formats.ts";
 import { NEEDS_TIME, isDate, isDay } from "./formats.ts";
@@ -29,16 +29,70 @@ class Run {
   steps = 0;
   /** What the host gave, and the item of each list around the place that is being written. */
   readonly slots: unknown[];
+  readonly source: string;
+  readonly setup: Setup;
   /** Where the address that is being written starts, and whether a value is a part of it. */
   addressAt = 0;
   hasPart = false;
-  readonly problems = new Map<
-    string,
-    { readonly span: Span; code: ProblemCode; message: string }
-  >();
+  problems: Map<string, Problem> | undefined;
 
-  constructor(values: unknown) {
+  constructor(values: unknown, source: string, setup: Setup) {
     this.slots = [values];
+    this.source = source;
+    this.setup = setup;
+  }
+
+  /** Every tag that runs and every list item that is visited is a step. */
+  count(steps: number): void {
+    this.steps += steps;
+    if (this.steps > this.setup.maxSteps) {
+      const message = `This template does more than ${this.setup.maxSteps} steps with these values.`;
+      throw new Stop(message);
+    }
+  }
+
+  /** Makes sure that this many characters more still fit. */
+  fit(length: number): void {
+    if (this.out.length + length > this.setup.maxOutput) {
+      throw new Stop(`The text has more than ${this.setup.maxOutput} characters.`);
+    }
+  }
+
+  add(text: string): void {
+    this.fit(text.length);
+    this.out += text;
+  }
+
+  shown(span: Span): string {
+    return this.source.slice(span.start, span.end);
+  }
+
+  report(span: Span, code: ProblemCode, message: string): void {
+    this.problems ??= new Map();
+    // In a list, the same place can be wrong for every item; one report is enough.
+    const key = `${span.start} ${code}`;
+    if (this.problems.size < MOST_PROBLEMS && !this.problems.has(key)) {
+      this.problems.set(key, problemAt(this.source, span, code, message));
+    }
+  }
+
+  missing(span: Span): void {
+    if (this.setup.missing === "report") {
+      this.report(span, "missing-value", `There is no value for "${this.shown(span)}".`);
+    }
+  }
+
+  wrong(access: Access, value: unknown): void {
+    const message =
+      value === NOT_A_GROUP
+        ? `A part of "${this.shown(access)}" is not an object.`
+        : `The value of "${this.shown(access)}" is not ${WANTED[access.shape.kind]}.`;
+    this.report(access, "wrong-value", message);
+  }
+
+  wrongItem(access: Access, item: Shape): void {
+    const message = `A value in "${this.shown(access)}" is not ${WANTED[item.kind]}.`;
+    this.report(access, "wrong-value", message);
   }
 }
 
@@ -48,51 +102,38 @@ const NOT_IN_A_LINE = /\r\n|[\p{Cc}\u2028\u2029]/gu;
 /** Ends a render that is over a limit. */
 class Stop extends Error {}
 
-type Writer = (run: Run) => void;
-
-/** Makes a function that writes a checked template. */
-export function makeRender(
+/** Writes a checked template with these values. */
+export function render(
   source: string,
   steps: readonly Step[],
   setup: Setup,
-): (values: unknown) => Rendered {
-  const write = new Maker(source, setup).all(steps);
-  return (values) => {
-    const run = new Run(values);
-    try {
-      write(run);
-      if (setup.output === "url") {
-        endAddress(run, { start: 0, end: source.length });
-      }
-    } catch (error) {
-      if (!(error instanceof Stop)) {
-        throw error;
-      }
-      const span = { start: 0, end: 0 };
-      return { ok: false, problems: [problemAt(source, span, "too-much", error.message)] };
+  values: unknown,
+): Rendered {
+  const run = new Run(values, source, setup);
+  try {
+    writeAll(run, steps);
+    if (setup.output === "url") {
+      endAddress(run, { start: 0, end: source.length });
     }
-    if (run.problems.size > 0) {
-      const problems = [...run.problems.values()].map(({ span, code, message }) =>
-        problemAt(source, span, code, message),
-      );
-      return { ok: false, problems };
+  } catch (error) {
+    if (!(error instanceof Stop)) {
+      throw error;
     }
-    // Every line break and control character, wherever it came from.
-    const text = setup.output === "line" ? run.out.replace(NOT_IN_A_LINE, " ") : run.out;
-    return { ok: true, text };
-  };
-}
-
-function report(run: Run, span: Span, code: ProblemCode, message: string): void {
-  // In a list, the same place can be wrong for every item; one report is enough.
-  if (run.problems.size < MOST_PROBLEMS) {
-    run.problems.set(`${span.start} ${code}`, { span, code, message });
+    const span = { start: 0, end: 0 };
+    return { ok: false, problems: [problemAt(source, span, "too-much", error.message)] };
   }
+  if (run.problems !== undefined) {
+    return { ok: false, problems: [...run.problems.values()] };
+  }
+  // Every line break and control character, wherever it came from.
+  const text = setup.output === "line" ? run.out.replace(NOT_IN_A_LINE, " ") : run.out;
+  return { ok: true, text };
 }
 
 function endAddress(run: Run, span: Span): void {
   if (run.hasPart && !staysInPlace(run.out.slice(run.addressAt))) {
-    report(run, span, "wrong-value", "With these values, the address would lead somewhere else.");
+    const message = "With these values, the address would lead somewhere else.";
+    run.report(span, "wrong-value", message);
   }
   run.hasPart = false;
 }
@@ -101,7 +142,7 @@ function endAddress(run: Run, span: Span): void {
 const NOT_A_GROUP = Symbol("not a group");
 
 /** Whether a value is there, and is what the names say. */
-function stateOf(shape: Shape, value: unknown): "there" | "missing" | "wrong" {
+export function stateOf(shape: Shape, value: unknown): "there" | "missing" | "wrong" {
   if (value === undefined || value === null || value === "") {
     return "missing";
   }
@@ -142,315 +183,213 @@ const WANTED: Readonly<Record<Shape["kind"], string>> = {
   group: "an object",
 };
 
-class Maker {
-  private readonly source: string;
-  private readonly setup: Setup;
+type StepOf<T extends Step["type"]> = Extract<Step, { readonly type: T }>;
 
-  constructor(source: string, setup: Setup) {
-    this.source = source;
-    this.setup = setup;
-  }
-
-  all(steps: readonly Step[]): Writer {
-    const writers = steps.map((step) => this.one(step));
-    return (run) => {
-      for (const write of writers) {
-        write(run);
-      }
-    };
-  }
-
-  private one(step: Step): Writer {
+function writeAll(run: Run, steps: readonly Step[]): void {
+  for (const step of steps) {
     switch (step.type) {
       case "text":
-        return (run) => {
-          this.add(run, step.text);
-        };
+        run.add(step.text);
+        break;
       case "value":
-        return this.value(step);
+        writeValue(run, step);
+        break;
       case "if":
-        return this.choose(step);
+        choose(run, step);
+        break;
       case "each":
-        return this.repeat(step);
+        repeat(run, step);
+        break;
       case "address-start":
-        return (run) => {
-          run.addressAt = run.out.length;
-        };
+        run.addressAt = run.out.length;
+        break;
       case "address-end":
-        return (run) => {
-          endAddress(run, step);
-        };
-    }
-  }
-
-  /** Every tag that runs and every list item that is visited is a step. */
-  private count(run: Run, steps: number): void {
-    run.steps += steps;
-    if (run.steps > this.setup.maxSteps) {
-      const message = `This template does more than ${this.setup.maxSteps} steps with these values.`;
-      throw new Stop(message);
-    }
-  }
-
-  private add(run: Run, text: string): void {
-    run.out += text;
-    if (run.out.length > this.setup.maxOutput) {
-      this.tooLong();
-    }
-  }
-
-  private tooLong(): never {
-    throw new Stop(`The text has more than ${this.setup.maxOutput} characters.`);
-  }
-
-  private shown(span: Span): string {
-    return this.source.slice(span.start, span.end);
-  }
-
-  /** Reads a value, and only what the objects themselves hold. */
-  private read({ slot, path }: Access): (run: Run) => unknown {
-    return (run) => {
-      let value = run.slots[slot];
-      for (const part of path) {
-        if (value === undefined || value === null) {
-          return undefined;
-        }
-        if (typeof value !== "object" || Array.isArray(value)) {
-          return NOT_A_GROUP;
-        }
-        if (!Object.hasOwn(value, part)) {
-          return undefined;
-        }
-        value = Reflect.get(value, part);
-      }
-      return value;
-    };
-  }
-
-  private wrong(run: Run, access: Access, value: unknown): void {
-    const message =
-      value === NOT_A_GROUP
-        ? `A part of "${this.shown(access)}" is not an object.`
-        : `The value of "${this.shown(access)}" is not ${WANTED[access.shape.kind]}.`;
-    report(run, access, "wrong-value", message);
-  }
-
-  private wrongItem(run: Run, access: Access, item: Shape): void {
-    const message = `A value in "${this.shown(access)}" is not ${WANTED[item.kind]}.`;
-    report(run, access, "wrong-value", message);
-  }
-
-  private missing(run: Run, span: Span): void {
-    if (this.setup.missing === "report") {
-      report(run, span, "missing-value", `There is no value for "${this.shown(span)}".`);
-    }
-  }
-
-  private value(step: Step & { readonly type: "value" }): Writer {
-    const parts = step.parts.map((part, index) =>
-      typeof part === "string"
-        ? this.fixed(part, step.writing)
-        : this.part(part, index === 0 ? step.format : undefined, step.writing),
-    );
-    const last = step.parts.findLast((part) => typeof part !== "string");
-    return (run) => {
-      this.count(run, 1);
-      // Also when nothing is written: an empty part can change where an address goes.
-      run.hasPart ||= step.writing === "address-part";
-      for (const write of parts) {
-        if (write(run)) {
-          return;
-        }
-      }
-      if (last !== undefined) {
-        this.missing(run, last);
-      }
-    };
-  }
-
-  /** Text in quotes. It is always there, also when it is empty. */
-  private fixed(text: string, writing: Writing): (run: Run) => boolean {
-    return (run) => {
-      this.write(run, text, writing);
-      return true;
-    };
-  }
-
-  /** Writes a value and says whether there was one. */
-  private part(
-    access: Access,
-    format: string | undefined,
-    writing: Writing,
-  ): (run: Run) => boolean {
-    const { shape } = access;
-    const read = this.read(access);
-    const isRaw = shape.kind === "html" && writing === "html";
-    // A date is always written with a format.
-    const name = format ?? (shape.kind === "date" ? "date" : undefined);
-    const formatter = name === undefined ? undefined : this.setup.formats.get(name)?.write;
-    const { context, maxOutput } = this.setup;
-    return (run) => {
-      const value = read(run);
-      const state = stateOf(shape, value);
-      if (state === "missing") {
-        return false;
-      }
-      if (state === "wrong") {
-        this.wrong(run, access, value);
-        return true;
-      }
-      let given: unknown = value;
-      if (shape.kind === "list" && Array.isArray(value)) {
-        given = this.items(run, access, shape.item, value);
-        if (Array.isArray(given) && given.length === 0) {
-          return false;
-        }
-        // The items are in the result, so there is no need to put too many of them together first.
-        const length = value.reduce((sum: number, item) => sum + String(item).length, 0);
-        if (name === "list" && run.out.length + length > maxOutput) {
-          this.tooLong();
-        }
-      }
-      if (name !== undefined && NEEDS_TIME.has(name) && isDay(value)) {
-        report(run, access, "wrong-value", `"${this.shown(access)}" is a day without a time.`);
-        return true;
-      }
-      const text: unknown = formatter === undefined ? String(given) : formatter(given, context);
-      if (typeof text !== "string") {
-        throw new TypeError(`The format "${name}" did not return text.`);
-      }
-      if (isRaw) {
-        if (text.length > maxOutput) {
-          this.tooLong();
-        }
-        this.add(run, text);
-      } else {
-        this.write(run, text, writing);
-      }
-      return true;
-    };
-  }
-
-  /** The items of a list for a format, without those that are missing. */
-  private items(run: Run, access: Access, shape: Shape, list: readonly unknown[]): unknown[] {
-    this.count(run, list.length);
-    return list.filter((item) => {
-      const state = stateOf(shape, item);
-      if (state === "wrong") {
-        this.wrongItem(run, access, shape);
-      }
-      return state === "there";
-    });
-  }
-
-  private write(run: Run, text: string, writing: Writing): void {
-    // Escaping makes a text longer, never shorter, so a text that does not fit is not escaped.
-    if (run.out.length + text.length > this.setup.maxOutput) {
-      this.tooLong();
-    }
-    const { output } = this.setup;
-    switch (writing) {
-      case "text":
-        run.out += text;
+        endAddress(run, step);
         break;
-      case "html":
-        run.out += escapeHtml(text);
-        break;
-      case "address-whole":
-        run.out += output === "html" ? escapeHtml(text) : text;
-        break;
-      case "address-part": {
-        const part = encodePart(text);
-        run.out += output === "html" ? escapeHtml(part) : part;
-        break;
-      }
-    }
-    if (run.out.length > this.setup.maxOutput) {
-      this.tooLong();
     }
   }
+}
 
-  private choose(step: Step & { readonly type: "if" }): Writer {
-    const branches = step.branches.map((branch) => ({
-      isMet: this.isMet(branch),
-      write: this.all(branch.body),
-    }));
-    const otherwise = this.all(step.otherwise);
-    return (run) => {
-      for (const { isMet, write } of branches) {
-        if (isMet(run)) {
-          write(run);
-          return;
-        }
-      }
-      otherwise(run);
-    };
+/** Reads a value, and only what the objects themselves hold. */
+function read(run: Run, { slot, path }: Access): unknown {
+  let value = run.slots[slot];
+  for (let index = 0; index < path.length; index++) {
+    value = readOne(value, path[index] ?? "");
   }
+  return value;
+}
 
-  private isMet({
-    access,
-    not,
-    is,
-  }: {
-    readonly access: Access;
-    readonly not: boolean;
-    readonly is: string | undefined;
-  }): (run: Run) => boolean {
-    const { shape } = access;
-    const read = this.read(access);
-    return (run) => {
-      this.count(run, 1);
-      const value = read(run);
-      const state = stateOf(shape, value);
-      if (state === "wrong") {
-        this.wrong(run, access, value);
-        return false;
-      }
-      if (state === "missing" && shape.kind === "yes-no" && !shape.optional) {
-        this.missing(run, access);
-      }
-      let isYes = state === "there";
-      if (is !== undefined) {
-        isYes = state === "there" && value === is;
-      } else if (Array.isArray(value)) {
-        isYes = value.length > 0;
-      } else if (shape.kind === "yes-no") {
-        isYes = value === true;
-      }
-      return isYes !== not;
-    };
+/** Reads what an object itself holds. */
+export function readOne(from: unknown, name: string): unknown {
+  if (typeof from !== "object" || from === null || Array.isArray(from)) {
+    return from === undefined || from === null ? undefined : NOT_A_GROUP;
   }
+  return Object.hasOwn(from, name) ? (from as Readonly<Record<string, unknown>>)[name] : undefined;
+}
 
-  private repeat(step: Step & { readonly type: "each" }): Writer {
-    const { access, slot } = step;
-    const read = this.read(access);
-    const body = this.all(step.body);
-    const otherwise = this.all(step.otherwise);
-    const item = access.shape.kind === "list" ? access.shape.item : undefined;
-    return (run) => {
-      this.count(run, 1);
-      const value = read(run);
-      const state = stateOf(access.shape, value);
-      if (state === "wrong") {
-        this.wrong(run, access, value);
+function writeValue(run: Run, step: StepOf<"value">): void {
+  run.count(1);
+  if (step.writing === "address-part") {
+    // Also when nothing is written: an empty part can change where an address goes.
+    run.hasPart = true;
+  }
+  let last: Access | undefined;
+  for (const part of step.parts) {
+    if (typeof part === "string") {
+      write(run, step, part);
+      return;
+    }
+    const value = read(run, part);
+    // Most values: text that is there, and numbers, which have nothing to escape.
+    if (step.format === undefined) {
+      const { kind } = part.shape;
+      if (kind === "text" && typeof value === "string" && value !== "") {
+        write(run, step, value);
         return;
       }
-      if (state === "missing" && !access.shape.optional) {
-        this.missing(run, access);
-      }
-      if (!Array.isArray(value) || value.length === 0) {
-        otherwise(run);
+      if (kind === "number" && Number.isFinite(value) && step.writing !== "address-part") {
+        run.add(String(value));
         return;
       }
-      for (const one of value) {
-        this.count(run, 1);
-        if (item !== undefined && stateOf(item, one) === "wrong") {
-          this.wrongItem(run, access, item);
-          continue;
-        }
-        run.slots[slot] = one;
-        body(run);
-      }
-    };
+    }
+    // Only the first name has the format.
+    if (writePart(run, step, part, value, last === undefined ? step.format : undefined)) {
+      return;
+    }
+    last = part;
+  }
+  if (last !== undefined) {
+    run.missing(last);
+  }
+}
+
+/** Writes a value of any kind, and says whether there was one. */
+function writePart(
+  run: Run,
+  step: StepOf<"value">,
+  access: Access,
+  value: unknown,
+  format: string | undefined,
+): boolean {
+  const { shape } = access;
+  const state = stateOf(shape, value);
+  if (state === "missing") {
+    return false;
+  }
+  if (state === "wrong") {
+    run.wrong(access, value);
+    return true;
+  }
+  let given = value;
+  if (shape.kind === "list" && Array.isArray(value)) {
+    const items = itemsOf(run, access, shape.item, value);
+    if (items.length === 0) {
+      return false;
+    }
+    if (format === "list") {
+      // The items are in the result, so there is no need to put too many of them together first.
+      run.fit(items.reduce((sum: number, item) => sum + String(item).length, 0));
+    }
+    given = items;
+  }
+  // A date is always written with a format.
+  const name = format ?? (shape.kind === "date" ? "date" : undefined);
+  if (name !== undefined && NEEDS_TIME.has(name) && isDay(value)) {
+    run.report(access, "wrong-value", `"${run.shown(access)}" is a day without a time.`);
+    return true;
+  }
+  const { formats, context } = run.setup;
+  const text: unknown =
+    name === undefined ? String(given) : formats.get(name)?.write(given, context);
+  if (typeof text !== "string") {
+    throw new TypeError(`The format "${name}" did not return text.`);
+  }
+  if (shape.kind === "html" && step.writing === "html") {
+    run.add(text);
+  } else {
+    write(run, step, text);
+  }
+  return true;
+}
+
+/** The items of a list for a format, without those that are missing. */
+function itemsOf(run: Run, access: Access, item: Shape, list: readonly unknown[]): unknown[] {
+  run.count(list.length);
+  return list.filter((one) => {
+    const state = stateOf(item, one);
+    if (state === "wrong") {
+      run.wrongItem(access, item);
+    }
+    return state === "there";
+  });
+}
+
+function write(run: Run, { writing }: StepOf<"value">, text: string): void {
+  if (writing === "text") {
+    run.add(text);
+    return;
+  }
+  // Escaping makes a text longer, never shorter, so a text that does not fit is not escaped.
+  run.fit(text.length);
+  const plain = writing === "address-part" ? encodePart(text) : text;
+  run.add(writing === "html" || run.setup.output === "html" ? escapeHtml(plain) : plain);
+}
+
+function choose(run: Run, step: StepOf<"if">): void {
+  for (const { access, not, is, body } of step.branches) {
+    run.count(1);
+    const value = read(run, access);
+    if (isMet(run, access, value, is) !== not) {
+      writeAll(run, body);
+      return;
+    }
+  }
+  writeAll(run, step.otherwise);
+}
+
+function isMet(run: Run, access: Access, value: unknown, is: string | undefined): boolean {
+  const { shape } = access;
+  const state = stateOf(shape, value);
+  if (state === "wrong") {
+    run.wrong(access, value);
+    return false;
+  }
+  if (state === "missing") {
+    if (shape.kind === "yes-no" && !shape.optional) {
+      run.missing(access);
+    }
+    return false;
+  }
+  if (is !== undefined) {
+    return value === is;
+  }
+  return Array.isArray(value) ? value.length > 0 : value !== false;
+}
+
+function repeat(run: Run, { access, slot, body, otherwise }: StepOf<"each">): void {
+  run.count(1);
+  const value = read(run, access);
+  const { shape } = access;
+  const state = stateOf(shape, value);
+  if (state === "wrong") {
+    run.wrong(access, value);
+    return;
+  }
+  if (state === "missing" && !shape.optional) {
+    run.missing(access);
+  }
+  if (!Array.isArray(value) || value.length === 0 || shape.kind !== "list") {
+    writeAll(run, otherwise);
+    return;
+  }
+  const { item } = shape;
+  for (const one of value) {
+    run.count(1);
+    if (stateOf(item, one) === "wrong") {
+      run.wrongItem(access, item);
+      continue;
+    }
+    run.slots[slot] = one;
+    writeAll(run, body);
   }
 }

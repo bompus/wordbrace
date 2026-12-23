@@ -1,12 +1,13 @@
 import type { Output, Rules } from "./check.ts";
 import { check } from "./check.ts";
-import type { Format, FormatContext, FormatWriter } from "./formats.ts";
-import { ownFormats } from "./formats.ts";
-import type { Kind, Names, ValuesOf } from "./names.ts";
-import { readNames } from "./names.ts";
+import type { Format, FormatContext } from "./formats.ts";
+import { readFormats } from "./formats.ts";
+import type { Names, ValuesOf } from "./names.ts";
+import { hasDate, readNames } from "./names.ts";
+import { keepParts } from "./parts.ts";
 import type { Problem } from "./problem.ts";
 import type { Rendered, Setup } from "./render.ts";
-import { makeRender } from "./render.ts";
+import { render } from "./render.ts";
 
 export type { Output } from "./check.ts";
 export type { Format, FormatContext } from "./formats.ts";
@@ -76,12 +77,18 @@ export class TemplateError extends Error {
 
 /** Makes an engine for templates that may use these names. Throws when an option is wrong. */
 export function templates<const N extends Names>(options: Options<N>): Engine<N> {
-  const { output, locale, timeZone, missing = "report" } = options;
+  const { output, locale, timeZone, missing = "report", formats: given = {} } = options;
   const context: FormatContext = { locale, timeZone };
-  const formats = readFormats(options.formats ?? {}, context);
+  const formats = readFormats(given, context);
+  const added = Object.keys(given);
+  const names = readNames(options.names);
+  if (added.length > 0 || hasDate(names)) {
+    // Throws now, and not at the first date, when one of them is wrong. It takes a millisecond.
+    new Intl.DateTimeFormat(locale, { timeZone }).resolvedOptions();
+  }
   const limits = readLimits(options.limits ?? {});
   const rules: Rules = {
-    names: readNames(options.names),
+    names,
     output,
     missing,
     formats: new Map([...formats].map(([name, format]) => [name, format.for])),
@@ -101,12 +108,12 @@ export function templates<const N extends Names>(options: Options<N>): Engine<N>
     if (mistakes.length > 0) {
       return { ok: false, mistakes, warnings };
     }
-    let render: ((values: unknown) => Rendered) | undefined;
     const template: Template<N> = {
       source,
       uses,
-      render: (values) => (render ??= makeRender(source, steps, setup))(values),
+      render: (values) => render(source, steps, setup, values),
     };
+    keepParts(template, { source, uses, steps, setup, added });
     return { ok: true, template, warnings };
   };
   return {
@@ -119,25 +126,6 @@ export function templates<const N extends Names>(options: Options<N>): Engine<N>
       return checked.template;
     },
   };
-}
-
-function readFormats(
-  given: Readonly<Record<string, Format>>,
-  context: FormatContext,
-): Map<string, { readonly for: Kind | "list"; readonly write: FormatWriter }> {
-  const formats = ownFormats(context);
-  for (const [name, format] of Object.entries(given)) {
-    if (formats.has(name)) {
-      throw new TypeError(`There is a format "${name}" already.`);
-    }
-    if (name.trim() !== name || name === "" || /["\r\n]/.test(name)) {
-      throw new TypeError(`${JSON.stringify(name)} cannot be the name of a format.`);
-    }
-    // The checker lets only values of the kind `for` reach `write`.
-    const write = format.write as FormatWriter;
-    formats.set(name, { for: format.for, write });
-  }
-  return formats;
 }
 
 function readLimits(given: Partial<Limits>): Limits {

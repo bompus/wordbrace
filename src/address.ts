@@ -23,6 +23,13 @@ export const encodePart = (text: string): string =>
  * the start, which a browser reads as another host, and "." or ".." as a part of the path goes elsewhere.
  */
 export function staysInPlace(address: string): boolean {
+  if (address.startsWith("//")) {
+    return false;
+  }
+  // Most addresses have no part that starts with a dot.
+  if (!/\/(?:\.|%2e)/i.test(address)) {
+    return true;
+  }
   const path = address.replace(/^https?:\/\/[^/?#]*/i, "").replace(/[?#].*$/s, "");
-  return !path.startsWith("//") && !/(?:^|\/)(?:\.|%2e){1,2}(?:\/|$)/i.test(path);
+  return !/\/(?:\.|%2e){1,2}(?:\/|$)/i.test(path);
 }
