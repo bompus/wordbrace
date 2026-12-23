@@ -342,6 +342,19 @@ describe("the engine", () => {
     expect(() => engine("text", { timeZone: "Moon" })).toThrow(RangeError);
     const plain = { names: { n: "number" }, output: "text", timeZone: "UTC" } as const;
     expect(() => templates({ ...plain, locale: "bad_locale" })).toThrow(RangeError);
+    expect(() => engine("HTML" as Output)).toThrow('"output" is "HTML"');
+    expect(() => engine("text", { missing: "reprot" })).toThrow('"missing" is "reprot"');
+    expect(() => engine("text", { timeZone: undefined })).toThrow('"timeZone" is missing.');
+    expect(() => engine("text", { locale: undefined })).toThrow('"locale" is missing.');
+    expect(() => engine("text", { limits: { step: 1 } })).toThrow('There is no limit "step".');
+    const forGroup = { formats: { all: { for: "group", write: String } } };
+    expect(() => engine("text", forGroup)).toThrow('The format "all" is for group');
+    const noWriter = { formats: { money: { for: "number" } } };
+    for (const formats of [noWriter.formats, { money: null }, { money: undefined }]) {
+      expect(() => engine("text", { formats })).toThrow(
+        'The format "money" has no function "write".',
+      );
+    }
     const write = (): string => "";
     expect(() => engine("text", { formats: { date: { for: "date", write } } })).toThrow(TypeError);
     expect(() => engine("text", { formats: { 'a"b': { for: "date", write } } })).toThrow(TypeError);

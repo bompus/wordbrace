@@ -1,4 +1,5 @@
 import type { Kind } from "./names.ts";
+import { isKind } from "./names.ts";
 
 /** What a format is told besides the value. */
 export interface FormatContext {
@@ -101,6 +102,14 @@ export function readFormats(
     }
     if (name.trim() !== name || name === "" || /["\r\n]/.test(name)) {
       throw new TypeError(`${JSON.stringify(name)} cannot be the name of a format.`);
+    }
+    if (typeof (format as Format | undefined)?.write !== "function") {
+      throw new TypeError(`The format "${name}" has no function "write".`);
+    }
+    if (format.for !== "list" && !isKind(format.for)) {
+      throw new TypeError(
+        `The format "${name}" is for ${String(format.for)}, which is not a kind.`,
+      );
     }
     // The checker lets only values of the kind `for` reach `write`.
     const write = format.write as FormatWriter;

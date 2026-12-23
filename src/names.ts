@@ -78,7 +78,8 @@ export function readNames(names: Names, prefix = ""): ReadonlyMap<string, Shape>
   return shapes;
 }
 
-const isKind = (value: unknown): value is Kind => typeof value === "string" && KINDS.has(value);
+export const isKind = (value: unknown): value is Kind =>
+  typeof value === "string" && KINDS.has(value);
 
 function readSpec(spec: unknown, name: string): Shape {
   if (isKind(spec)) {

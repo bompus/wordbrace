@@ -78,6 +78,15 @@ export class TemplateError extends Error {
 /** Makes an engine for templates that may use these names. Throws when an option is wrong. */
 export function templates<const N extends Names>(options: Options<N>): Engine<N> {
   const { output, locale, timeZone, missing = "report", formats: given = {} } = options;
+  // Without types, a wrong word here would be taken for one of the others.
+  readChoice("output", output, ["text", "line", "html", "url"]);
+  readChoice("missing", missing, ["report", "empty"]);
+  for (const [name, value] of Object.entries({ locale, timeZone })) {
+    // `Intl` would take the ones of the computer.
+    if (typeof value !== "string") {
+      throw new TypeError(`"${name}" is missing.`);
+    }
+  }
   const context: FormatContext = { locale, timeZone };
   const formats = readFormats(given, context);
   // As they are now. The host can change its own list later.
@@ -131,9 +140,19 @@ export function templates<const N extends Names>(options: Options<N>): Engine<N>
   };
 }
 
+function readChoice<T extends string>(name: string, value: T, allowed: readonly T[]): void {
+  if (!allowed.includes(value)) {
+    const words = allowed.map((word) => `"${word}"`).join(", ");
+    throw new TypeError(`"${name}" is "${String(value)}". It can be ${words}.`);
+  }
+}
+
 function readLimits(given: Partial<Limits>): Limits {
   const limits = { ...LIMITS, ...given };
   for (const [name, value] of Object.entries(limits)) {
+    if (!Object.hasOwn(LIMITS, name)) {
+      throw new TypeError(`There is no limit "${name}".`);
+    }
     if (!Number.isInteger(value) || value < 1) {
       throw new RangeError(`The limit "${name}" must be a whole number above 0.`);
     }
