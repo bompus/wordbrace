@@ -27,17 +27,15 @@ There are four tags. Everything else is plain text.
 
 Rules:
 
-- `if` asks one question: is this yes, or is it filled in? Missing, empty text, an empty list and "no"
-  count as no. The number 0 is filled in. `{{if not approved}}` turns it around.
+- `if` asks one question: is this yes, or is it filled in? `{{if not approved}}` turns it around.
 - `{{if status is "paid"}}` and `{{if status is not "paid"}}` compare with one fixed text. There is no
   "and", no "or" between conditions and no greater-than: the host gives such an answer a name.
 - `as` comes before `or`: `{{start_date as "long date" or "a date we will send you"}}`. After `or` comes
-  text in quotes or another name.
+  text in quotes or another name, and more can follow: `{{nickname or first_name or "there"}}`.
 - `{{else}}` in a list is used when the list is empty.
 - A line that holds only `if`, `else`, `each` or a closing tag leaves no empty line behind.
 - To print braces, put them in quotes: `{{"{{"}}`.
-- Names are letters, digits and `_`. The words of the language cannot be names; a host that declares one
-  gets an error at once.
+- [The exact rules](#the-exact-rules) say the rest.
 
 Left out on purpose: calculations, templates that load others, comments, variables made in a template, and
 a tag that turns escaping off.
@@ -144,6 +142,50 @@ equivalent.
 
 A warning does not block. It is not given inside `{{if nickname}}`, because there the name is filled in.
 
+### The exact rules
+
+**Tags.** A tag starts with `{{` and ends at the first `}}` outside quotes, on the same line. Quoted text
+stands between two `"` and can hold anything except `"` and a line break; curly quotes from a word
+processor are a mistake with its own message. A name is a letter or `_`, then letters, digits and `_`, from
+the English alphabet. Capitals matter. These words cannot be names: `if`, `else`, `each`, `in`, `as`, `or`,
+`is`, `not`. A host that declares one gets an error when it makes the engine.
+
+**Conditions.** `is` works only for text and choice; for other kinds it is a mistake.
+
+| Kind             | `{{if name}}` is true when                                 | `is` |
+| ---------------- | ---------------------------------------------------------- | ---- |
+| yes-no           | the value is `true`                                        | no   |
+| text, choice     | it is not empty; the text "no" is filled in, so it is true | yes  |
+| number           | there is a number, and 0 is one                            | no   |
+| date, link, html | there is a value                                           | no   |
+| list             | it has at least one item                                   | no   |
+| group            | the group is there                                         | no   |
+
+**Missing** means absent, `null` or empty text. A name inside a missing group is missing.
+
+| Where                 | What a missing value does                                                                          |
+| --------------------- | -------------------------------------------------------------------------------------------------- |
+| Printed, with `or`    | The next one is used. If all are missing, it counts as printed without `or`.                       |
+| Printed, without `or` | `missing: "report"` gives a problem and no text; `missing: "empty"` prints nothing.                |
+| In `if`               | Counts as no; `is not` is then true. A yes-no that is not `optional` is reported, as when printed. |
+| In `each`             | Uses `{{else}}`. A list that is absent and not `optional` is reported, as when printed.            |
+
+`optional` changes the type of the values, the warning when a template is checked, and those last two rows.
+A format after `as` is used for the first name only; a name after `or` is written in its kind's usual way.
+
+**List items.** The item's name exists only between `{{each …}}` and its `{{else}}` or `{{/each}}`. It must
+differ from every declared top-level name and from the items of the lists around it.
+
+**`uses`** holds the full declared path of every name in the template, in every branch, condition, list and
+fallback, once each, in alphabetical order. An item counts as its list. For example:
+
+```text
+{{each child in children}}{{child.name or family_name}}:
+{{each paper in child.papers}}{{paper}}{{/each}}{{/each}}
+```
+
+uses `["children", "children.name", "children.papers", "family_name"]`.
+
 ## 2. Existing engines
 
 Checked on 2026-12-22, in the newest versions. Sizes were measured here: minified by `bun build`, then
@@ -154,7 +196,7 @@ gzip, with everything the package exports. Downloads are npm's for one week. Alp
 | @huggingface/jinja 0.5.13      | yes                               | no                                              | no             | none seen           | 15.4 kB       | 2026-11      | 6,126,102  |
 | bonsai-js 1.4.1                | yes                               | **yes**, with suggestions and kinds             | no             | yes                 | 75.1 kB       | 2026-11      | 284        |
 | Eta 4.6.1                      | no                                | no                                              | yes            | no: runs JavaScript | 5.1 kB        | 2026-12      | 12,600,489 |
-| Goatee 2.0.2                   | only without function calls       | no                                              | only with `%`  | no: runs JavaScript | 3.5 kB        | 2023-07      | 116        |
+| Goatee 2.0.2                   | yes, except function calls        | no                                              | only with `%`  | no: runs JavaScript | 3.5 kB        | 2023-07      | 116        |
 | Handlebars 4.7.10              | no; yes if compiled in a build    | when it runs, with `strict`                     | yes            | none seen           | 32.3 kB       | 2026-10      | 60,315,096 |
 | LiquidJS 10.31.1               | yes                               | lists the names; the host compares them         | with a setting | yes, with settings  | 25.6 kB       | 2026-12      | 4,633,348  |
 | MiniJinja (minijinja-js 3.1.0) | not tried                         | lists the names                                 | with a setting | yes, with a setting | 326 kB (WASM) | 2026-11      | 6,908      |
@@ -209,8 +251,9 @@ Ordered by the last column, best first.
 | Mustache                | yes                          | 3,960,000         | 610,000            | 157,000                 | 629,000                |
 | Handlebars              | no                           | 2,710,000         | 38,900             | 10,800                  | 478,000                |
 | LiquidJS                | yes                          | 2,000,000         | 441,000            | 87,900                  | 175,000                |
-| Goatee                  | no                           | 580,000           | 562,000            | 133,000                 | 137,000                |
+| Goatee                  | yes                          | 580,000           | 562,000            | 133,000                 | 137,000                |
 
+Goatee generates code only for tags that call a function, and these templates have none.
 model-language and @huggingface/jinja did not escape HTML, so they did less work and are not in the table.
 Even so, the throwaway was faster than both in all four columns. The throwaway ran twice under two names,
 and the two differed by up to 2%.
@@ -263,6 +306,8 @@ else send(result.text);
 ```
 
 ```ts
+declare function templates<const N extends Names>(options: Options<N>): Engine<N>;
+
 type Kind = "text" | "number" | "yes-no" | "date" | "link" | "html";
 
 type NameSpec =
@@ -288,14 +333,14 @@ interface Options<N extends Names> {
 }
 
 interface Format {
-  for: Kind | "list";
+  for: Kind | "list"; // "list": a list of text, numbers or choices, never of groups
   write(value: unknown, context: { locale: string; timeZone: string }): string;
 }
 
 interface Limits {
   source: number; // characters in a template: 100,000
   depth: number; // blocks inside blocks: 10
-  steps: number; // tags run in one render: 100,000
+  steps: number; // tags run and list items visited in one render: 100,000
   output: number; // characters in a result: 1,000,000
 }
 
@@ -310,6 +355,31 @@ type Checked<N extends Names> =
 interface Template<N extends Names> {
   readonly uses: readonly string[];
   render(values: ValuesOf<N>): { ok: true; text: string } | { ok: false; problems: Problem[] };
+}
+
+// The values that go with the names
+type ValuesOf<N> = { [K in Exclude<keyof N, Optional<N>>]: ValueOf<N[K]> } & {
+  [K in Optional<N>]?: ValueOf<N[K]> | null;
+};
+type Optional<N> = { [K in keyof N]: N[K] extends { optional: true } ? K : never }[keyof N];
+type ValueOf<S> = S extends Kind
+  ? KindValues[S]
+  : S extends { kind: "choice"; of: readonly (infer C)[] }
+    ? C
+    : S extends { kind: infer K extends Kind }
+      ? KindValues[K]
+      : S extends { list: infer L }
+        ? readonly ValueOf<L>[]
+        : S extends { group: infer G }
+          ? ValuesOf<G>
+          : ValuesOf<S>;
+interface KindValues {
+  text: string;
+  number: number;
+  "yes-no": boolean;
+  date: Date | string; // a string is "2027-01-05" or a full ISO time with its offset
+  link: string;
+  html: string;
 }
 
 interface Problem {
@@ -328,10 +398,11 @@ interface Problem {
   called `kind`, `list` or `group` is written inside `{ group: … }`.
 - **`render` does not throw** for a missing value or a limit. A mistake in the host's own set-up, such as a
   name that is a word of the language, throws when the engine is made.
-- **Missing** means absent, `null` or empty text. With `"report"`, a missing value without a fallback gives a
-  problem and no text, so the e-mail is held back. With `"empty"` it leaves nothing.
-- **Outputs.** `line` is for titles and subjects: line breaks in values become spaces, so a value cannot add
-  a header to an e-mail. `url` encodes every value.
+- **A value of the wrong kind**, such as text where the names say number, is a problem with the code
+  `wrong-value`, never a guess. Stored data does not always follow its types.
+- **Outputs.** `line` is for titles and subjects: in the finished text, every line break and control
+  character becomes a space, wherever it came from, so nothing can add a header to an e-mail. `url` makes one
+  web address, by the rules below.
 - **Formats that are there:** `"date"`, `"long date"`, `"time"`, `"date and time"`, `"number"` and `"list"`.
   A date without a format uses `"date"`. The host adds others, such as for money. A date without a time,
   such as `2027-01-05`, never moves to another day because of a time zone.
@@ -343,13 +414,23 @@ interface Problem {
 ### Safety
 
 - A template reaches only declared names, and only values that the object itself holds. `constructor` and
-  `__proto__` are unknown names like any other.
-- In HTML, values are escaped for their place. In `href` and `src`, a value at the start must be of the kind
-  `link` (`http`, `https`, `mailto` or `tel`), and a later one is encoded for an address. Names are refused
-  inside `script` and `style`, in attributes that run code such as `onclick`, in tag names and in attributes
-  without quotes.
-- Only the host can say that a value is finished HTML, with the kind `html`. A template cannot.
-- Every loop counts against the limits.
+  `__proto__` are unknown names like any other. A format gets one checked value, or a list of plain values. It
+  never gets a group, so it cannot print a field that is not in `uses`.
+- **HTML.** Values may stand in two places: in the text between tags, and in an attribute with quotes. They are
+  escaped there. Refused: tag and attribute names, attributes without quotes, comments, `script`, `style`, the
+  attributes `style`, `srcdoc` and `srcset`, those that start with `on`, and those that hold an address, except
+  `href` and `src`. All branches of an `if` must end in the same kind of place, and a list item must end where
+  it began; otherwise the check says so.
+- **Finished HTML.** Only the host can say that a value is finished HTML, with the kind `html`, and it may stand
+  only between tags. A template cannot switch escaping off.
+- **Web addresses**, in `href`, `src` and the output `url`, have two forms. Either one value of the kind `link` is
+  the whole address; it must be a valid `http`, `https`, `mailto` or `tel` address when it is used, and it stays
+  as it is. Or the template itself writes the start, up to and including the first `/` after the host, or
+  `mailto:`, `tel:`, or a single `/`, `?` or `#`; every value after that is encoded, and a part of the path
+  that becomes `.` or `..` is a problem. A value can never choose the host. In HTML, the address is then escaped.
+- **Limits.** Every tag and every list item counts, also items with nothing in them and items that a format
+  visits. The size of the output is watched while a value is escaped, not afterwards. Formats from the host are
+  trusted code: the engine checks how long their result is, and cannot stop them while they run.
 - **What it does not do:** it does not clean the template's own HTML. Someone who may write an HTML template
   can write a `<script>` in it. A host that does not trust its authors that far must clean the template or
   give them text output.
