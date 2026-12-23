@@ -179,15 +179,7 @@ function readTag(source: string, start: number, lineEnd: number, problems: Probl
       const end = source.indexOf('"', at + 1);
       if (end === -1 || end >= lineEnd) {
         report({ start: at, end: lineEnd }, 'This text has no closing ".');
-        const after = afterTag(source, at, lineEnd);
-        return {
-          type: "tag",
-          start,
-          end: after,
-          tokens,
-          hasMistake: true,
-          hasEnd: after < lineEnd,
-        };
+        return skipTag(source, start, at, lineEnd, tokens);
       }
       tokens.push({ type: "quoted", text: source.slice(at + 1, end), start: at, end: end + 1 });
       at = end + 1;
@@ -212,8 +204,7 @@ function readTag(source: string, start: number, lineEnd: number, problems: Probl
     if (char === "!" && tokens.length === 0) {
       // A comment of another language. What is in it means nothing.
       report({ start: at, end: at + 1 }, aboutSign(char, true, false));
-      const after = afterTag(source, at, lineEnd);
-      return { type: "tag", start, end: after, tokens, hasMistake: true, hasEnd: after < lineEnd };
+      return skipTag(source, start, at, lineEnd, tokens);
     }
     if (char.trim() !== "") {
       if (CURLY.test(char)) {
@@ -238,8 +229,22 @@ function readTag(source: string, start: number, lineEnd: number, problems: Probl
   return { type: "tag", start, end: lineEnd, tokens, hasMistake: true, hasEnd: false };
 }
 
-/** Where to go on after a quote that was never closed: behind the tag, if it ends on this line. */
-function afterTag(source: string, at: number, lineEnd: number): number {
-  const end = source.indexOf("}}", at);
-  return end === -1 || end >= lineEnd ? lineEnd : end + 2;
+/** A tag that cannot be read to its end. It ends at the next }} on this line, or with the line. */
+function skipTag(
+  source: string,
+  start: number,
+  at: number,
+  lineEnd: number,
+  tokens: readonly Token[],
+): Tag {
+  const found = source.indexOf("}}", at);
+  const hasEnd = found !== -1 && found < lineEnd;
+  return {
+    type: "tag",
+    start,
+    end: hasEnd ? found + 2 : lineEnd,
+    tokens,
+    hasMistake: true,
+    hasEnd,
+  };
 }

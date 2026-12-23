@@ -202,6 +202,11 @@ describe("a template with a mistake", () => {
     ["{{#if a", "[?: ]", 1],
     ["{{if a\nx\n{{/if}}", "[?: x\n]", 1],
     ["{{#if a}}x", "[?: x]", 2],
+    // Its end is there, also when nothing or a new line comes after it.
+    ['{{if a is "x}}', "[?: ]", 2],
+    ['{{if a is "x}}y', "[?: y]", 2],
+    ['{{if a is "x}}\ny\n{{/if}}', "[?: y\n]", 1],
+    ['{{if a is "x', "[?: ]", 1],
     // These are names.
     ["{{for +}}hello", "hello", 1],
     ['{{for as "long date" +}}hello', "hello", 1],
