@@ -1,0 +1,364 @@
+# Wordbrace: design
+
+Status: waiting for the owner's decision. Nothing is built. [The brief](brief.md) has the goals, and the
+name, which is settled.
+
+## Summary
+
+- **Build it.** No engine that was found does all of what the brief asks. The closest finished
+  alternative is LiquidJS with a checker of our own. For the e-mails of one CMS that would be good enough;
+  it falls short on simplicity, on clear messages, on size and on speed.
+- **Syntax:** the draft in the brief, with one change: a list names its item, `{{each student in students}}`.
+- **Safety:** a template can only reach names that the host declared. Escaping follows the output and
+  cannot be switched off inside a template.
+- **Speed:** a throwaway experiment without `new Function` was faster than the engines tested that also
+  work without it, and slower than Tempura, which generates code, at repeated use.
+
+## 1. Syntax
+
+There are four tags. Everything else is plain text.
+
+| Tag                    | Written as                                                   |
+| ---------------------- | ------------------------------------------------------------ |
+| Value                  | `{{first_name}}`, `{{family.teacher.name}}`                  |
+| Value with more to say | `{{start_date as "long date"}}`, `{{first_name or "there"}}` |
+| Condition              | `{{if approved}} … {{else if waiting}} … {{else}} … {{/if}}` |
+| List                   | `{{each student in students}} … {{else}} … {{/each}}`        |
+
+Rules:
+
+- `if` asks one question: is this yes, or is it filled in? Missing, empty text, an empty list and "no"
+  count as no. The number 0 is filled in. `{{if not approved}}` turns it around.
+- `{{if status is "paid"}}` and `{{if status is not "paid"}}` compare with one fixed text. There is no
+  "and", no "or" between conditions and no greater-than: the host gives such an answer a name.
+- `as` comes before `or`: `{{start_date as "long date" or "a date we will send you"}}`. After `or` comes
+  text in quotes or another name.
+- `{{else}}` in a list is used when the list is empty.
+- A line that holds only `if`, `else`, `each` or a closing tag leaves no empty line behind.
+- To print braces, put them in quotes: `{{"{{"}}`.
+- Names are letters, digits and `_`. The words of the language cannot be names; a host that declares one
+  gets an error at once.
+
+Left out on purpose: calculations, templates that load others, comments, variables made in a template, and
+a tag that turns escaping off.
+
+### Why a list names its item
+
+The draft had `{{each students}}` with `{{name}}` inside, as Goatee does. Then `{{name}}` means the student
+inside the list and possibly the family outside it, and a copied line changes its meaning without a
+warning. With `{{each student in students}}` a name means the same everywhere, lists inside lists need no
+special sign, and a list of plain texts works the same way: `{{each paper in papers}}{{paper}}{{/each}}`.
+The cost is a few more letters.
+
+### Example 1: an e-mail with a list
+
+Goatee:
+
+```html
+<p>Hello {{:first_name}}{{%first_name}}{{?}}there{{/first_name}},</p>
+<ul>
+  {{#students}}
+  <li>{{%name}}, grade {{%grade}}, with {{%teacher.name}}</li>
+  {{/students}}
+</ul>
+```
+
+Proposed:
+
+```html
+<p>Hello {{first_name or "there"}},</p>
+<ul>
+  {{each student in students}}
+  <li>{{student.name}}, grade {{student.grade}}, with {{student.teacher.name}}</li>
+  {{/each}}
+</ul>
+```
+
+In Goatee, forgetting one `%` puts unescaped text into the page.
+
+### Example 2: an e-mail with a condition
+
+Goatee:
+
+```text
+{{:approved}}
+Your place is confirmed. School starts on {{start_date}}.
+{{?}}
+We still need: {{#missing_papers}}{{@data}}{{!@last}}, {{/last}}{{/missing_papers}}.
+{{/approved}}
+```
+
+Proposed:
+
+```text
+{{if approved}}
+Your place is confirmed. School starts on {{start_date as "long date"}}.
+{{else}}
+We still need: {{missing_papers as "list"}}.
+{{/if}}
+```
+
+`"list"` writes "birth certificate and photo".
+
+### Example 3: the title of a record
+
+Goatee: `{{last_name}}, {{first_name}} ({{grade}})`
+
+Proposed: `{{last_name}}, {{first_name}} ({{grade}})`
+
+They are the same. A plain value needs nothing new.
+
+### Example 4: a link
+
+Goatee: `https://school.example/search?name={{%%last_name}}`
+
+Proposed: `https://school.example/search?name={{last_name}}`
+
+The host says that this template makes a web address, so the value is encoded: `O'Neil & Lee` becomes
+`O%27Neil%20%26%20Lee`. The same happens inside `href="…"` in an HTML template.
+
+### What the mistakes say
+
+Every mistake has a line, a column, a code for programs and a sentence for people. All mistakes are
+reported together. "Goatee" is what version 2.0.2 does with the same mistake in its own style; an empty cell has no
+equivalent.
+
+| Written                                  | Message                                                                              | Goatee                       |
+| ---------------------------------------- | ------------------------------------------------------------------------------------ | ---------------------------- |
+| `{{frist_name}}`                         | There is no "frist_name". Did you mean "first_name"?                                 | Prints nothing               |
+| `{{student.nmae}}` in the list           | A student has no "nmae". Did you mean "name"?                                        | Prints nothing               |
+| `{{name}}` in the list                   | There is no "name" here. Did you mean "student.name"?                                | Correct in Goatee            |
+| `{{student.name}}` after `{{/each}}`     | "student" only exists between {{each student in students}} and its {{/each}}.        | Prints nothing               |
+| `{{if approved}}` and no end             | This {{if approved}} is never closed. Add {{/if}} where it should end.               | Accepted                     |
+| `{{each student in students}} … {{/if}}` | This closes an "if", but the open block is {{each student in students}} from line 2. | Accepted                     |
+| `{{students}}`                           | "students" is a list. Use {{each student in students}} … {{/each}}.                  | Prints nothing               |
+| `{{approved}}`                           | "approved" is yes or no and cannot be printed. Use {{if approved}} … {{/if}}.        | Prints "true"                |
+| `{{first_name as "long date"}}`          | "long date" is for dates, and "first_name" is text.                                  |                              |
+| `{{start_date as "longdate"}}`           | There is no format "longdate". Did you mean "long date"?                             |                              |
+| `{{if status is "payed"}}`               | "status" is never "payed". It can be "open" or "paid". Did you mean "paid"?          |                              |
+| `{{first name}}`                         | "first name" is two words. Did you mean "first_name"?                                | Prints the name in odd signs |
+| `{{first_name` and no end                | This tag is never closed. Add }} after "first_name".                                 | Prints the name in odd signs |
+| `{{nickname}}`, which can be missing     | Warning: "nickname" can be missing. Add a fallback, such as {{nickname or "there"}}. |                              |
+| `<a href={{link}}>`                      | Put quotes around this value: href="{{link}}".                                       |                              |
+| `<script>` with a name inside            | Names cannot be used inside script or style.                                         |                              |
+
+A warning does not block. It is not given inside `{{if nickname}}`, because there the name is filled in.
+
+## 2. Existing engines
+
+Checked on 2026-12-22, in the newest versions. Sizes were measured here: minified by `bun build`, then
+gzip, with everything the package exports. Downloads are npm's for one week. Alphabetical.
+
+| Engine                         | Runs in a Worker from stored text | Checks known names                              | Escapes HTML   | Limits on work      | Size          | Last release | Downloads  |
+| ------------------------------ | --------------------------------- | ----------------------------------------------- | -------------- | ------------------- | ------------- | ------------ | ---------- |
+| @huggingface/jinja 0.5.13      | yes                               | no                                              | no             | none seen           | 15.4 kB       | 2026-11      | 6,126,102  |
+| bonsai-js 1.4.1                | yes                               | **yes**, with suggestions and kinds             | no             | yes                 | 75.1 kB       | 2026-11      | 284        |
+| Eta 4.6.1                      | no                                | no                                              | yes            | no: runs JavaScript | 5.1 kB        | 2026-12      | 12,600,489 |
+| Goatee 2.0.2                   | only without function calls       | no                                              | only with `%`  | no: runs JavaScript | 3.5 kB        | 2023-07      | 116        |
+| Handlebars 4.7.10              | no; yes if compiled in a build    | when it runs, with `strict`                     | yes            | none seen           | 32.3 kB       | 2026-10      | 60,315,096 |
+| LiquidJS 10.31.1               | yes                               | lists the names; the host compares them         | with a setting | yes, with settings  | 25.6 kB       | 2026-12      | 4,633,348  |
+| MiniJinja (minijinja-js 3.1.0) | not tried                         | lists the names                                 | with a setting | yes, with a setting | 326 kB (WASM) | 2026-11      | 6,908      |
+| model-language 1.1.0           | yes                               | **yes**, with suggestions, but not inside lists | no             | none seen           | 9.5 kB        | 2026-07      | 65         |
+| Mustache 4.2.0                 | yes                               | no                                              | yes            | none seen           | 2.8 kB        | 2021-03      | 26,685,729 |
+| Tempura 1.0.1                  | no; yes if compiled in a build    | no                                              | yes, not `>`   | no: runs JavaScript | 2.5 kB        | 2026-10      | 303,729    |
+
+"Runs in a Worker" was tried in `workerd` 1.20261217.1 with a template that arrives in a request.
+
+Four came close:
+
+- **model-language** was made for text for AI models, by people without programming experience. Its syntax
+  is almost our draft, and it suggests the right name. It is not safe or strict enough: a mistyped name
+  inside a list is not reported, `{{constructor}}` prints JavaScript's own `Object`, HTML is not escaped,
+  a stray `{{/if}}` and an unfinished tag are printed as text without a mistake, and three nested lists of
+  300 items produced 270 million characters. One company makes it, and its repository has had no change
+  since July.
+- **bonsai-js** has the best checker that was found. It is a language for calculations. A list is
+  `${students.map("- " + .name).join("\n")}`, which staff will not write. It does not escape HTML.
+- **LiquidJS** is the strongest finished engine: well maintained, with limits, and with a list of the names
+  that a template uses. A checker would still be ours: it has to follow list items to their list, know the
+  kinds, suggest names, and refuse most tags and filters. `{{ first name }}` is accepted and prints nothing.
+- **Templane**, which adds checks to Handlebars, was read about and not tried. Its documentation describes
+  checking the data against a schema before rendering, and Handlebars itself generates code.
+
+### If we do not build
+
+LiquidJS with a small checker would be the choice. It is safe enough with its settings, and proven. We
+would keep its syntax (`{% for student in students %}`, `{{ first_name | default: "there" }}`), its 25.6 kB,
+and a checker that depends on a part of LiquidJS that its documentation calls experimental.
+
+## 3. Speed
+
+[The benchmark rules](benchmark-rules.md) were committed before anything was measured. No claim is made yet.
+
+### Exploratory run
+
+This run shows how much there is to win. It does not follow all the rules: two templates, Bun only, no
+memory, and LiquidJS without its limits. The throwaway is about 60 lines that only know values, `or`,
+`if` and `each`. It has a limit on work, and it does not check names or follow HTML context, so the real
+engine will do more work than it does.
+
+Renders per second, one at a time; the middle of 3 runs. Bun 1.5.0, Intel Core Ultra 7 270K Plus.
+Ordered by the last column, best first.
+
+| Engine                  | Works without `new Function` | Title, repeated ↑ | Title, first use ↑ | List of 10, first use ↑ | List of 10, repeated ↑ |
+| ----------------------- | ---------------------------- | ----------------- | ------------------ | ----------------------- | ---------------------- |
+| **Throwaway**           | yes                          | 10,350,000        | 1,860,000          | 453,000                 | 1,130,000              |
+| _Hand-written function_ | not an engine                | 37,600,000        |                    |                         | 2,460,000              |
+| Tempura                 | no                           | 13,700,000        | 998,000            | 371,000                 | 1,850,000              |
+| Eta                     | no                           | 5,630,000         | 698,000            | 255,000                 | 895,000                |
+| Mustache                | yes                          | 3,960,000         | 610,000            | 157,000                 | 629,000                |
+| Handlebars              | no                           | 2,710,000         | 38,900             | 10,800                  | 478,000                |
+| LiquidJS                | yes                          | 2,000,000         | 441,000            | 87,900                  | 175,000                |
+| Goatee                  | no                           | 580,000           | 562,000            | 133,000                 | 137,000                |
+
+model-language and @huggingface/jinja did not escape HTML, so they did less work and are not in the table.
+Even so, the throwaway was faster than both in all four columns. The throwaway ran twice under two names,
+and the two differed by up to 2%.
+
+What it shows:
+
+- Without `new Function` there is room to be faster than the engines that also work without it: here about
+  1.8 times as fast as Mustache and 6.5 times as fast as LiquidJS for the repeated list.
+- At repeated use, generated code stays ahead: Tempura was 1.6 times as fast as the throwaway for the list.
+  Only our build step could close that gap.
+- Escaping HTML takes a large part of the time. In a first attempt Tempura was faster than the hand-written
+  function for the list, because its escape function was better than ours. The table is from the run after
+  that was improved.
+- A speed goal that we can state honestly is "the fastest for stored templates, where no code can be
+  generated", and "close to Tempura" for the build step.
+
+## 4. The programming interface
+
+One function makes an engine from the names, and one method checks a template. What it returns can render.
+
+```ts
+import { templates } from "wordbrace";
+
+const welcome = templates({
+  output: "html",
+  names: {
+    first_name: { kind: "text", optional: true },
+    approved: "yes-no",
+    start_date: "date",
+    status: { kind: "choice", of: ["open", "paid"] },
+    students: {
+      list: { name: "text", grade: "number", teacher: { name: "text" } },
+    },
+  },
+  locale: "en-US",
+  timeZone: "America/Denver",
+});
+
+// When somebody saves the template
+const checked = welcome.check(source);
+if (!checked.ok) return checked.mistakes;
+
+// Which names it uses, before it runs: ["first_name", "students", "students.name"]
+checked.template.uses;
+
+// When the e-mail is sent
+const result = checked.template.render(values);
+if (!result.ok) holdBack(result.problems);
+else send(result.text);
+```
+
+```ts
+type Kind = "text" | "number" | "yes-no" | "date" | "link" | "html";
+
+type NameSpec =
+  | Kind
+  | { kind: Kind; optional?: boolean }
+  | { kind: "choice"; of: readonly string[]; optional?: boolean }
+  | { list: Kind | Names; optional?: boolean } // a list
+  | { group: Names; optional?: boolean } // names behind a dot
+  | Names; // short for a group that is always there
+
+interface Names {
+  readonly [name: string]: NameSpec;
+}
+
+interface Options<N extends Names> {
+  names: N;
+  output: "text" | "line" | "html" | "url";
+  locale: string;
+  timeZone: string;
+  missing?: "report" | "empty"; // default: "report"
+  formats?: Record<string, Format>;
+  limits?: Partial<Limits>;
+}
+
+interface Format {
+  for: Kind | "list";
+  write(value: unknown, context: { locale: string; timeZone: string }): string;
+}
+
+interface Limits {
+  source: number; // characters in a template: 100,000
+  depth: number; // blocks inside blocks: 10
+  steps: number; // tags run in one render: 100,000
+  output: number; // characters in a result: 1,000,000
+}
+
+interface Engine<N extends Names> {
+  check(source: string): Checked<N>;
+}
+
+type Checked<N extends Names> =
+  | { ok: true; template: Template<N>; warnings: Problem[] }
+  | { ok: false; mistakes: Problem[]; warnings: Problem[] };
+
+interface Template<N extends Names> {
+  readonly uses: readonly string[];
+  render(values: ValuesOf<N>): { ok: true; text: string } | { ok: false; problems: Problem[] };
+}
+
+interface Problem {
+  code: string; // "unknown-name", "wrong-kind", "not-closed", "missing-value", "too-much", …
+  message: string; // for people
+  line: number;
+  column: number;
+  length: number;
+  name?: string;
+  suggestion?: string; // text that can replace the marked part
+}
+```
+
+- **Names are plain data**, so a CMS can make them from its own fields and send them to a browser.
+  `ValuesOf<N>` gives the type of the values when the names are written in code. A field that is itself
+  called `kind`, `list` or `group` is written inside `{ group: … }`.
+- **`render` does not throw** for a missing value or a limit. A mistake in the host's own set-up, such as a
+  name that is a word of the language, throws when the engine is made.
+- **Missing** means absent, `null` or empty text. With `"report"`, a missing value without a fallback gives a
+  problem and no text, so the e-mail is held back. With `"empty"` it leaves nothing.
+- **Outputs.** `line` is for titles and subjects: line breaks in values become spaces, so a value cannot add
+  a header to an e-mail. `url` encodes every value.
+- **Formats that are there:** `"date"`, `"long date"`, `"time"`, `"date and time"`, `"number"` and `"list"`.
+  A date without a format uses `"date"`. The host adds others, such as for money. A date without a time,
+  such as `2027-01-05`, never moves to another day because of a time zone.
+- **Stored templates** are kept as text and checked again when loaded, which also finds names that no longer
+  exist. The host keeps the checked template in memory. There is no second stored form.
+- **The build step** comes later and is separate: `wordbrace/build` turns a checked template into a
+  JavaScript module with the same `render`.
+
+### Safety
+
+- A template reaches only declared names, and only values that the object itself holds. `constructor` and
+  `__proto__` are unknown names like any other.
+- In HTML, values are escaped for their place. In `href` and `src`, a value at the start must be of the kind
+  `link` (`http`, `https`, `mailto` or `tel`), and a later one is encoded for an address. Names are refused
+  inside `script` and `style`, in attributes that run code such as `onclick`, in tag names and in attributes
+  without quotes.
+- Only the host can say that a value is finished HTML, with the kind `html`. A template cannot.
+- Every loop counts against the limits.
+- **What it does not do:** it does not clean the template's own HTML. Someone who may write an HTML template
+  can write a `<script>` in it. A host that does not trust its authors that far must clean the template or
+  give them text output.
+
+## 5. Order of building, after approval
+
+1. Reading and checking templates, with every message above as a test.
+2. Rendering: text, line, URL and HTML, with formats and limits.
+3. The benchmark, following its rules, and work on speed until the numbers are good.
+4. The build step.
+
+The CMS can start using it after step 2.

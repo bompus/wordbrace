@@ -1,18 +1,18 @@
-# Benchmark rules
+# Wordbrace: benchmark rules
 
-These rules were committed before any engine was measured. A speed, memory or size claim about this
-project needs a run that follows them. A number from any other run is called exploratory and backs no
+These rules were committed before any engine was measured; a later change says what changed and why. A speed, memory or size claim about
+Wordbrace needs a run that follows them. A number from any other run is called exploratory and backs no
 claim.
 
 ## What is compared
 
 Every engine is the newest stable release on the day of the run, with its version in the result.
 
-| Group            | What it means                                                                           | Engines                                                                                                     |
-| ---------------- | --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Stored templates | The template is text from a database, and no code is generated while running            | this project, @huggingface/jinja, LiquidJS, micromustache (titles and links only), model-language, Mustache |
-| Generated code   | The template becomes JavaScript, by `new Function` while running or by an earlier build | this project's build step, Eta, Goatee, Handlebars, Tempura                                                 |
-| Reference        | Not an engine: a JavaScript function written by hand for each template                  | shows how much time is left to win                                                                          |
+| Group            | What it means                                                                           | Engines                                                                                                  |
+| ---------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Stored templates | The template is text from a database, and no code is generated while running            | Wordbrace, @huggingface/jinja, LiquidJS, micromustache (titles and links only), model-language, Mustache |
+| Generated code   | The template becomes JavaScript, by `new Function` while running or by an earlier build | Wordbrace's build step, Eta, Goatee, Handlebars, Tempura                                                 |
+| Reference        | Not an engine: a JavaScript function written by hand for each template                  | shows how much time is left to win                                                                       |
 
 The groups answer different questions, so a claim names its group. "The fastest template engine" without
 a group is not allowed. An engine that cannot do a template is listed as "not supported", not left out.
@@ -26,8 +26,11 @@ a group is not allowed. An engine that cannot do a template is listed as "not su
 
 - Each engine gets the template in its own usual style, written as its documentation shows.
 - Dates are formatted before the timed part, except in one separate test of formats.
-- Every engine must produce the same bytes. The data contains `&`, `<`, `>` and `"`, and none of the
-  characters that engines escape in different ways (`'`, `/`, `` ` `` and `=`).
+- Every engine must produce the same bytes. The only characters in the data that need escaping are `&`
+  and `<`, because engines write the others in different ways: LiquidJS writes `"` as `&#34;` and
+  Tempura leaves `>` alone. The first version of this rule also allowed `>` and `"`; the exploratory run
+  showed that this was wrong.
+- An engine that cannot escape HTML is shown apart and is not compared with the others on HTML.
 - HTML escaping is on in every engine, and so are its limits, if it has them. Results with the limits off
   may be added, and are labeled.
 
@@ -51,7 +54,7 @@ a group is not allowed. An engine that cannot do a template is listed as "not su
 - In `workerd`, oha sends requests to a local server. One request renders the template many times, and an
   arm that renders nothing shows what the server itself costs. Clocks inside a deployed Worker stand still
   while code runs, so they are not used.
-- This project is run twice under two names in every test. The difference between the two is the noise.
+- Wordbrace is run twice under two names in every test. The difference between the two is the noise.
 - Each run is repeated in 3 new processes. If ranges overlap, 2 more are added. After 5 the answer is
   "no clear difference".
 
@@ -68,6 +71,6 @@ named in the same sentence as the claim.
 
 ## What is published
 
-The full table, including every row that this project loses, with versions, processor, date and the
+The full table, including every row that Wordbrace loses, with versions, processor, date and the
 command that repeats it. Tiny repeated work is given as a rate per second, and waiting time in
 milliseconds. The page that makes a claim shows where another engine is faster.
