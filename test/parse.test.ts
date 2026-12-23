@@ -1,0 +1,136 @@
+import { describe, expect, test } from "bun:test";
+import { parse } from "../src/parse.ts";
+import type { Problem } from "../src/problem.ts";
+import type { Node } from "../src/tree.ts";
+
+/** Writes a tree in a short form that shows what was understood. */
+function short(nodes: readonly Node[]): string {
+  const one = (part: any): string =>
+    part.type === "quoted" ? JSON.stringify(part.text) : part.path.join(".");
+  return nodes
+    .map((node): string => {
+      switch (node.type) {
+        case "text":
+          return node.text;
+        case "value": {
+          const format = node.format ? ` as ${one(node.format)}` : "";
+          return `<${one(node.first)}${format}${node.fallbacks.map((next) => ` or ${one(next)}`).join("")}>`;
+        }
+        case "if": {
+          const branches = node.branches.map(({ when, body }) => {
+            const is = when.is ? ` is ${one(when.is)}` : "";
+            return `${when.not ? "not " : ""}${one(when.name)}${is}: ${short(body)}`;
+          });
+          return `[${branches.join(" | ")}${node.otherwise ? ` | else: ${short(node.otherwise)}` : ""}]`;
+        }
+        case "each":
+          return `(${one(node.item)} in ${one(node.list)}: ${short(node.body)}${node.otherwise ? ` | else: ${short(node.otherwise)}` : ""})`;
+        default:
+          throw new Error("unknown node");
+      }
+    })
+    .join("");
+}
+
+function read(source: string, depth = 10): { tree: string; problems: Problem[] } {
+  const problems: Problem[] = [];
+  return { tree: short(parse(source, depth, problems)), problems };
+}
+
+describe("a template that is right", () => {
+  test.each([
+    ["Hello", "Hello"],
+    ["{{first_name}}", "<first_name>"],
+    ["{{ family.teacher.name }}", "<family.teacher.name>"],
+    ['{{start as "long date" or other or "soon"}}', '<start as "long date" or other or "soon">'],
+    ['{{"{{"}} and {{"}}"}}', '<"{{"> and <"}}">'],
+    ["{{if a}}1{{else if not b.c}}2{{else}}3{{/if}}", "[a: 1 | not b.c: 2 | else: 3]"],
+    ['{{if s is "x y"}}1{{/if}}', '[s is "x y": 1]'],
+    ['{{if s is not "x"}}1{{/if}}', '[not s is "x": 1]'],
+    ["{{each s in a.b}}{{s.n}}{{else}}none{{/each}}", "(s in a.b: <s.n> | else: none)"],
+    ["{{notes}} {{iffy}}", "<notes> <iffy>"],
+    ["a { b } c }} d", "a { b } c }} d"],
+  ])("%s", (source, tree) => {
+    expect(read(source)).toEqual({ tree, problems: [] });
+  });
+
+  test("a line with only block tags leaves nothing behind", () => {
+    const source = "a\n  {{if x}}  \n  b\n{{else}}\r\nc\n{{/if}}\nd {{if y}}\ne{{/if}}\n";
+    expect(read(source)).toEqual({ tree: "a\n[x:   b\n | else: c\n]d [y: \ne]\n", problems: [] });
+  });
+
+  test("several block tags on one line count as one", () => {
+    const source = "{{each a in b}} {{if a}}\nx\n{{/if}} {{/each}}\ny";
+    expect(read(source)).toEqual({ tree: "(a in b: [a: x\n])y", problems: [] });
+  });
+
+  test("a block inside a line keeps the spaces around it", () => {
+    expect(read("a {{if x}} b {{/if}} c").tree).toBe("a [x:  b ] c");
+    expect(read("{{v}} {{if x}}\nb{{/if}}").tree).toBe("<v> [x: \nb]");
+  });
+});
+
+describe("a template with a mistake", () => {
+  test.each([
+    ["{{first_name", "This tag is never closed. Add }} after first_name."],
+    ["{{first_name}", '"}" cannot be used in a tag.'],
+    ["{{}}", "This tag is empty. Write a name in it, or remove it."],
+    ['{{a or "x}}', 'This text has no closing ".'],
+    ["{{a or “x”}}", 'Use straight quotes: ".'],
+    ["{{first name}}", '"first name" is two words. A name is one word.'],
+    ["{{a + b}}", '"+" cannot be used in a tag.'],
+    ["{{a as long}}", 'After "as" comes a format in quotes, such as "long date".'],
+    ['{{a or "b" as "c"}}', 'There is one "as", and it comes before "or".'],
+    ["{{a or}}", 'After "or" comes a name, or text in quotes.'],
+    ["{{is}}", '"is" is a word of the language and cannot stand here.'],
+    ["{{if}}x{{/if}}", "Write a condition as {{if approved}} or {{if not approved}}."],
+    ["{{if a or b}}x{{/if}}", 'A condition asks one thing. Use {{else if …}} in place of "or".'],
+    ['{{if not a is "b"}}x{{/if}}', 'Write {{if a is not "b"}}.'],
+    ["{{if a is b}}x{{/if}}", 'Write one text in quotes after "is", such as {{if a is "paid"}}.'],
+    ["{{each students}}x{{/each}}", "Write a list as {{each student in students}}."],
+    ["{{if approved}}x", "This {{if approved}} is never closed. Add {{/if}} where it should end."],
+    ["x{{/if}}", 'This closes an "if", but none is open here.'],
+    [
+      "a\n{{each s in t}}x{{/if}}{{/each}}",
+      'This closes an "if", but the open block is {{each s in t}} from line 2.',
+    ],
+    ["{{else}}", "This {{else}} is not inside an {{if …}} or {{each …}}."],
+    [
+      "{{if a}}{{else}}{{else}}{{/if}}",
+      "This comes after the {{else}} of {{if a}}, which must be last.",
+    ],
+    ["{{each a in b}}{{else if c}}{{/each}}", "A list has only {{else}}, for when it is empty."],
+    ["{{if a}}{{/a}}{{/if}}", "Only {{/if}} and {{/each}} can close something."],
+  ])("%s", (source, message) => {
+    expect(read(source).problems.map((one) => one.message)).toEqual([message]);
+  });
+
+  test("all mistakes are reported, each with its place", () => {
+    const { problems } = read("Hi\n  {{first name}}\n{{if a}}{{b +}}");
+    expect(problems.map(({ line, column, length }) => [line, column, length])).toEqual([
+      [3, 13, 1],
+      [2, 5, 10],
+      [3, 1, 8],
+    ]);
+    expect(problems[1]?.suggestion).toBe("first_name");
+  });
+
+  test("a forgotten inner end closes both blocks", () => {
+    const { problems } = read("{{if a}}{{each b in c}}x{{/if}}y");
+    expect(problems).toHaveLength(1);
+  });
+
+  test("blocks inside each other are limited, and many do not break the parser", () => {
+    expect(read("{{if a}}{{if a}}{{/if}}{{/if}}", 1).problems.map((one) => one.code)).toEqual([
+      "too-much",
+    ]);
+    const deep = "{{if a}}".repeat(5000) + "{{/if}}".repeat(5000);
+    const problems: Problem[] = [];
+    parse(deep, 10, problems);
+    expect(problems).toHaveLength(1);
+  });
+
+  test("reading stops after 100 mistakes", () => {
+    expect(read("{{a b}}".repeat(14_000)).problems).toHaveLength(100);
+  });
+});
