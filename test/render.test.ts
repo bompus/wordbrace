@@ -262,6 +262,18 @@ describe("HTML and addresses", () => {
     expect(messages(`<a href="${source}">`, values, "html", more)).toEqual([message]);
   });
 
+  test("a long host", () => {
+    const start = (length: number): string =>
+      `https://school.example:${"443".padStart(length - 23, "0")}/`;
+    expect(start(300)).toHaveLength(301);
+    for (const length of [299, 300, 301, 1999, 2000]) {
+      const source = `${start(length)}{{first_name}}`;
+      expect(text(source, { first_name: "x" }, "url")).toBe(`${start(length)}x`);
+      expect(text(`<a href="${source}">`, { first_name: "x" }, "html")).toContain("/x");
+    }
+    expect(engine("url").check(`${start(2001)}{{first_name}}`).ok).toBe(false);
+  });
+
   test("dots elsewhere in an address are fine", () => {
     expect(text("/s/{{first_name}} ?a=1", { first_name: ".." }, "url")).toBe("/s/.. ?a=1");
     expect(text("/s?a=/{{first_name}}", { first_name: ".." }, "url")).toBe("/s?a=/..");

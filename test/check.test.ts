@@ -130,6 +130,19 @@ test("finished HTML stays out of text, also with a format", () => {
   expect(check('{{body as "extract"}}', rules("html", more)).mistakes).toHaveLength(0);
 });
 
+test.each(["\n", "\r", "\r\n"])("many lines take no more time for each line: %j", (end) => {
+  const time = (lines: number): number => {
+    const source = `{{grade}}${end}`.repeat(lines);
+    const more = { maxSource: 1_000_000 };
+    check(source, rules("text", more));
+    const start = performance.now();
+    check(source, rules("text", more));
+    return performance.now() - start;
+  };
+  // With work that grows with the square, it would be a hundred times.
+  expect(time(60_000) / Math.max(time(6000), 0.5)).toBeLessThan(40);
+});
+
 test("a block that is not closed is still looked into", () => {
   expect(mistakes("{{if approved}}<b title='{{xyz}}", "html")).toEqual([
     "This {{if approved}} is never closed. Add {{/if}} where it should end.",

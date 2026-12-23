@@ -46,11 +46,19 @@ function readName(source: string, start: number): NameRef {
   }
 }
 
+/** Where the next one is, or the end of the text. */
+function nextOf(source: string, char: string, start: number): number {
+  const at = source.indexOf(char, start);
+  return at === -1 ? source.length : at;
+}
+
 /** Divides a template into text and tags. A tag with a mistake in it is reported and left out. */
 export function scan(source: string, problems: Problem[]): (Text | Tag)[] {
   const parts: (Text | Tag)[] = [];
   let at = 0;
-  let lineEnd = -1;
+  // The next line break of each kind. Each is looked for again only when it was passed.
+  let nextFeed = -1;
+  let nextReturn = -1;
   for (;;) {
     const start = source.indexOf("{{", at);
     if (start === -1 || problems.length >= MOST_PROBLEMS) {
@@ -62,10 +70,13 @@ export function scan(source: string, problems: Problem[]): (Text | Tag)[] {
     if (start > at) {
       parts.push({ type: "text", text: source.slice(at, start), start: at });
     }
-    if (start > lineEnd) {
-      const [one, other] = [source.indexOf("\n", start), source.indexOf("\r", start)];
-      lineEnd = Math.min(one === -1 ? source.length : one, other === -1 ? source.length : other);
+    if (start > nextFeed) {
+      nextFeed = nextOf(source, "\n", start);
     }
+    if (start > nextReturn) {
+      nextReturn = nextOf(source, "\r", start);
+    }
+    const lineEnd = Math.min(nextFeed, nextReturn);
     const tag = readTag(source, start, lineEnd, problems);
     if (tag.tokens !== undefined) {
       parts.push({ type: "tag", start, end: tag.end, tokens: tag.tokens });

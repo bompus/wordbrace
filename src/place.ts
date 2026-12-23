@@ -171,8 +171,9 @@ export function advance(
         // What was read before the end does not matter behind it.
         return { place: step(place, quote), at: end + 1 };
       }
-      // Only the start decides where an address goes, and no host is this long, however it is written.
-      const read = (place.read + text.slice(at)).slice(0, 2000);
+      // Only the start decides where an address goes, and no host is this long, however it is written:
+      // 2,000 characters and the "/".
+      const read = (place.read + text.slice(at)).slice(0, 2001);
       return { place: { ...place, read }, at: text.length };
     }
     case "tag-name": {
