@@ -134,7 +134,7 @@ function speedSection(title: string, table: Table, medians?: Table): string {
 }
 
 /** A test with only a few engines, in Bun and in a compiled program: the fastest tenth of the blocks, and the median. */
-function smallTable(name: "check" | "date"): string {
+function smallTable(name: "check" | "date" | "moment"): string {
   const rows = [results.bunSpeed, results.compiledSpeed].map((speeds) => ({
     fast: fromSpeeds(speeds)[name] ?? {},
     median: fromSpeeds(speeds, "median")[name] ?? {},
@@ -275,6 +275,11 @@ ${smallTable("check")}
 for dates.
 
 ${smallTable("date")}
+
+Wordbrace remembers the days that it wrote, up to 1,000 for each format, and this is the same day every time. Here it is
+another moment every time, such as "2027-01-05T10:00:00.000Z", so nothing can be remembered:
+
+${smallTable("moment")}
 
 ## Memory
 

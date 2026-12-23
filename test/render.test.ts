@@ -206,6 +206,43 @@ describe("missing and wrong values", () => {
 });
 
 describe("formats", () => {
+  test("a day is a date when it is in the calendar", () => {
+    const template = engine("text").compile("{{start_date}}");
+    for (const year of ["0000", "1900", "2000", "2027", "2028", "9999"]) {
+      for (let month = 0; month <= 13; month++) {
+        for (const day of [0, 1, 28, 29, 30, 31, 32]) {
+          const start = [year, ...[month, day].map((one) => String(one).padStart(2, "0"))].join(
+            "-",
+          );
+          const date = new Date(`${start}T00:00:00Z`);
+          const isThere = !Number.isNaN(date.getTime()) && date.toISOString().startsWith(start);
+          expect([start, template.render({ start_date: start }).ok]).toEqual([start, isThere]);
+        }
+      }
+    }
+    for (const wrong of [
+      "2027-1-05",
+      "2027/01/05",
+      "2027-01-05 ",
+      "２027-01-05",
+      "2027-01-05T10:00",
+    ]) {
+      expect(template.render({ start_date: wrong }).ok).toBe(false);
+    }
+  });
+
+  test("more days than are kept are written right, each time", () => {
+    const template = engine("text").compile('{{start_date}} {{start_date as "long date"}}');
+    const styles = (["medium", "long"] as const).map(
+      (dateStyle) => new Intl.DateTimeFormat("en-US", { dateStyle, timeZone: "UTC" }),
+    );
+    for (let use = 0; use < 2500; use++) {
+      const date = new Date(Date.UTC(2020, 0, 1 + (use % 1250)));
+      const result = template.render({ start_date: date.toISOString().slice(0, 10) });
+      expect(result.text).toBe(styles.map((one) => one.format(date)).join(" "));
+    }
+  });
+
   test("dates follow the time zone, and days do not", () => {
     const source = '{{start_date}} | {{start_date as "date and time"}}';
     const values = { start_date: "2027-01-05T03:00:00Z" };

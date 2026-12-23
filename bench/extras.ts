@@ -55,11 +55,18 @@ export async function checks(): Promise<Record<string, Arm>> {
   };
 }
 
-const DATE = { start_date: "2027-01-05" };
+const DAYS = [{ start_date: "2027-01-05" }];
+/** Each one is another moment, so that nothing written before can be used again. */
+const MOMENTS = Array.from({ length: 20_000 }, (_, second) => ({
+  start_date: new Date(Date.UTC(2027, 0, 5) + second * 1000).toISOString(),
+}));
 const WRITTEN = "January 5, 2027";
 
-/** Writes one date as "January 5, 2027", with templates that were read before. */
-export async function dates(): Promise<Record<string, Arm>> {
+/** Writes a day or a moment as "January 5, 2027", with templates that were read before. */
+export async function dates(what: "day" | "moment"): Promise<Record<string, Arm>> {
+  const all = what === "day" ? DAYS : MOMENTS;
+  let turn = 0;
+  const next = (): (typeof all)[number] => all[turn++ % all.length] ?? { start_date: "" };
   const [{ templates }, { Liquid }] = await Promise.all([
     import("../src/index.ts"),
     import("liquidjs"),
@@ -76,12 +83,12 @@ export async function dates(): Promise<Record<string, Arm>> {
     return written;
   };
   const wordbrace = (): string => {
-    const result = template.render(DATE);
+    const result = template.render(next());
     return right(result.ok ? result.text : "");
   };
   return {
     Wordbrace: wordbrace,
     "Wordbrace again": wordbrace,
-    LiquidJS: () => right(String(liquid.renderSync(parsed, DATE))),
+    LiquidJS: () => right(String(liquid.renderSync(parsed, next()))),
   };
 }

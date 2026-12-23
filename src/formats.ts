@@ -24,27 +24,54 @@ export type Format =
 
 export type FormatWriter = (value: unknown, context: FormatContext) => string;
 
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/;
+
+/** The number that two digits make, or `NaN` when they are not digits. */
+function twoDigits(text: string, at: number): number {
+  const [tens, ones] = [text.charCodeAt(at) - 48, text.charCodeAt(at + 1) - 48];
+  return tens >= 0 && tens <= 9 && ones >= 0 && ones <= 9 ? tens * 10 + ones : Number.NaN;
+}
+
+const isLeap = (year: number): boolean => year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+
+const daysIn = (year: number, month: number): number =>
+  month === 2
+    ? isLeap(year)
+      ? 29
+      : 28
+    : month === 4 || month === 6 || month === 9 || month === 11
+      ? 30
+      : 31;
+
+/** The day at the start of a text as one number, such as 20270105, or `NaN` when there is no such day. */
+function dayAt(text: string): number {
+  const year = twoDigits(text, 0) * 100 + twoDigits(text, 2);
+  const [month, day] = [twoDigits(text, 5), twoDigits(text, 8)];
+  return text.charCodeAt(4) === 45 &&
+    text.charCodeAt(7) === 45 &&
+    month >= 1 &&
+    month <= 12 &&
+    day >= 1 &&
+    day <= daysIn(year, month)
+    ? (year * 100 + month) * 100 + day
+    : Number.NaN;
+}
 
 /** Whether a value is a date: a `Date`, a day, or a full ISO time with its offset. */
 export function isDate(value: unknown): value is Date | string {
   if (typeof value !== "string") {
     return value instanceof Date && !Number.isNaN(value.getTime());
   }
-  if (!DAY.test(value) && !TIME.test(value)) {
-    return false;
-  }
-  // `Date` accepts February 31 and gives a day in March.
-  const day = new Date(`${value.slice(0, 10)}T00:00:00Z`);
+  // `Date` accepts February 31 and gives a day in March, so the day is looked at here.
   return (
-    !Number.isNaN(day.getTime()) &&
-    day.toISOString().slice(0, 10) === value.slice(0, 10) &&
-    !Number.isNaN(Date.parse(value))
+    !Number.isNaN(dayAt(value)) &&
+    (value.length === 10 || (TIME.test(value) && !Number.isNaN(Date.parse(value))))
   );
 }
 
-export const isDay = (value: unknown): boolean => typeof value === "string" && DAY.test(value);
+/** Whether a date is a day without a time. */
+export const isDay = (date: unknown): date is string =>
+  typeof date === "string" && date.length === 10;
 
 /** The formats that need the time of a date, which a day does not have. */
 export const needsTime = (format: string | undefined): boolean =>
@@ -73,16 +100,34 @@ const OWN: ReadonlySet<string> = new Set([
 /** The formats of an engine. They are made when a template first uses one. */
 export type Formats = () => ReadonlyMap<string, KnownFormat>;
 
+/** For each style, this many written days are kept. */
+const MOST_DAYS = 1000;
+
 /** The formats that every engine has. */
 function ownFormats({ locale, timeZone }: FormatContext): Map<string, KnownFormat> {
   const date = (style: Intl.DateTimeFormatOptions): KnownFormat => {
     const local = later(() => new Intl.DateTimeFormat(locale, { ...style, timeZone }));
     // A day is the same day everywhere, so it does not go through the time zone.
     const day = later(() => new Intl.DateTimeFormat(locale, { ...style, timeZone: "UTC" }));
+    // Many texts have the same few days in them. By number, because a text could keep a much longer one in memory.
+    const days = new Map<number, string>();
+    const writeDay = (value: string): string => {
+      const key = dayAt(value);
+      let text = days.get(key);
+      if (text === undefined) {
+        text = day().format(Date.parse(value));
+        if (days.size >= MOST_DAYS) {
+          days.clear();
+        }
+        days.set(key, text);
+      }
+      return text;
+    };
     return {
       for: "date",
+      // Whoever calls it has checked that it is a date.
       write: (value) =>
-        isDate(value) ? (isDay(value) ? day() : local()).format(new Date(value)) : String(value),
+        isDay(value) ? writeDay(value) : local().format(new Date(value as Date | string)),
     };
   };
   const number = later(() => new Intl.NumberFormat(locale));

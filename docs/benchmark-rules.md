@@ -25,7 +25,9 @@ a group is not allowed. An engine that cannot do a template is listed as "not su
 4. An HTML e-mail with a list of 10 items, and the same one with 1,000 items.
 
 - Each engine gets the template in its own usual style, written as its documentation shows.
-- Dates are formatted before the timed part, except in one separate test of formats.
+- Dates are formatted before the timed part, except in two separate tests of formats: the same day every time, and
+  another moment every time. The second was added when Wordbrace began to remember the days that it wrote, because the
+  first then no longer shows what it costs to write a new one.
 - Every engine must produce the same bytes. The only characters in the data that need escaping are `&`
   and `<`, because engines write the others in different ways: LiquidJS writes `"` as `&#34;` and
   Tempura leaves `>` alone. The first version of this rule also allowed `>` and `"`; the exploratory run

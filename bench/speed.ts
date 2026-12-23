@@ -96,7 +96,8 @@ for (const name of CASES) {
   }
 }
 speeds["check"] = await compare(await checks());
-speeds["date"] = await compare(await dates());
+speeds["date"] = await compare(await dates("day"));
+speeds["moment"] = await compare(await dates("moment"));
 if (used === 0) {
   throw new Error("nothing was rendered");
 }
