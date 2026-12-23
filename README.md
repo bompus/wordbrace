@@ -1,12 +1,13 @@
 <h1 align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-dark.svg?v=2">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bompus/wordbrace/HEAD/docs/assets/banner-dark.svg?v=2">
     <img src="docs/assets/banner-light.svg?v=2" alt="Wordbrace: Templates that people can write and programs can trust" width="100%">
   </picture>
 </h1>
 
 <p align="center">
   <a href="https://github.com/bompus/wordbrace/actions/workflows/ci.yml"><img src="https://github.com/bompus/wordbrace/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
+  <a href="https://www.npmjs.com/package/wordbrace"><img src="https://badgen.net/npm/v/wordbrace" alt="Latest Wordbrace version on npm"></a>
   <a href="LICENSE"><img src="https://badgen.net/badge/license/MIT/blue" alt="MIT license"></a>
 </p>
 
@@ -42,7 +43,11 @@ We still need: {{missing_papers as "list"}}.
 
 ## Quick start
 
-The first release is not on npm yet. Until then, clone this repository and import from its `src/index.ts`.
+```sh
+bun add wordbrace # or: npm install wordbrace
+```
+
+It needs Bun 1.4.4, Node.js 22 or a Cloudflare Worker with a compatibility date of 2025-05-05, or later.
 
 ```ts
 import { templates } from "wordbrace";
@@ -78,7 +83,7 @@ Then the program needs only 4.1 kB of Wordbrace. [The guide](docs/guide.md) show
 ## Speed
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/speed-dark.svg?v=3">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bompus/wordbrace/HEAD/docs/assets/speed-dark.svg?v=3">
   <img src="docs/assets/speed-light.svg?v=3" alt="Bar chart of e-mails per second for an e-mail with a condition, used again and again, in Bun: Wordbrace 6,950,000, Tempura 6,420,000, Eta 4,530,000, Handlebars 1,830,000, Mustache 1,720,000, LiquidJS 910,000 and Goatee 168,000. Tempura, Eta and Handlebars generate code." width="100%">
 </picture>
 
