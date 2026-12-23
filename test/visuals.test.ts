@@ -76,7 +76,9 @@ test("the README has the figures of the chart, and its example prints what it sa
   const readme = readFileSync(join(rootDir, "README.md"), "utf8");
   const chart = readFileSync(join(assetsDir, "speed-light.svg"), "utf8");
   const alt = /speed-light\.svg[^>]*alt="([^"]+)"/.exec(readme)?.[1];
-  const figures = /<desc[^>]*>[^:]+: ([^<]+)</.exec(chart)?.[1]?.replaceAll(" (makes code)", "");
+  const figures = /<desc[^>]*>[^:]+: ([^<]+)</
+    .exec(chart)?.[1]
+    ?.replaceAll(" (generates code)", "");
   expect(figures).toMatch(/^Wordbrace [\d,]+, /);
   // "A 1, B 2 and C 3" in the text, "A 1, B 2, C 3" in the chart.
   expect(alt?.replace(/ and (?=\w+ [\d,]+\. )/, ", ")).toContain(`: ${figures}. `);
@@ -89,7 +91,7 @@ test("the README has the figures of the chart, and its example prints what it sa
     file,
     example.replace('"wordbrace"', JSON.stringify(join(rootDir, "src/index.ts"))),
   );
-  const said = [...example.matchAll(/console\.log\(.*\); \/\/ (.*)/g)].map(([, text]) => text);
+  const said = [...example.matchAll(/console\.log\(.*\);\n\s*\/\/ (.*)/g)].map(([, text]) => text);
   expect(said.length).toBe(2);
   expect(Bun.spawnSync([process.execPath, file]).stdout.toString().trim().split("\n")).toEqual(
     said as string[],

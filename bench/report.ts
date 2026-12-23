@@ -331,7 +331,7 @@ const chart = (() => {
       ? []
       : [
           {
-            label: group === "generated" ? `${name} (makes code)` : name,
+            label: group === "generated" ? `${name} (generates code)` : name,
             value: middle(runs),
             text: show(runs),
             ours: name === "Wordbrace",
@@ -341,7 +341,7 @@ const chart = (() => {
   return {
     id: "speed",
     title: "An e-mail with a condition, used again and again",
-    subtitle: `Engines that escape HTML, in Bun ${results.bun}, measured on ${results.date}. "Makes code" does not run in Workers.`,
+    subtitle: `Engines that escape HTML, in Bun ${results.bun}, measured on ${results.date}. Those that generate code cannot run stored templates in Workers.`,
     unit: "E-mails per second",
     better: "higher" as const,
     rows,
