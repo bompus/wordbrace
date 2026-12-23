@@ -258,7 +258,7 @@ ${speedSection("In a compiled program", fromSpeeds(results.compiledSpeed), fromS
 The program was made with \`bun build --compile --aot\`, and may not make code from text.
 
 ${speedSection("In a Worker", inWorkerd)}
-Measured with \`workerd\` on this computer. One request renders a template 1,000 times, or 20 times for 1,000 items; the
+Measured with \`workerd\` on this computer. One request renders an e-mail 1,000 times, the one with 1,000 items 20 times, and a title or a link 10,000 times; the
 time of an empty request is subtracted. Templates are read and checked before that, except where first use is measured.
 
 ## The same text again

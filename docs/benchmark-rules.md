@@ -66,7 +66,8 @@ tag that calls a function, and no template here has one.
 - In `workerd`, oha sends requests to a local server, one at a time. For repeated use, one request renders a
   template that was read and checked before the measured time; for first use, one request reads the text again for
   every render. Both do it 1,000 times in a request, or 20 times for the e-mail with 1,000 items. (The 20 came later:
-  one such e-mail is as long as 100 of the short ones, and 1,000 of them take seconds in some engines.) An arm that
+  one such e-mail is as long as 100 of the short ones, and 1,000 of them take seconds in some engines. Titles and links are rendered 10,000
+  times in a request, since a built link became so fast that 1,000 of them took less time than the request itself.) An arm that
   renders nothing shows what the server itself costs. The compared figure is the median time of a request. Clocks
   inside a deployed Worker stand still while code runs, so they are not used.
 - Wordbrace is run twice under two names in every test. The difference between the two is the noise.

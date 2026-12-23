@@ -42,8 +42,12 @@ export const fromSpeeds = (speeds: readonly Speeds[], by: "fast" | "median" = "f
     return typeof cell === "string" ? cell : cell[by];
   });
 
-/** How often one request renders. The long list writes 100 times as much as the short one. */
-export const turnsOf = (name: string): number => (name.startsWith("list1000") ? 20 : 1000);
+/**
+ * How often one request renders. The long list writes 100 times as much as the short one. A thousand titles or links take
+ * less time than the request.
+ */
+export const turnsOf = (name: string): number =>
+  name.startsWith("list1000") ? 20 : /^(?:title|link)/.test(name) ? 10_000 : 1000;
 
 /** Times of requests, in milliseconds, without the time of an empty one. */
 export type Times = Readonly<Record<string, Readonly<Record<string, number | string>>>>;
