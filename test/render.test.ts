@@ -392,6 +392,44 @@ describe("the engine", () => {
     expect(() => engine("text", { formats: { 'a"b': { for: "date", write } } })).toThrow(TypeError);
   });
 
+  test("a very wide template gets its functions without trouble", () => {
+    const wide = engine("text", { limits: { source: 1_000_000 } }).compile(
+      "{{grade}}".repeat(60_000),
+    );
+    const start = performance.now();
+    for (let use = 0; use < 6; use++) {
+      expect(wide.render({ grade: 1 })).toEqual({ ok: true, text: "1".repeat(60_000) });
+    }
+    expect(performance.now() - start).toBeLessThan(1000);
+  });
+
+  test.each([
+    "abc{{nickname}}",
+    "{{first_name}}{{nickname}}",
+    "abc{{if approved}}{{/if}}",
+    "abc{{each s in students}}{{/each}}",
+  ])("nothing is read when the text is too long already: %s", (source) => {
+    const template = engine("html", { limits: { output: 5 } }).compile(`>>>${source}`);
+    const late = (): never => {
+      throw new Error("read too late");
+    };
+    const values = {
+      first_name: "&",
+      get nickname() {
+        return late();
+      },
+      get approved() {
+        return late();
+      },
+      get students() {
+        return late();
+      },
+    };
+    for (let use = 0; use < 10; use++) {
+      expect(template.render(values).problems[0].code).toBe("too-much");
+    }
+  });
+
   test("a template that kept only its text reads it again", async () => {
     const all = Array.from({ length: 200 }, (_, index) =>
       engine("text").compile(`{{first_name}} ${index}`),

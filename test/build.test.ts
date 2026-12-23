@@ -212,6 +212,32 @@ describe("the module", () => {
     expect(reads).toBe(1);
   });
 
+  test("a format is no method, whoever writes the text", async () => {
+    const who = {
+      for: "text",
+      write(this: unknown): string {
+        return typeof this;
+      },
+    } as const;
+    const page = templates({
+      names,
+      output: "text",
+      formats: { who },
+      locale: "en-US",
+      timeZone: "UTC",
+    }).compile('{{a as "who"}}');
+    const file = path.join(folder, "who.mjs");
+    const added = path.join(folder, "who-formats.ts");
+    await Bun.write(added, "export const formats = globalThis.whoFormats;");
+    (globalThis as any).whoFormats = { who };
+    await Bun.write(file, toModule({ page }, { runtime, formats: added }));
+    const built = (await import(file)).page;
+    for (let use = 0; use < 10; use++) {
+      expect(page.render({ a: "x" } as any)).toEqual({ ok: true, text: "undefined" });
+    }
+    expect(built.render({ a: "x" })).toEqual({ ok: true, text: "undefined" });
+  });
+
   test("text in a template cannot become code", async () => {
     const source = '"\');`${process.exit(1)}`\\ \u2028 */ {{o or "\');`${1}`\\\\"}}';
     const page = engineFor("text", "report").compile(source);

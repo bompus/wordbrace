@@ -74,7 +74,8 @@ export function textOf(
   if (shape.kind === "list" || (needsTime(name) && isDay(value))) {
     return undefined;
   }
-  const text: unknown =
-    name === undefined ? String(value) : formats().get(name)?.write(value, context);
+  // A format is called as a function, and not as a method of anything.
+  const write = name === undefined ? String : formats().get(name)?.write;
+  const text: unknown = write?.(value, context);
   return typeof text === "string" ? text : undefined;
 }

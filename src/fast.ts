@@ -74,6 +74,13 @@ function endAddress(state: State, out: string): string {
 /** For the many templates without a list in a list. Nothing is ever written to it. */
 const NONE: unknown[] = [];
 
+/** Asked before a value is read: when the text is too long already, nothing of the host may run any more. */
+function leaveOver(room: number, out: string): void {
+  if (out.length > room) {
+    throw LEAVE;
+  }
+}
+
 class Maker {
   private readonly setup: Setup;
   hasInnerList = false;
@@ -138,7 +145,7 @@ class Maker {
   }
 
   private value(step: StepOf<"value">, before: string, depth: number): Part {
-    const { maxOutput } = this.setup;
+    const room = this.setup.maxOutput - before.length;
     const { parts, writing, format } = step;
     const [first] = parts;
     if (
@@ -153,6 +160,7 @@ class Maker {
       const read = reader(first, depth);
       if (first.shape.kind === "number") {
         return (state, item, out) => {
+          leaveOver(room, out);
           const value = read(state, item);
           if (typeof value !== "number" || !Number.isFinite(value)) {
             throw LEAVE;
@@ -162,8 +170,9 @@ class Maker {
       }
       const wrap = writing === "text" || this.setup.output !== "html" ? asIs : escapeHtml;
       return (state, item, out) => {
+        leaveOver(room, out);
         const value = read(state, item);
-        if (typeof value !== "string" || value === "" || out.length + value.length > maxOutput) {
+        if (typeof value !== "string" || value === "" || out.length + value.length > room) {
           throw LEAVE;
         }
         return out + before + wrap(value);
@@ -177,13 +186,14 @@ class Maker {
     const wrap = this.wrapper(step);
     const isLeft = this.setup.missing === "empty";
     return (state, item, out) => {
+      leaveOver(room, out);
       if (writing === "address-part") {
         state.hasPart = true;
       }
       for (let index = 0; index < choices.length; index++) {
         const text = choices[index]!(state, item);
         if (text !== null) {
-          if (out.length + text.length > maxOutput) {
+          if (out.length + text.length > room) {
             throw LEAVE;
           }
           return out + before + wrap(state, text, parts[index]);
@@ -244,7 +254,8 @@ class Maker {
   }
 
   private choose(step: StepOf<"if">, before: string, depth: number): Part {
-    const { maxSteps } = this.setup;
+    const { maxSteps, maxOutput } = this.setup;
+    const room = maxOutput - before.length;
     const branches = step.branches.map(({ access, not, is, body }) => ({
       not,
       is,
@@ -254,6 +265,7 @@ class Maker {
     }));
     const otherwise = this.block(step.otherwise, depth);
     return (state, item, out) => {
+      leaveOver(room, out);
       for (let index = 0; index < branches.length; index++) {
         const branch = branches[index]!;
         if (++state.steps > maxSteps) {
@@ -272,7 +284,8 @@ class Maker {
   }
 
   private repeat(step: StepOf<"each">, before: string, depth: number): Part {
-    const { maxSteps } = this.setup;
+    const { maxSteps, maxOutput } = this.setup;
+    const room = maxOutput - before.length;
     const { access, slot } = step;
     const { shape } = access;
     const read = reader(access, depth);
@@ -284,6 +297,7 @@ class Maker {
     this.hasInnerList ||= depth > 0;
     const isOuter = step.body.some(holdsList);
     return (state, item, out) => {
+      leaveOver(room, out);
       const list = read(state, item);
       let all = out + before;
       if (!Array.isArray(list) || list.length === 0) {
@@ -318,25 +332,31 @@ const asIs = (text: string): string => text;
 
 type Values = Readonly<Record<string, unknown>>;
 
-/** One function in place of a few, without a loop for the usual numbers of them. */
+/** One function in place of a few. Up to three are called without a loop, and more in groups of three. */
 function inOrder(parts: readonly Part[]): Part {
-  const [one, two, three, ...rest] = parts;
+  if (parts.length > 3) {
+    const groups: Part[] = [];
+    for (let at = 0; at < parts.length; at += 3) {
+      groups.push(inOrder(parts.slice(at, at + 3)));
+    }
+    return (state, item, out) => {
+      let all = out;
+      for (let index = 0; index < groups.length; index++) {
+        all = groups[index]!(state, item, all);
+      }
+      return all;
+    };
+  }
+  const [one, two, three] = parts;
   if (one === undefined) {
     return (_state, _item, out) => out;
   }
   if (two === undefined) {
     return one;
   }
-  if (three === undefined) {
-    return (state, item, out) => two(state, item, one(state, item, out));
-  }
-  const three_ = (state: State, item: unknown, out: string): string =>
-    three(state, item, two(state, item, one(state, item, out)));
-  if (rest.length === 0) {
-    return three_;
-  }
-  const more = inOrder(rest);
-  return (state, item, out) => more(state, item, three_(state, item, out));
+  return three === undefined
+    ? (state, item, out) => two(state, item, one(state, item, out))
+    : (state, item, out) => three(state, item, two(state, item, one(state, item, out)));
 }
 
 function reader({ slot, path }: Access, depth: number): (state: State, item: unknown) => unknown {
