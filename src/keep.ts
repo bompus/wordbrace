@@ -10,8 +10,11 @@ interface Entry<T> {
   older: Entry<T> | undefined;
 }
 
-/** Room for the marks of texts that came once. */
-const MARKS = 1024;
+/**
+ * How many marks go into a set before a new one starts. It is the number of texts that are kept, so that as many texts can
+ * take turns, but not fewer and not more than these. The set before is kept too.
+ */
+const [FEWEST_MARKS, MOST_MARKS] = [1000, 100_000];
 
 /**
  * A number for a text from its length, its last characters and some of the others. Two texts can have the same, and then
@@ -37,7 +40,8 @@ function markOf(text: string): number {
 export class Kept<T> {
   private readonly most: number;
   private readonly entries = new Map<string, Entry<T>>();
-  private marks: Int32Array | undefined;
+  private marks = new Set<number>();
+  private olderMarks: ReadonlySet<number> = new Set();
   private characters = 0;
   private newest: Entry<T> | undefined;
   private oldest: Entry<T> | undefined;
@@ -65,13 +69,15 @@ export class Kept<T> {
     if (this.most === 0) {
       return false;
     }
-    this.marks ??= new Int32Array(MARKS);
     const mark = markOf(text);
-    const at = mark & (MARKS - 1);
-    if (this.marks[at] === mark) {
+    if (this.marks.has(mark) || this.olderMarks.has(mark)) {
       return true;
     }
-    this.marks[at] = mark;
+    if (this.marks.size >= Math.min(Math.max(this.most, FEWEST_MARKS), MOST_MARKS)) {
+      this.olderMarks = this.marks;
+      this.marks = new Set();
+    }
+    this.marks.add(mark);
     return false;
   }
 

@@ -72,9 +72,12 @@ export async function dates(what: "day" | "moment"): Promise<Record<string, Arm>
     import("../src/index.ts"),
     import("liquidjs"),
   ]);
-  const template = templates({ names: { start_date: "date" }, output: "text", ...place }).compile(
-    '{{start_date as "long date"}}',
-  );
+  const template = templates({
+    names: { start_date: "date" },
+    output: "text",
+    keep: 0,
+    ...place,
+  }).compile('{{start_date as "long date"}}');
   const liquid = new Liquid({ timezoneOffset: 0, ...LIQUID_OPTIONS });
   const parsed = liquid.parse('{{ start_date | date: "%B %-d, %Y" }}');
   const right = (written: string): string => {

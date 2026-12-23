@@ -84,6 +84,20 @@ describe("templates that are kept", () => {
     expect(new Kept<number>(0).cameBefore("a")).toBe(false);
   });
 
+  test("as many texts as are kept can take turns", () => {
+    for (const [keep, count] of [
+      [500, 2],
+      [500, 500],
+      [3000, 3000],
+    ] as const) {
+      const engine = templates({ names, output: "html", keep, ...place });
+      // "Template 100" and "Template 221" are among them: a small table had one place for both.
+      const sources = Array.from({ length: count }, (_, index) => `Template ${100 + index * 121}`);
+      const [, second, third] = [1, 2, 3].map(() => sources.map((one) => engine.compile(one)));
+      expect(third!.every((one, index) => one === second![index])).toBe(true);
+    }
+  });
+
   test("the same text gives the same template, for each engine alone", () => {
     const engine = templates({ names, output: "html", ...place });
     const other = templates({ names, output: "text", ...place });

@@ -132,7 +132,8 @@ export function templates<const N extends Names>(options: Options<N>): Engine<N>
   const shared: Shared = { rules, setup, added };
   const kept = new Kept<Checked<N>>(keep);
   const read = (source: string): Checked<N> => {
-    const before = kept.get(source);
+    // To look for a text reads all of it, and one that is too long is refused without that.
+    const before = source.length > limits.source ? undefined : kept.get(source);
     if (before !== undefined) {
       return before;
     }
