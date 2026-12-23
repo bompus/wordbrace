@@ -93,7 +93,7 @@ function verdicts(table: Table, mode: "repeated" | "first"): string {
     .toSorted((one, other) => one.name.localeCompare(other.name))
     .flatMap((engine) => {
       const cells = CASES.map((name) =>
-        isComparable(engine, name)
+        isComparable(engine, `${name} ${mode}`)
           ? comparison(table[`${name} ${mode}`] ?? {}, engine.name)
           : "not compared",
       );
@@ -247,8 +247,10 @@ templates, made into functions by \`wordbrace/build\` before the program started
 
 In the link, ${encoding} encode the value for an address, each in the way that its documentation
 shows. The others document no way of their own, so they escape the value for HTML or put it in as it is. Only Wordbrace
-also checks where the address leads. micromustache remembers the names that it read, also for other templates,
-and has no way to turn that off, so its first use is a little faster here than the rules mean.
+also checks where the address leads.
+
+micromustache remembers the names that it read, also for other templates, and has no way to turn that off. The rules
+ask for a first use with nothing kept, so its speeds at first use are exploratory and are not compared.
 
 ${speedSection("In Bun", fromSpeeds(results.bunSpeed), fromSpeeds(results.bunSpeed, "median"))}
 ${speedSection("In a compiled program", fromSpeeds(results.compiledSpeed), fromSpeeds(results.compiledSpeed, "median"))}

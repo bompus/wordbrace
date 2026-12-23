@@ -13,8 +13,10 @@ templates, made into functions by `wordbrace/build` before the program started.
 
 In the link, Wordbrace, Goatee, and LiquidJS encode the value for an address, each in the way that its documentation
 shows. The others document no way of their own, so they escape the value for HTML or put it in as it is. Only Wordbrace
-also checks where the address leads. micromustache remembers the names that it read, also for other templates,
-and has no way to turn that off, so its first use is a little faster here than the rules mean.
+also checks where the address leads.
+
+micromustache remembers the names that it read, also for other templates, and has no way to turn that off. The rules
+ask for a first use with nothing kept, so its speeds at first use are exploratory and are not compared.
 
 ## In Bun
 
@@ -92,7 +94,7 @@ The median of all blocks, where the tables above have the fastest tenth:
 | Goatee             | 4.3 times as fast  | 8.3 times as fast  | 2.9 times as fast       | 2.0 times as fast    | 3.3 times as fast       |
 | Handlebars         | 62.7 times as fast | 96.4 times as fast | 42.2 times as fast      | 20.9 times as fast   | 4.8 times as fast       |
 | LiquidJS           | 6.2 times as fast  | 13.7 times as fast | 3.0 times as fast       | 4.1 times as fast    | 8.8 times as fast       |
-| micromustache      | not compared       | 1.1 times as fast  | not compared            | not compared         | not compared            |
+| micromustache      | not compared       | not compared       | not compared            | not compared         | not compared            |
 | model-language     | not compared       | 6.9 times as fast  | not compared            | not compared         | not compared            |
 | Mustache           | 4.1 times as fast  | 14.9 times as fast | 3.4 times as fast       | 1.9 times as fast    | 2.6 times as fast       |
 | Tempura            | 3.5 times as fast  | 9.3 times as fast  | 1.1 times as fast       | 1.1 times as fast    | 1.2 times as fast       |
@@ -194,7 +196,7 @@ The median of all blocks, where the tables above have the fastest tenth:
 | @huggingface/jinja | not compared       | 6.9 times as fast  | not compared            | not compared         | not compared            |
 | Goatee             | 5.2 times as fast  | 6.3 times as fast  | 1.6 times as fast       | 1.5 times as fast    | 4.2 times as fast       |
 | LiquidJS           | 14.2 times as fast | 21.7 times as fast | 3.7 times as fast       | 4.9 times as fast    | 13.4 times as fast      |
-| micromustache      | not compared       | 1.1 times as fast  | not compared            | not compared         | not compared            |
+| micromustache      | not compared       | not compared       | not compared            | not compared         | not compared            |
 | model-language     | not compared       | 6.8 times as fast  | not compared            | not compared         | not compared            |
 | Mustache           | 6.9 times as fast  | 16.3 times as fast | 3.4 times as fast       | 1.7 times as fast    | 2.6 times as fast       |
 
@@ -276,7 +278,7 @@ These engines do not escape HTML. They do less work for the same template, so th
 | @huggingface/jinja | not compared      | 6.7 times as fast  | not compared            | not compared         | not compared            |
 | Goatee             | 4.3 times as fast | 5.2 times as fast  | 2.1 times as fast       | 2.1 times as fast    | 3.2 times as fast       |
 | LiquidJS           | 6.3 times as fast | 10.9 times as fast | 2.6 times as fast       | 4.6 times as fast    | 9.1 times as fast       |
-| micromustache      | not compared      | slower: 0.69 times | not compared            | not compared         | not compared            |
+| micromustache      | not compared      | not compared       | not compared            | not compared         | not compared            |
 | model-language     | not compared      | 4.1 times as fast  | not compared            | not compared         | not compared            |
 | Mustache           | 3.9 times as fast | 10.6 times as fast | 2.6 times as fast       | 1.7 times as fast    | 1.8 times as fast       |
 

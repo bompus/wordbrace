@@ -1,11 +1,11 @@
 import { encodePart, isPlainPart, staysInPlace } from "./address.ts";
 import type { Access, Step } from "./check.ts";
 import { escapeHtml } from "./escape.ts";
-import type { Setup } from "./render.ts";
+import type { Setup, WriteList } from "./render.ts";
 import { NOT_IN_A_LINE, writesList } from "./render.ts";
 import { isMet, readOne, stateOf, textOf } from "./values.ts";
 
-/** What one render knows, besides its text. */
+/** What one render knows, besides its text. Like `ListState` in `render.ts`. */
 interface State {
   readonly values: unknown;
   /** The items of the lists around an inner list. */
@@ -65,6 +65,29 @@ export function makeFast(
     }
   };
 }
+
+/** Functions for one list, used once. See `WriteList`. */
+export const writeLongList: WriteList = (step, items, setup, run, out) => {
+  if (writesList(step)) {
+    return undefined;
+  }
+  const write = new Maker(setup).items(step);
+  const { slots, steps, addressAt, hasPart, isLoose } = run;
+  const state: State = { values: slots[0], slots, steps, addressAt, hasPart, isLoose };
+  try {
+    const all = write(state, items, out);
+    run.steps = state.steps;
+    run.addressAt = state.addressAt;
+    run.hasPart = state.hasPart;
+    run.isLoose = state.isLoose;
+    return all;
+  } catch (error) {
+    if (error !== LEAVE) {
+      throw error;
+    }
+    return undefined;
+  }
+};
 
 function endAddress(state: State, out: string): string {
   if (state.hasPart && state.isLoose && !staysInPlace(out.slice(state.addressAt))) {
@@ -294,29 +317,39 @@ class Maker {
   }
 
   private repeat(step: StepOf<"each">, before: string, depth: number): Part {
-    const { maxSteps, maxOutput } = this.setup;
-    const room = maxOutput - before.length;
-    const { access, slot } = step;
-    const { shape } = access;
-    const read = reader(access, depth);
-    const write = this.block(step.body, slot);
+    const room = this.setup.maxOutput - before.length;
+    const { shape } = step.access;
+    const read = reader(step.access, depth);
+    const write = this.items(step);
     const otherwise = this.block(step.otherwise, depth);
     const mayBeMissing = shape.optional || this.setup.missing === "empty";
-    const itemShape = shape.kind === "list" ? shape.item : shape;
-    const isGroup = itemShape.kind === "group";
     this.hasInnerList ||= depth > 0;
-    const isOuter = step.body.some(holdsList);
     return (state, item, out) => {
       leaveOver(room, out);
       const list = read(state, item);
-      let all = out + before;
+      const all = out + before;
       if (!Array.isArray(list) || list.length === 0) {
         if (!Array.isArray(list) && !(mayBeMissing && stateOf(shape, list) === "missing")) {
           throw LEAVE;
         }
         return otherwise(state, item, all);
       }
-      for (const one of list as readonly unknown[]) {
+      return write(state, list, all);
+    };
+  }
+
+  /** Writes all items of a list that is not empty. */
+  items(step: StepOf<"each">): (state: State, list: readonly unknown[], out: string) => string {
+    const { maxSteps } = this.setup;
+    const { slot } = step;
+    const { shape } = step.access;
+    const write = this.block(step.body, slot);
+    const itemShape = shape.kind === "list" ? shape.item : shape;
+    const isGroup = itemShape.kind === "group";
+    const isOuter = step.body.some(holdsList);
+    return (state, list, out) => {
+      let all = out;
+      for (const one of list) {
         if (++state.steps > maxSteps) {
           throw LEAVE;
         }

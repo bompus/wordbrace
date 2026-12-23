@@ -9,8 +9,9 @@
 - A build step that turns templates in code into functions, with a plugin for `Bun.build`.
 - Conditions, lists, fallbacks and formats for dates, numbers and lists, and formats that the host adds.
 - A template that is used more than a few times gets functions of its own, without `eval`, and so does one with more
-  than 50 items in a list at its first use. Templates of only fixed text and names, such as titles and links, get one when they are read. One that is not in use
-  keeps only its text when the memory is needed. A Cloudflare Worker needs a compatibility date of 2025-05-05 or later.
+  than 50 items in a list at its first use. Templates of only fixed text and names, such as titles and links, get one
+  when they are read, and keep it. Any other that is not in use keeps only its text when the memory is needed. A
+  Cloudflare Worker needs a compatibility date of 2025-05-05 or later.
 - Wrong options throw when the engine is made, also in JavaScript without types. The time zone is checked when
   there are dates or formats that the host adds, which can use it.
 - A wrong value in a condition is a problem, and neither the condition nor its opposite is true.

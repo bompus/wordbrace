@@ -114,11 +114,17 @@ export function overlaps(runs: readonly Readonly<Record<string, number | string>
   });
 }
 
-/** Whether an engine does the same work as Wordbrace in a test. Only a title and an e-mail have HTML to escape. */
+/**
+ * Whether an engine does the same work as Wordbrace in a test, such as "link first". Only a title and an e-mail have
+ * HTML to escape. At first use, nothing may be kept from the time before.
+ */
 export const isComparable = (
-  { escapes, group }: Pick<Engine, "escapes" | "group">,
+  { escapes, group, remembers }: Pick<Engine, "escapes" | "group" | "remembers">,
   test: string,
-): boolean => group !== "reference" && (escapes || !/^(?:title|condition|list)/.test(test));
+): boolean =>
+  group !== "reference" &&
+  (escapes || !/^(?:title|condition|list)/.test(test)) &&
+  !(remembers && test.endsWith(" first"));
 
 /** Whether any comparison is still open, so that the rules ask for more runs. */
 export const isOpen = (table: Table): boolean =>

@@ -7,7 +7,7 @@ import { names } from "./names.ts";
 export type Group = "stored" | "generated" | "built" | "reference";
 export type Render = (data: Data) => string;
 
-/** Reads a template from its text, without anything kept from the last time. */
+/** Reads a template from its text, without anything kept from the last time, except where an engine `remembers`. */
 export type Reader = (source: string, name: CaseName) => Render;
 
 export interface Engine {
@@ -17,6 +17,8 @@ export interface Engine {
   readonly escapes: boolean;
   /** Whether its link encodes the value for an address, with what the engine has for that. */
   readonly encodes?: true;
+  /** Whether it keeps something from one template for the next, and has no way to turn that off. */
+  readonly remembers?: true;
   readonly load: () => Promise<Reader>;
   readonly templates: () => Partial<Record<CaseName, string>>;
 }
@@ -235,6 +237,7 @@ export const ENGINES: readonly Engine[] = [
     name: "micromustache",
     group: "stored",
     escapes: false,
+    remembers: true,
     load: async () => {
       const { compile } = await import("micromustache");
       return (source) => {

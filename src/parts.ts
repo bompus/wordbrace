@@ -1,9 +1,9 @@
 import type { Rules, Step } from "./check.ts";
 import { check } from "./check.ts";
-import { makeFast } from "./fast.ts";
+import { makeFast, writeLongList } from "./fast.ts";
 import type { KnownFormat } from "./formats.ts";
 import type { Rendered, Setup } from "./render.ts";
-import { render, renderShort } from "./render.ts";
+import { render, renderLong } from "./render.ts";
 
 /** What all templates of one engine share. */
 export interface Shared {
@@ -68,14 +68,21 @@ export class Made {
 
   #render(values: unknown): Rendered {
     if (this.#times <= FEW) {
-      const rendered =
-        ++this.#times > FEW
-          ? undefined
-          : renderShort(this.source, this.#read(), this.#shared.setup, values);
-      if (rendered !== undefined) {
+      if (++this.#times <= FEW) {
+        const { setup } = this.#shared;
+        const { rendered, hasLongList } = renderLong(
+          this.source,
+          this.#read(),
+          setup,
+          values,
+          writeLongList,
+        );
+        if (hasLongList) {
+          // Functions for all of it are worth it at the next use.
+          this.#times = FEW;
+        }
         return rendered;
       }
-      this.#times = FEW + 1;
       const steps = this.#read();
       this.#fast = makeFast(steps, this.#shared.setup);
       // A template that is in use without functions keeps its steps.

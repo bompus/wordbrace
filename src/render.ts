@@ -24,8 +24,29 @@ export type Rendered =
   | { readonly ok: true; readonly text: string }
   | { readonly ok: false; readonly problems: readonly Problem[] };
 
+/** What a render knows where a list starts. The functions of a list may change it only when they wrote the list. */
+export interface ListState {
+  readonly slots: unknown[];
+  steps: number;
+  addressAt: number;
+  hasPart: boolean;
+  isLoose: boolean;
+}
+
+/**
+ * Writes the items of a list behind this text, with functions made for it. Gives `undefined` when anything is out of
+ * the ordinary, and has then changed nothing but the slots of the list and of those in it.
+ */
+export type WriteList = (
+  step: StepOf<"each">,
+  items: readonly unknown[],
+  setup: Setup,
+  state: ListState,
+  out: string,
+) => string | undefined;
+
 /** What one render knows. */
-class Run {
+class Run implements ListState {
   private out = "";
   /** Fixed text that is joined together with the value behind it, in one step. */
   private before = "";
@@ -40,8 +61,9 @@ class Run {
   /** Whether anything in it is not plain, so that it has to be looked at when it is complete. */
   isLoose = false;
   problems: Map<string, Problem> | undefined;
-  /** All steps, when a long list may end this render. */
-  leaves: readonly Step[] | undefined;
+  /** Writes long lists faster, until it leaves one to this renderer. */
+  writeList: WriteList | undefined;
+  hasLongList = false;
 
   constructor(values: unknown, source: string, setup: Setup) {
     this.slots = [values];
@@ -88,6 +110,11 @@ class Run {
     this.out += this.before;
     this.before = "";
     return this.out;
+  }
+
+  /** Goes on behind this text. */
+  goOn(text: string): void {
+    this.out = text;
   }
 
   /** Escaping makes a text longer, never shorter, so a text that does not fit is not escaped. */
@@ -137,8 +164,7 @@ export const NOT_IN_A_LINE = /\r\n|[\p{Cc}\u2028\u2029]/gu;
 /** Ends a render that is over a limit. */
 class Stop extends Error {}
 
-/** Thrown at a long list, for which functions are worth it in one render. */
-const LONG_LIST: unknown = {};
+/** For a list with more items, functions are worth it in one render. */
 const LONG = 50;
 
 /** Whether a tag in it writes a whole list, as in `{{papers as "list"}}`. */
@@ -161,23 +187,18 @@ export const writesList = (step: Step): boolean => {
   }
 };
 
-/** Writes a checked template with these values, or gives `undefined` when there is a long list in them. */
-export function renderShort(
+/** Like `render`, with functions for long lists. It also says whether there was one. */
+export function renderLong(
   source: string,
   steps: readonly Step[],
   setup: Setup,
   values: unknown,
-): Rendered | undefined {
+  writeList: WriteList,
+): { readonly rendered: Rendered; readonly hasLongList: boolean } {
   const run = new Run(values, source, setup);
-  run.leaves = steps;
-  try {
-    return finish(run, steps);
-  } catch (error) {
-    if (error !== LONG_LIST) {
-      throw error;
-    }
-    return undefined;
-  }
+  run.writeList = writeList;
+  const rendered = finish(run, steps);
+  return { rendered, hasLongList: run.hasLongList };
 }
 
 /** Writes a checked template with these values. */
@@ -422,7 +443,8 @@ function choose(run: Run, step: StepOf<"if">): void {
   writeAll(run, step.otherwise);
 }
 
-function repeat(run: Run, { access, slot, body, otherwise }: StepOf<"each">): void {
+function repeat(run: Run, step: StepOf<"each">): void {
+  const { access, slot, body, otherwise } = step;
   run.count(1);
   const value = read(run, access);
   const { shape } = access;
@@ -438,12 +460,16 @@ function repeat(run: Run, { access, slot, body, otherwise }: StepOf<"each">): vo
     writeAll(run, otherwise);
     return;
   }
-  if (run.leaves !== undefined && value.length > LONG) {
-    // Without functions, nothing would be won, and what ran so far would run twice.
-    if (!run.leaves.some(writesList)) {
-      throw LONG_LIST;
+  if (run.writeList !== undefined && value.length > LONG) {
+    run.hasLongList = true;
+    const out = run.writeList(step, value, run.setup, run, run.text());
+    if (out !== undefined) {
+      run.goOn(out);
+      return;
     }
-    run.leaves = undefined;
+    // The items are written again from the first one, now to say what is wrong. No list in them may be tried again: a
+    // format or a getter of the host runs at most twice.
+    run.writeList = undefined;
   }
   const { item } = shape;
   for (const one of value as readonly unknown[]) {

@@ -3,6 +3,7 @@ import { escapeHtml, escapeInJs } from "../src/escape.ts";
 import type { Output } from "../src/index.ts";
 import { TemplateError, templates } from "../src/index.ts";
 import { Made } from "../src/parts.ts";
+import { render as renderOrdinary } from "../src/render.ts";
 
 const names = {
   first_name: "text",
@@ -443,6 +444,92 @@ describe("the engine", () => {
     written = 0;
     expect(long.render({ first_name: "x", students, papers: ["b"] }).ok).toBe(true);
     expect(written).toBe(1);
+  });
+
+  test("nothing of the host runs more than twice in one render", () => {
+    const names = {
+      first_name: "text",
+      nickname: "text",
+      students: { list: { name: "text", papers: { list: { name: "text" } } } },
+    } as const;
+    const source =
+      "{{first_name}}{{each s in students}}{{s.name}}{{each p in s.papers}}{{p.name}}{{/each}}{{/each}}{{nickname}}";
+    // The last name is missing at the end, in the list, or in the list in it.
+    for (const wrong of ["end", "list", "inner list"]) {
+      for (const [outer, inner] of [
+        [49, 1],
+        [51, 1],
+        [2, 51],
+        [51, 51],
+      ] as const) {
+        const counts = { prefix: 0, list: 0, item: 0, inner: 0 };
+        const papers = Array.from({ length: inner }, (_, index) => ({
+          get name() {
+            counts.inner++;
+            return wrong === "inner list" && index === inner - 1 ? "" : "p";
+          },
+        }));
+        const students = Array.from({ length: outer }, (_, index) => ({
+          get name() {
+            counts.item++;
+            return wrong === "list" && index === outer - 1 ? "" : "s";
+          },
+          papers: index === outer - 1 ? papers : [{ name: "p" }],
+        }));
+        const values = {
+          get first_name() {
+            counts.prefix++;
+            return "x";
+          },
+          nickname: wrong === "end" ? "" : "y",
+          get students() {
+            counts.list++;
+            return students;
+          },
+        };
+        // A new template each time, so that it is the first use.
+        const first = templates({ names, output: "text", ...place }).compile(source);
+        const result = first.render(values);
+        expect(result.ok ? [] : result.problems.map((one) => one.code)).toEqual(["missing-value"]);
+        expect(counts.prefix).toBe(1);
+        expect(counts.list).toBe(1);
+        expect(counts.item).toBeLessThanOrEqual(2 * outer);
+        expect(counts.inner).toBeLessThanOrEqual(2 * inner);
+      }
+    }
+  });
+
+  test("a long list is written like a short one, whatever is around it", () => {
+    const sources = [
+      "{{first_name}}{{each s in students}}<b>{{s.name}}</b>{{/each}}{{nickname}}",
+      '<a href="https://school.example/{{first_name}}?x={{each s in students}}{{s.name}}.{{/each}}{{nickname}}">x</a>',
+      '<a href="https://school.example/{{each s in students}}{{s.name}}/{{/each}}">{{nickname or "-"}}</a>',
+      '{{if approved}}{{each s in students}}<a href="https://school.example/{{s.name}}">{{first_name}}</a>{{/each}}{{else}}x{{/if}}',
+      '{{each s in students}}{{s.papers as "list"}}{{/each}}{{each s in students}}{{s.name}}{{/each}}',
+      "{{each s in students}}{{s.name}}{{each t in students}}{{t.name}}{{s.name}}{{/each}}{{/each}}",
+      "{{nickname}}{{each s in students}}{{s.name}}{{/each}}{{nickname}}",
+    ];
+    for (const source of sources) {
+      for (const limits of [{}, { steps: 100 }, { output: 300 }, { steps: 6000, output: 9000 }]) {
+        for (const missing of ["report", "empty"] as const) {
+          const make = () => engine("html", { limits, missing }).compile(source);
+          const { source: text, setup, steps } = Made.partsOf(make())!;
+          for (const odd of ["Ann", "a&b c", "..", "", 1]) {
+            for (const count of [50, 51, 70]) {
+              const students = Array.from({ length: count }, (_, index) => ({
+                name: index === count - 2 ? odd : "Bob",
+                papers: ["p"],
+              }));
+              const values = { first_name: "Eve", approved: true, students };
+              const wanted = renderOrdinary(text, steps, setup, values);
+              const template = make();
+              expect(template.render(values)).toEqual(wanted);
+              expect(template.render(values)).toEqual(wanted);
+            }
+          }
+        }
+      }
+    }
   });
 
   test("everything in a group that is missing is missing", () => {
