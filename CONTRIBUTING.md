@@ -19,6 +19,8 @@ bun run check
 3. `bun --check --tsconfig-override tsconfig.json`: the types.
 4. `bun test`: the tests. `bun test test/<name>.test.ts` runs one file.
 5. `bun bench/report.ts --check`: the benchmark document and the chart. `bun bench/report.ts` writes both.
+6. `bun run check:package`: builds the package, installs it in an empty project, and uses it in Bun, Node, `workerd` and
+   with the types.
 
 ## Pull requests
 

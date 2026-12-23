@@ -1,5 +1,6 @@
 {
   "name": "wordbrace",
+  "version": "0.0.0",
   "private": true,
   "description": "A small, safe template engine for text that people write: names are checked, HTML is escaped, and there are no dependencies.",
   "keywords": [
@@ -21,17 +22,33 @@
     "type": "git",
     "url": "git+https://github.com/bompus/wordbrace.git"
   },
+  "files": [
+    "dist",
+    "CHANGELOG.md"
+  ],
   "type": "module",
   "sideEffects": false,
   "exports": {
-    ".": "./src/index.ts",
-    "./build": "./src/build.ts",
-    "./runtime": "./src/runtime.ts",
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./build": {
+      "types": "./dist/build.d.ts",
+      "default": "./dist/build.js"
+    },
+    "./runtime": {
+      "types": "./dist/runtime.d.ts",
+      "default": "./dist/runtime.js"
+    },
     "./package.json": "./package.json"
   },
   "scripts": {
+    "build": "bun scripts/build.ts",
+    "prepack": "bun run build",
     "check": "bun scripts/git-env.ts bun run check:steps",
-    "check:steps": "bun install --frozen-lockfile --ignore-scripts --cwd bench && bun fmt --no-script --check && oxlint --deny-warnings . && bun --check --tsconfig-override tsconfig.json && bun test && bun bench/report.ts --check"
+    "check:steps": "bun install --frozen-lockfile --ignore-scripts --cwd bench && bun fmt --no-script --check && oxlint --deny-warnings . && bun --check --tsconfig-override tsconfig.json && bun test && bun bench/report.ts --check && bun run check:package",
+    "check:package": "bun scripts/check-package.ts"
   },
   "devDependencies": {
     "@types/bun": "1.5.0",
@@ -42,6 +59,7 @@
     "typescript": "7.1.2"
   },
   "engines": {
-    "bun": ">=1.4.4"
+    "bun": ">=1.4.4",
+    "node": ">=22"
   }
 }
