@@ -1,0 +1,301 @@
+import { decidesPlace } from "./address.ts";
+
+/**
+ * Where in the output the template is. For HTML it follows the text as a browser does, only as far as is
+ * needed to know what may stand there.
+ */
+export interface Place {
+  readonly at:
+    | "text"
+    /** In title or textarea, where tags are only text. */
+    | "plain"
+    /** In an attribute with quotes. */
+    | "attribute"
+    | "address"
+    /** Behind the name of a tag or an attribute, where only a space, "/" or ">" may follow. */
+    | "gap"
+    | "tag"
+    | "tag-name"
+    | "attribute-name"
+    | "after-name"
+    | "before-value"
+    | "bare-value"
+    | "after-value"
+    | "open"
+    | "comment"
+    | "declaration"
+    | "raw"
+    /** Behind text that is glued to a block in a tag: nobody can tell what a browser makes of it. */
+    | "lost";
+  readonly tag: string;
+  readonly attribute: string;
+  readonly quote: string;
+  /** The part of a closing tag, a comment or an address that was read so far. */
+  readonly read: string;
+  /** For an address: a value stands for all of it. For "plain": a "<" was read. For a script: "<!--". */
+  readonly whole: boolean;
+}
+
+/** Stands for any start of an address that decides where it goes. */
+const DECIDED = "#";
+
+const NOWHERE: Place = {
+  at: "text",
+  tag: "",
+  attribute: "",
+  quote: "",
+  read: "",
+  whole: false,
+};
+
+export const TEXT = NOWHERE;
+export const ADDRESS: Place = { ...NOWHERE, at: "address" };
+
+/** The elements with text in them that is not HTML. In the last two, a value is still only text. */
+const RAW = new Set(["script", "style", "iframe", "noembed", "noframes", "noscript", "xmp"]);
+const PLAIN = new Set(["title", "textarea"]);
+
+/** Where an address may stand. Others, such as in script and iframe, load what runs in the page. */
+const ADDRESSES: ReadonlyMap<string, readonly string[]> = new Map([
+  ["href", ["a", "area"]],
+  ["src", ["img", "source", "video", "audio", "track"]],
+]);
+
+/** Attributes that hold an address, a style or a document. */
+const REFUSED = new Set([
+  ..."href src srcset imagesrcset srcdoc style action formaction data poster background cite".split(
+    " ",
+  ),
+  ..."ping manifest longdesc usemap profile codebase archive classid code http-equiv".split(" "),
+]);
+
+/** What HTML sees as a space. JavaScript's `\s` has more, which HTML reads as letters. */
+const isSpace = (char: string): boolean => /[\t\n\f\r ]/.test(char);
+const isSpaceOrSlash = (char: string): boolean => char === "/" || isSpace(char);
+
+/** Goes through a piece of fixed text. */
+export function after(place: Place, text: string): Place {
+  let now = place;
+  for (const char of text) {
+    now = step(now, char);
+  }
+  return now;
+}
+
+function step(now: Place, char: string): Place {
+  switch (now.at) {
+    case "text":
+      return char === "<" ? { ...NOWHERE, at: "open" } : now;
+    case "open":
+      if (/[a-z]/i.test(char)) {
+        return { ...NOWHERE, at: "tag-name", tag: char.toLowerCase() };
+      }
+      if (char === "/" || char === "!" || char === "?") {
+        return { ...NOWHERE, at: "declaration", read: char };
+      }
+      return char === "<" ? now : NOWHERE;
+    case "declaration":
+      // "</" and a letter is a closing tag, "<!--" a comment; anything else goes on until ">".
+      if (now.read === "/" && /[a-z]/i.test(char)) {
+        return { ...NOWHERE, at: "tag-name", tag: `/${char.toLowerCase()}` };
+      }
+      if (now.read === "!-" && char === "-") {
+        return { ...NOWHERE, at: "comment", read: "start" };
+      }
+      if (char === ">") {
+        return NOWHERE;
+      }
+      return { ...now, read: now.read === "!" && char === "-" ? "!-" : "…" };
+    case "comment": {
+      // "<!-->" and "<!--->" are whole comments, and "<!--!>" is not.
+      const isStart = now.read === "start" || now.read === "start-";
+      if (char === ">" && (isStart || now.read.endsWith("--") || now.read.endsWith("--!"))) {
+        return NOWHERE;
+      }
+      if (now.read === "start" && char === "-") {
+        return { ...now, read: "start-" };
+      }
+      const read = now.read === "start" ? "" : now.read.replace("start", "");
+      return { ...now, read: (read + char).slice(-3) };
+    }
+    case "raw":
+    case "plain": {
+      const read = (now.read + char.toLowerCase()).slice(-now.tag.length - 3);
+      // Behind "<!--", a script can hold a script tag, and then "</script>" does not end it.
+      if (now.tag === "script" && read.endsWith("<!--")) {
+        return { ...now, read, whole: true };
+      }
+      if (now.tag === "script" && now.whole && /<script[\t\n\f\r />]$/.test(read)) {
+        return { ...NOWHERE, at: "lost" };
+      }
+      const end = `</${now.tag}`;
+      if (read.slice(0, -1).endsWith(end) && (char === ">" || isSpaceOrSlash(char))) {
+        return char === ">" ? NOWHERE : { ...NOWHERE, at: "tag", tag: `/${now.tag}` };
+      }
+      return { ...now, read, whole: now.whole || (now.at === "plain" && char === "<") };
+    }
+    case "tag-name":
+      if (char === ">" || isSpaceOrSlash(char)) {
+        return step({ ...now, at: "tag" }, char);
+      }
+      return { ...now, tag: now.tag + char.toLowerCase() };
+    case "gap":
+      return step({ ...now, at: char === ">" || isSpaceOrSlash(char) ? "tag" : "lost" }, char);
+    case "lost":
+      return now;
+    case "tag":
+    case "after-value":
+      if (char === ">") {
+        return inside(now.tag);
+      }
+      return isSpaceOrSlash(char)
+        ? { ...now, at: "tag" }
+        : { ...now, at: "attribute-name", attribute: char.toLowerCase() };
+    case "attribute-name":
+      if (char === "=") {
+        return { ...now, at: "before-value" };
+      }
+      if (char === ">" || char === "/") {
+        return step({ ...now, at: "tag" }, char);
+      }
+      return isSpaceOrSlash(char)
+        ? { ...now, at: "after-name" }
+        : { ...now, attribute: now.attribute + char.toLowerCase() };
+    case "after-name":
+      if (char === "=") {
+        return { ...now, at: "before-value" };
+      }
+      return isSpace(char) ? now : step({ ...now, at: "tag" }, char);
+    case "before-value":
+      if (isSpace(char)) {
+        return now;
+      }
+      if (char === '"' || char === "'") {
+        const holds = ADDRESSES.get(now.attribute)?.includes(now.tag) === true;
+        return { ...now, at: holds ? "address" : "attribute", quote: char, read: "", whole: false };
+      }
+      return char === ">" ? inside(now.tag) : { ...now, at: "bare-value" };
+    case "bare-value":
+      if (char === ">") {
+        return inside(now.tag);
+      }
+      return isSpace(char) ? { ...now, at: "tag" } : now;
+    case "attribute":
+      return char === now.quote ? { ...now, at: "after-value", quote: "" } : now;
+    case "address":
+      if (char === now.quote) {
+        return { ...now, at: "after-value", quote: "", read: "", whole: false };
+      }
+      // Once the place is decided, the rest does not matter. After "/", the next character decides. A
+      // start that is longer than any host stays undecided.
+      if (now.whole || now.read.length > 300 || (now.read !== "/" && decidesPlace(now.read))) {
+        return now;
+      }
+      return { ...now, read: now.read + char };
+  }
+}
+
+/** What comes after the ">" of a tag. */
+function inside(tag: string): Place {
+  // Nothing ends it: the rest of the document is its text.
+  if (tag === "plaintext") {
+    return { ...NOWHERE, at: "lost" };
+  }
+  if (RAW.has(tag)) {
+    return { ...NOWHERE, at: "raw", tag };
+  }
+  return PLAIN.has(tag) ? { ...NOWHERE, at: "plain", tag } : NOWHERE;
+}
+
+const TAG_PARTS = new Set([
+  "gap",
+  "tag",
+  "tag-name",
+  "attribute-name",
+  "after-name",
+  "after-value",
+]);
+
+/** Behind a block that may add attributes, such as `<option{{if chosen}} selected{{/if}}>`. */
+export function asGap(place: Place): Place {
+  return TAG_PARTS.has(place.at) ? { ...NOWHERE, at: "gap", tag: place.tag } : place;
+}
+
+/** Where two ways through a block come together, or undefined when they end in different places. */
+export function join(one: Place, other: Place): Place | undefined {
+  if (
+    one.at === other.at &&
+    one.tag === other.tag &&
+    one.attribute === other.attribute &&
+    one.quote === other.quote
+  ) {
+    if (one.read === other.read && one.whole === other.whole) {
+      return one;
+    }
+    if (one.at === "address") {
+      // Different addresses: nothing more may be added to them.
+      return decidesPlace(one.read) && decidesPlace(other.read) && !one.whole && !other.whole
+        ? one
+        : { ...one, whole: true };
+    }
+    if (one.at === "raw" || one.at === "plain") {
+      return { ...one, read: "", whole: one.whole || other.whole };
+    }
+  }
+  const [left, right] = [asGap(one), asGap(other)];
+  return left.at === "gap" && right.at === "gap" && left.tag === right.tag ? left : undefined;
+}
+
+/** Why no value may stand here, or undefined when one may. */
+export function refusal(place: Place): string | undefined {
+  switch (place.at) {
+    case "text":
+    case "address":
+      return undefined;
+    case "plain":
+      // In SVG, a title holds HTML, so a tag in it could be a real one.
+      return place.whole ? `No name can come after "<" inside <${place.tag}>.` : undefined;
+    case "attribute": {
+      const name = place.attribute;
+      if (
+        REFUSED.has(name) ||
+        name.startsWith("on") ||
+        !/^[a-z][a-z0-9_-]*$/.test(name) ||
+        /^(?:meta|param|set|animate.*)$/.test(place.tag)
+      ) {
+        return `A value cannot be used in "${name}" of <${place.tag}>, because that is not safe.`;
+      }
+      return undefined;
+    }
+    case "raw":
+      return `Names cannot be used inside <${place.tag}>.`;
+    case "lost":
+      return "It is not certain where in the HTML this is, so no value can stand here.";
+    case "comment":
+    case "declaration":
+      return "Names cannot be used inside a comment or a declaration.";
+    case "before-value":
+    case "bare-value":
+      return `Put quotes around the value of "${place.attribute}".`;
+    case "open":
+    case "tag-name":
+    case "gap":
+    case "tag":
+    case "attribute-name":
+    case "after-name":
+    case "after-value":
+      return "Inside a tag, a value can only stand between the quotes of an attribute.";
+  }
+}
+
+/** Behind a value that stands at `place`. */
+export function afterValue(place: Place, isWhole: boolean): Place {
+  if (place.at === "plain") {
+    return { ...place, read: "" };
+  }
+  if (place.at === "address" && !isWhole) {
+    // The start was decided, or no value could have stood here. What follows does not change that.
+    return { ...place, read: DECIDED };
+  }
+  return isWhole ? { ...place, whole: true } : place;
+}

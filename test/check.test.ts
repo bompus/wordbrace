@@ -1,0 +1,346 @@
+import { describe, expect, test } from "bun:test";
+import type { Output, Rules, Step } from "../src/check.ts";
+import { check } from "../src/check.ts";
+import type { Names } from "../src/names.ts";
+import { readNames } from "../src/names.ts";
+
+const names: Names = {
+  first_name: "text",
+  nickname: { kind: "text", optional: true },
+  approved: "yes-no",
+  start_date: "date",
+  grade: "number",
+  status: { kind: "choice", of: ["open", "paid"] },
+  site: "link",
+  body: "html",
+  papers: { list: "text" },
+  family: { teacher: { name: "text" }, doctor: { group: { name: "text" }, optional: true } },
+  students: {
+    list: { name: "text", nick: { kind: "text", optional: true }, papers: { list: "text" } },
+  },
+};
+
+const rules = (output: Output, more: Partial<Rules> = {}): Rules => ({
+  names: readNames(names),
+  output,
+  missing: "report",
+  formats: new Map([
+    ["long date", "date"],
+    ["list", "list"],
+    ["loud", "text"],
+  ]),
+  maxSource: 100_000,
+  maxDepth: 10,
+  ...more,
+});
+
+const mistakes = (source: string, output: Output = "text"): string[] =>
+  check(source, rules(output)).mistakes.map((one) => one.message);
+
+describe("names", () => {
+  test.each([
+    ["{{frist_name}}", 'There is no "frist_name". Did you mean "first_name"?'],
+    ["{{xyz}}", 'There is no "xyz".'],
+    ["{{constructor}}", 'There is no "constructor".'],
+    ["{{family.__proto__}}", '"family" has no "__proto__".'],
+    [
+      "{{family.teacher.nmae}}",
+      '"family.teacher" has no "nmae". Did you mean "family.teacher.name"?',
+    ],
+    ["{{first_name.x}}", '"first_name" is text, and has no "x".'],
+    [
+      "{{each student in students}}{{student.nmae}}{{/each}}",
+      '"student" has no "nmae". Did you mean "student.name"?',
+    ],
+    [
+      "{{each student in students}}{{name}}{{/each}}",
+      'There is no "name" here. Did you mean "student.name"?',
+    ],
+    [
+      "{{each student in students}}{{/each}}{{student.name}}",
+      '"student" only exists between {{each student in students}} and its {{/each}}.',
+    ],
+    [
+      "{{each student in students}}{{else}}{{student.name}}{{/each}}",
+      '"student" only exists between {{each student in students}} and its {{/each}}.',
+    ],
+    [
+      "{{each grade in papers}}{{/each}}",
+      '"grade" is a name already. Give the items of this list another name.',
+    ],
+    ["{{each x in first_name}}{{x}}{{/each}}", '"first_name" is text, not a list.'],
+  ])("%s", (source, message) => {
+    expect(mistakes(source)).toEqual([message]);
+  });
+});
+
+describe("kinds", () => {
+  test.each([
+    ["{{students}}", '"students" is a list. Use {{each student in students}} … {{/each}}.'],
+    [
+      "{{approved}}",
+      '"approved" is yes or no and cannot be printed. Use {{if approved}} … {{/if}}.',
+    ],
+    [
+      "{{family.teacher}}",
+      '"family.teacher" is a group of names. Write one of them, such as {{family.teacher.name}}.',
+    ],
+    [
+      "{{body}}",
+      '"body" is finished HTML and can only stand between tags, in a template for HTML.',
+    ],
+    ['{{first_name as "long date"}}', '"long date" is for dates, and "first_name" is text.'],
+    ['{{start_date as "longdate"}}', 'There is no format "longdate". Did you mean "long date"?'],
+    [
+      '{{students as "list"}}',
+      '"list" is for lists of text or numbers, and "students" is a list of groups.',
+    ],
+    [
+      '{{if status is "payed"}}x{{/if}}',
+      '"status" is never "payed". It can be "open" or "paid". Did you mean "paid"?',
+    ],
+    ['{{if grade is "3"}}x{{/if}}', '"is" compares text, and "grade" is a number.'],
+  ])("%s", (source, message) => {
+    expect(mistakes(source)).toEqual([message]);
+  });
+
+  test("what fits is accepted", () => {
+    const source =
+      '{{papers as "list"}} {{status as "loud"}} {{grade}} {{start_date as "long date" or "soon"}}' +
+      '{{if first_name is "x"}}{{/if}}{{if family.doctor}}{{/if}}{{if papers}}{{/if}}';
+    expect(mistakes(source)).toEqual([]);
+  });
+});
+
+test("a suggestion can replace the marked part", () => {
+  const repaired = (source: string): string => {
+    const one = check(source, rules("text")).mistakes[0]!;
+    const at = one.column - 1;
+    return source.slice(0, at) + one.suggestion + source.slice(at + one.length);
+  };
+  expect(repaired('{{first_name as "luod"}}')).toBe('{{first_name as "loud"}}');
+  expect(repaired('{{if status is "padi"}}{{/if}}')).toBe('{{if status is "paid"}}{{/if}}');
+  expect(repaired("{{family.teahcer.name}}")).toBe("{{family.teacher.name}}");
+  expect(repaired("{{first name}}")).toBe("{{first_name}}");
+});
+
+test("finished HTML stays out of text, also with a format", () => {
+  const more = { formats: new Map([["extract", "html"] as const]) };
+  expect(check('{{body as "extract"}}', rules("text", more)).mistakes).toHaveLength(1);
+  expect(check('{{body as "extract"}}', rules("html", more)).mistakes).toHaveLength(0);
+});
+
+test("a block that is not closed is still looked into", () => {
+  expect(mistakes("{{if approved}}<b title='{{xyz}}", "html")).toEqual([
+    "This {{if approved}} is never closed. Add {{/if}} where it should end.",
+    'There is no "xyz".',
+  ]);
+});
+
+test("every kind of line break counts", () => {
+  const { mistakes: found } = check("a\rb\r\nc\n {{xyz}}", rules("text"));
+  expect(found.map(({ line, column }) => [line, column])).toEqual([[4, 4]]);
+  expect(mistakes('{{"one\rtwo"}}')).toEqual(['This text has no closing ".']);
+});
+
+describe("what can be missing", () => {
+  const warnings = (source: string, more: Partial<Rules> = {}): string[] =>
+    check(source, rules("text", more)).warnings.map((one) => one.message);
+
+  test("is warned about where nothing takes its place", () => {
+    expect(warnings("{{nickname}}")).toEqual([
+      '"nickname" can be missing. Add a fallback, such as {{nickname or "…"}}.',
+    ]);
+    expect(warnings("{{family.doctor.name}}")).toHaveLength(1);
+    expect(warnings("{{if nickname}}{{else}}{{nickname}}{{/if}}")).toHaveLength(1);
+    expect(warnings('{{if nickname is not "x"}}{{nickname}}{{/if}}')).toHaveLength(1);
+  });
+
+  test.each([
+    '{{nickname or "you"}}',
+    "{{nickname or first_name}}",
+    "{{if nickname}}{{nickname}}{{/if}}",
+    '{{if nickname is "x"}}{{nickname}}{{/if}}',
+    "{{if not nickname}}{{else}}{{nickname}}{{/if}}",
+    "{{if family.doctor}}{{family.doctor.name}}{{/if}}",
+    "{{each s in students}}{{if s.nick}}{{s.nick}}{{/if}}{{/each}}",
+    "{{first_name}}",
+  ])("no warning: %s", (source) => {
+    expect(warnings(source)).toEqual([]);
+  });
+
+  test("nothing is warned about when missing values are left empty", () => {
+    expect(warnings("{{nickname}}", { missing: "empty" })).toEqual([]);
+  });
+});
+
+test("`uses` has every name, with items as their list", () => {
+  const source =
+    '{{each s in students}}{{s.nick or first_name}}{{each p in s.papers}}{{p}}{{/each}}{{else}}{{if status is "paid"}}{{/if}}{{/each}}';
+  expect(check(source, rules("text")).uses).toEqual([
+    "first_name",
+    "status",
+    "students",
+    "students.nick",
+    "students.papers",
+  ]);
+});
+
+describe("places in HTML", () => {
+  const writings = (steps: readonly Step[]): string[] =>
+    steps.flatMap((step) => {
+      switch (step.type) {
+        case "value":
+          return [step.writing];
+        case "if":
+          return [
+            ...step.branches.flatMap((one) => writings(one.body)),
+            ...writings(step.otherwise),
+          ];
+        case "each":
+          return [...writings(step.body), ...writings(step.otherwise)];
+        case "text":
+        case "address-start":
+        case "address-end":
+        default:
+          return [];
+      }
+    });
+
+  test.each([
+    ["<p>{{first_name}}</p>", ["html"]],
+    ["<p>{{body}}</p>", ["html"]],
+    ["<p title=\"{{first_name}} x\" class='{{status}}'>", ["html", "html"]],
+    ["<title>{{first_name}}</title><b>{{grade}}</b>", ["html", "html"]],
+    ['<a href="{{site}}">{{site}}</a>', ["address-whole", "html"]],
+    ['<a href="{{site or "https://school.example"}}">', ["address-whole"]],
+    [
+      '<a href="https://school.example/s/{{first_name}}?g={{grade}}">',
+      ["address-part", "address-part"],
+    ],
+    ['<a href="/s/{{first_name}}">', ["address-part"]],
+    ['<a href="mailto:{{first_name}}">', ["address-part"]],
+    ['<img src="{{site}}">', ["address-whole"]],
+    [
+      '<a href="{{if approved}}{{site}}{{else}}/x/{{grade}}{{/if}}">',
+      ["address-whole", "address-part"],
+    ],
+    ["<option{{if approved}} selected{{/if}}>{{grade}}</option>", ["html"]],
+    ['<p{{if approved}} class="x"{{else}} id=\'y\'{{/if}} title="{{grade}}">', ["html"]],
+    ["<ul>{{each s in students}}<li>{{s.name}}</li>{{/each}}</ul>", ["html"]],
+    [
+      "1 < 2 {{grade}} <!-- a > b --> {{grade}} <script>if (a < b) {}</script>{{grade}}",
+      ["html", "html", "html"],
+    ],
+    ["<script><!-- x --></script>{{grade}}", ["html"]],
+    ['<p constructor="hello">{{grade}}', ["html"]],
+    ["<!doctype html><P>{{grade}}", ["html"]],
+  ])("allowed: %s", (source, expected) => {
+    const checked = check(source, rules("html"));
+    expect(checked.mistakes).toEqual([]);
+    expect(writings(checked.steps)).toEqual(expected);
+  });
+
+  test.each([
+    "<{{first_name}}>",
+    "</{{first_name}}>",
+    "<p {{first_name}}>",
+    "<p {{first_name}}='x'>",
+    "<p title={{first_name}}>",
+    "<p title= x{{first_name}}>",
+    '<p onclick="{{first_name}}">',
+    '<p ONCLICK="{{first_name}}">',
+    '<p @click="{{first_name}}">',
+    '<p style="{{first_name}}">',
+    '<iframe srcdoc="{{first_name}}">',
+    '<iframe src="{{site}}">',
+    '<script src="{{site}}"></script>',
+    '<link href="{{site}}">',
+    '<form action="{{site}}">',
+    '<meta http-equiv="refresh" content="{{first_name}}">',
+    '<animate to="{{first_name}}">',
+    "<script>{{first_name}}</script>",
+    "<style>{{first_name}}</style>",
+    "<!-- {{first_name}} -->",
+    "<!x {{first_name}}>",
+    "<script><!-- <script> </script> --> {{first_name}}",
+    "<plaintext></plaintext>{{first_name}}",
+    "<script></script\u00a0>{{first_name}}",
+    "<svg><title><a>{{first_name}}",
+    '<p title="{{body}}">',
+    "<title>{{body}}</title>",
+    '<a href="{{first_name}}">',
+    '<a href="{{site or "javascript:x"}}">',
+    '<a href="{{site as "loud"}}">',
+    '<a href="{{site}}/more">',
+    '<a href="{{site}}{{first_name}}">',
+    '<a href="https://{{first_name}}/">',
+    '<a href="https://school.example{{first_name}}">',
+    '<a href="//{{first_name}}">',
+    '<a href="javascript:{{first_name}}">',
+    '<a href="{{if approved}}https://{{else}}/{{/if}}{{first_name}}">',
+    "<p{{if approved}}>{{/if}}{{first_name}}",
+    '<p title="{{if approved}}"{{else}}{{/if}}">',
+    "{{if approved}}<script>{{/if}}{{first_name}}</script>",
+    "{{each s in students}}<p title='{{/each}}",
+    "<p{{if approved}} x{{/if}}onclick='a b=\"{{first_name}}\"'>",
+    "<a{{if approved}}rea{{/if}} href='{{site}}'>",
+  ])("refused: %s", (source) => {
+    expect(check(source, rules("html")).mistakes.length).toBeGreaterThan(0);
+  });
+
+  test("a template for one address", () => {
+    expect(mistakes("{{site}}", "url")).toEqual([]);
+    expect(mistakes("https://school.example/{{first_name}}", "url")).toEqual([]);
+    expect(mistakes("{{site}}?x", "url")).toHaveLength(1);
+    expect(mistakes("https://{{first_name}}", "url")).toHaveLength(1);
+  });
+
+  test("text output has no places", () => {
+    expect(mistakes("<script>{{first_name}}")).toEqual([]);
+  });
+});
+
+test("a template that is too long is not read", () => {
+  const { mistakes: found } = check("x".repeat(11), rules("text", { maxSource: 10 }));
+  expect(found.map((one) => one.code)).toEqual(["too-much"]);
+});
+
+test("a long template with nothing right in it is checked quickly", () => {
+  const long = [
+    `<a href="https://${"a".repeat(99_000)}{{first_name}}">`,
+    "<".repeat(100_000),
+    "<a ".repeat(33_000),
+    "\n ".repeat(50_000),
+    "{{if approved}}{{/if}}".repeat(4500),
+    '{{"'.repeat(33_000),
+  ];
+  const start = performance.now();
+  for (const source of long) {
+    check(source, rules("html"));
+  }
+  // Each takes some milliseconds. Work that grows with the square of the length would take minutes.
+  expect(performance.now() - start).toBeLessThan(2000);
+});
+
+test("mistakes come in the order of the template", () => {
+  const { mistakes: found } = check("{{xyz}}\n{{if approved}}{{a b}}", rules("text"));
+  expect(found.map(({ line, column }) => [line, column])).toEqual([
+    [1, 3],
+    [2, 1],
+    [2, 18],
+  ]);
+});
+
+describe("names that a host declares", () => {
+  test.each([
+    [{ "a-b": "text" }, '"a-b": a name has only letters'],
+    [{ a: { in: "text" } }, '"a.in": "in" is a word of the language'],
+    [{ a: "txt" }, '"a": "txt" is not a kind'],
+    [{ a: { kind: "txt" } }, '"a": "txt" is not a kind'],
+    [{ a: { kind: "choice", of: [] } }, '"a": a choice needs a list'],
+    [{ a: { list: 3 } }, '"a": 3 is not a kind'],
+  ])("%j", (wrong, message) => {
+    expect(() => readNames(wrong as unknown as Names)).toThrow(message);
+  });
+});

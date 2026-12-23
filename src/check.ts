@@ -1,0 +1,626 @@
+import { decidesPlace, isLink } from "./address.ts";
+import type { Kind, Shape } from "./names.ts";
+import { parse } from "./parse.ts";
+import type { Place } from "./place.ts";
+import { ADDRESS, TEXT, after, afterValue, asGap, join, refusal } from "./place.ts";
+import type { Problem, ProblemCode, Span } from "./problem.ts";
+import { problemAt } from "./problem.ts";
+import { MOST_PROBLEMS } from "./scan.ts";
+import { closest } from "./suggest.ts";
+import type { Condition, NameRef, Node, Operand } from "./tree.ts";
+
+export type Output = "text" | "line" | "html" | "url";
+
+/** What a host decides about its templates, as far as checking needs it. */
+export interface Rules {
+  readonly names: ReadonlyMap<string, Shape>;
+  readonly output: Output;
+  readonly missing: "report" | "empty";
+  /** For each format, the kind that it is for. */
+  readonly formats: ReadonlyMap<string, Kind | "list">;
+  readonly maxSource: number;
+  readonly maxDepth: number;
+}
+
+/** Where a value comes from: `slot` 0 is what the host gives, and each list around it has the next. */
+export interface Access extends Span {
+  readonly slot: number;
+  readonly path: readonly string[];
+  readonly shape: Shape;
+}
+
+/** How a value is written: as it is, escaped for HTML, or as a part of an address. */
+export type Writing = "text" | "html" | "address-whole" | "address-part";
+
+/** A checked template. Every name in it is known and of a kind that fits. */
+export type Step =
+  | { readonly type: "text"; readonly text: string }
+  | ({
+      readonly type: "value";
+      /** The first one that is not missing is written. A text stands for itself. */
+      readonly parts: readonly (Access | string)[];
+      readonly format: string | undefined;
+      readonly writing: Writing;
+    } & Span)
+  | {
+      readonly type: "if";
+      readonly branches: readonly {
+        readonly access: Access;
+        readonly not: boolean;
+        readonly is: string | undefined;
+        readonly body: readonly Step[];
+      }[];
+      readonly otherwise: readonly Step[];
+    }
+  | {
+      readonly type: "each";
+      readonly access: Access;
+      readonly slot: number;
+      readonly body: readonly Step[];
+      readonly otherwise: readonly Step[];
+    }
+  /** Around the address in an attribute, which is looked at once more when it is complete. */
+  | { readonly type: "address-start" }
+  | ({ readonly type: "address-end" } & Span);
+
+export interface Checked {
+  readonly steps: readonly Step[];
+  readonly uses: readonly string[];
+  readonly mistakes: readonly Problem[];
+  readonly warnings: readonly Problem[];
+}
+
+export function check(source: string, rules: Rules): Checked {
+  const mistakes: Problem[] = [];
+  if (source.length > rules.maxSource) {
+    const message = `This template has more than ${rules.maxSource} characters.`;
+    mistakes.push(problemAt(source, { start: 0, end: 0 }, "too-much", message));
+    return { steps: [], uses: [], mistakes, warnings: [] };
+  }
+  const nodes = parse(source, rules.maxDepth, mistakes);
+  return new Checker(source, rules, mistakes).check(nodes);
+}
+
+const KIND_WORDS: Readonly<Record<Shape["kind"], string>> = {
+  text: "text",
+  number: "a number",
+  "yes-no": "yes or no",
+  date: "a date",
+  link: "a link",
+  html: "finished HTML",
+  choice: "a choice",
+  list: "a list",
+  group: "a group of names",
+};
+
+const FORMAT_WORDS: Readonly<Record<Kind | "list", string>> = {
+  text: "text",
+  number: "numbers",
+  "yes-no": "yes or no",
+  date: "dates",
+  link: "links",
+  html: "finished HTML",
+  list: "lists of text or numbers",
+};
+
+/** The text itself, without its quotes, so that a suggestion can replace it. */
+const inQuotes = ({ start, end }: Span): Span => ({ start: start + 1, end: end - 1 });
+
+const quoted = (words: readonly string[]): string => words.map((word) => `"${word}"`).join(" or ");
+
+/** A name for the items of a list, for a message: "student" for "students". */
+const itemOf = (list: string): string => {
+  const word = list.split(".").at(-1) ?? "";
+  return word.length > 3 && word.endsWith("s") ? word.slice(0, -1) : "item";
+};
+
+interface Item {
+  readonly name: string;
+  readonly shape: Shape;
+}
+
+class Checker {
+  private readonly source: string;
+  private readonly rules: Rules;
+  private readonly mistakes: Problem[];
+  private readonly warnings: Problem[] = [];
+  private readonly uses = new Set<string>();
+  /** The items of the lists around this place, the outermost first. */
+  private items: readonly Item[] = [];
+  /** Every item name in the template, with the tag of its list. */
+  private readonly allItems = new Map<string, string>();
+  /** What an `if` around this place says is filled in. */
+  private filled: ReadonlySet<string> = new Set();
+  private place: Place;
+  /** Whether tags are wrong or missing, so that nobody can say where the blocks end in the HTML. */
+  private readonly isBroken: boolean;
+  /** Where in the template the address starts that is being read. */
+  private addressAt = 0;
+
+  constructor(source: string, rules: Rules, mistakes: Problem[]) {
+    this.source = source;
+    this.rules = rules;
+    this.mistakes = mistakes;
+    this.isBroken = mistakes.length > 0;
+    this.place = rules.output === "url" ? ADDRESS : TEXT;
+  }
+
+  check(nodes: readonly Node[]): Checked {
+    this.collectItems(nodes);
+    const steps = this.steps(nodes);
+    const inOrder = (problems: readonly Problem[]): Problem[] =>
+      problems
+        .toSorted((one, other) => one.line - other.line || one.column - other.column)
+        .slice(0, MOST_PROBLEMS);
+    return {
+      steps,
+      uses: [...this.uses].sort(),
+      mistakes: inOrder(this.mistakes),
+      warnings: inOrder(this.warnings),
+    };
+  }
+
+  private collectItems(nodes: readonly Node[]): void {
+    for (const node of nodes) {
+      if (node.type === "each") {
+        this.allItems.set(node.item.path[0] ?? "", this.shown(node));
+        this.collectItems(node.body);
+        this.collectItems(node.otherwise ?? []);
+      } else if (node.type === "if") {
+        for (const branch of node.branches) {
+          this.collectItems(branch.body);
+        }
+        this.collectItems(node.otherwise ?? []);
+      }
+    }
+  }
+
+  private shown(span: Span): string {
+    return this.source.slice(span.start, span.end);
+  }
+
+  private wrong(
+    span: Span,
+    code: ProblemCode,
+    message: string,
+    more?: { readonly name?: string; readonly suggestion?: string | undefined },
+  ): undefined {
+    // Working out a place costs time, and nobody reads more mistakes than this.
+    if (this.mistakes.length < MOST_PROBLEMS) {
+      const { name, suggestion } = more ?? {};
+      const ask = suggestion === undefined ? "" : ` Did you mean "${suggestion}"?`;
+      this.mistakes.push(
+        problemAt(this.source, span, code, message + ask, {
+          ...(name === undefined ? {} : { name }),
+          ...(suggestion === undefined ? {} : { suggestion }),
+        }),
+      );
+    }
+    return undefined;
+  }
+
+  private no(...args: Parameters<Checker["wrong"]>): false {
+    this.wrong(...args);
+    return false;
+  }
+
+  private steps(nodes: readonly Node[]): readonly Step[] {
+    const steps: Step[] = [];
+    for (const node of nodes) {
+      switch (node.type) {
+        case "text":
+          this.text(node, steps);
+          break;
+        case "value":
+          this.value(node, steps);
+          break;
+        case "if":
+          this.choose(node, steps);
+          break;
+        case "each":
+          this.repeat(node, steps);
+          break;
+      }
+    }
+    return steps;
+  }
+
+  // Text and places
+
+  private text(node: Node & { readonly type: "text" }, steps: Step[]): void {
+    const { output } = this.rules;
+    if (output === "text" || output === "line") {
+      steps.push({ type: "text", text: node.text });
+      return;
+    }
+    if (this.place.at === "address" && this.place.whole && !node.text.startsWith(this.quote())) {
+      const span = { start: node.start, end: node.start + 1 };
+      this.wrong(
+        span,
+        "wrong-place",
+        "The address is complete before this. Nothing can follow it.",
+      );
+    }
+    let from = 0;
+    for (let at = 0; at < node.text.length; at++) {
+      const before = this.place.at;
+      this.place = after(this.place, node.text[at] ?? "");
+      if (before !== "address" && this.place.at === "address") {
+        steps.push(
+          { type: "text", text: node.text.slice(from, at + 1) },
+          { type: "address-start" },
+        );
+        from = at + 1;
+      } else if (before === "address" && this.place.at !== "address") {
+        if (from < at) {
+          steps.push({ type: "text", text: node.text.slice(from, at) });
+        }
+        const end = node.start + at;
+        steps.push({ type: "address-end", start: this.addressAt, end });
+        from = at;
+      }
+    }
+    if (from < node.text.length) {
+      steps.push({ type: "text", text: node.text.slice(from) });
+    }
+  }
+
+  /** What ends the address here. In a template for one address, nothing does. */
+  private quote(): string {
+    return this.place.quote === "" ? "\0" : this.place.quote;
+  }
+
+  /** Decides how a value is written at this place, and refuses it where none may stand. */
+  private writing(
+    node: Node & { readonly type: "value" },
+    parts: readonly (Access | string)[],
+  ): Writing | undefined {
+    const { output } = this.rules;
+    if (output === "text" || output === "line") {
+      return "text";
+    }
+    const { place } = this;
+    const refused = refusal(place);
+    if (refused !== undefined) {
+      return this.wrong(node, "wrong-place", refused);
+    }
+    if (place.at !== "address") {
+      this.place = afterValue(place, false);
+      return "html";
+    }
+    if (place.whole) {
+      const message = "The address is complete before this. Nothing can follow it.";
+      return this.wrong(node, "wrong-place", message);
+    }
+    if (place.read !== "") {
+      if (decidesPlace(place.read)) {
+        this.place = afterValue(place, false);
+        return "address-part";
+      }
+      const message =
+        'A value cannot choose where an address goes. Write its start as text, up to the "/" after the host.';
+      return this.wrong(node, "wrong-place", message);
+    }
+    this.place = afterValue(place, true);
+    for (const [index, part] of parts.entries()) {
+      const isFine = typeof part === "string" ? isLink(part) : part.shape.kind === "link";
+      if (!isFine) {
+        const span = [node.first, ...node.fallbacks][index] ?? node;
+        const message = `An address starts with a link or with fixed text, and ${this.shown(span)} is not a link.`;
+        return this.wrong(span, "wrong-kind", message);
+      }
+    }
+    if (node.format !== undefined) {
+      return this.wrong(
+        node.format,
+        "wrong-place",
+        "A link that is the whole address has no format.",
+      );
+    }
+    return "address-whole";
+  }
+
+  // Values
+
+  private value(node: Node & { readonly type: "value" }, steps: Step[]): void {
+    const operands = [node.first, ...node.fallbacks];
+    const parts = operands.map((operand) =>
+      operand.type === "quoted" ? operand.text : this.find(operand),
+    );
+    const format = node.format?.text;
+    if (node.format !== undefined && !this.formatFits(node.first, parts[0], node.format)) {
+      return;
+    }
+    const known = parts.filter((part) => part !== undefined);
+    const printable = known.filter((part, index) => {
+      const isFormatted = index === 0 && format !== undefined;
+      if (typeof part === "string") {
+        return true;
+      }
+      return (isFormatted && part.shape.kind !== "html") || this.canPrint(part);
+    });
+    if (printable.length < operands.length) {
+      return;
+    }
+    const writing = this.writing(node, known);
+    if (writing === undefined) {
+      return;
+    }
+    this.warnMissing(node, known);
+    const { start, end } = node;
+    steps.push({ type: "value", parts: known, format, writing, start, end });
+  }
+
+  private canPrint(access: Access): boolean {
+    const name = this.shown(access);
+    switch (access.shape.kind) {
+      case "list": {
+        const item = itemOf(name);
+        const message = `"${name}" is a list. Use {{each ${item} in ${name}}} … {{/each}}.`;
+        return this.no(access, "wrong-kind", message);
+      }
+      case "yes-no": {
+        const message = `"${name}" is yes or no and cannot be printed. Use {{if ${name}}} … {{/if}}.`;
+        return this.no(access, "wrong-kind", message);
+      }
+      case "group": {
+        const [inner] = access.shape.names.keys();
+        const message = `"${name}" is a group of names. Write one of them, such as {{${name}.${inner}}}.`;
+        return this.no(access, "wrong-kind", message);
+      }
+      case "html":
+        if (this.rules.output === "html" && this.place.at === "text") {
+          return true;
+        }
+        return this.no(
+          access,
+          "wrong-place",
+          `"${name}" is finished HTML and can only stand between tags, in a template for HTML.`,
+        );
+      case "text":
+      case "number":
+      case "date":
+      case "link":
+      case "choice":
+        return true;
+    }
+  }
+
+  private formatFits(
+    first: Operand,
+    access: Access | string | undefined,
+    format: Span & { readonly text: string },
+  ): boolean {
+    if (access === undefined) {
+      return false;
+    }
+    const kind = this.rules.formats.get(format.text);
+    if (kind === undefined) {
+      const suggestion = closest(format.text, this.rules.formats.keys());
+      const message = `There is no format "${format.text}".`;
+      return this.no(inQuotes(format), "unknown-format", message, { suggestion });
+    }
+    if (typeof access === "string") {
+      return this.no(first, "wrong-kind", "A format needs a name before it.");
+    }
+    const { shape } = access;
+    const isPlainList =
+      shape.kind === "list" && ["text", "number", "choice"].includes(shape.item.kind);
+    if (kind === "list" ? isPlainList : kind === (shape.kind === "choice" ? "text" : shape.kind)) {
+      return true;
+    }
+    const what =
+      shape.kind === "list" && kind === "list"
+        ? `a list of ${shape.item.kind === "group" ? "groups" : `${FORMAT_WORDS[shape.item.kind === "choice" ? "text" : shape.item.kind]}`}`
+        : KIND_WORDS[shape.kind];
+    const message = `"${format.text}" is for ${FORMAT_WORDS[kind]}, and "${this.shown(first)}" is ${what}.`;
+    return this.no(format, "wrong-kind", message);
+  }
+
+  private warnMissing(
+    node: Node & { readonly type: "value" },
+    parts: readonly (Access | string)[],
+  ): void {
+    const last = parts.at(-1);
+    if (
+      this.rules.missing === "empty" ||
+      this.warnings.length >= MOST_PROBLEMS ||
+      !parts.every((part) => typeof part !== "string" && this.mayBeMissing(part)) ||
+      last === undefined ||
+      typeof last === "string"
+    ) {
+      return;
+    }
+    const inner = this.source.slice(node.start + 2, node.end - 2).trim();
+    const message = `"${this.shown(last)}" can be missing. Add a fallback, such as {{${inner} or "…"}}.`;
+    const { name } = last.shape;
+    this.warnings.push(problemAt(this.source, last, "may-be-missing", message, { name }));
+  }
+
+  private mayBeMissing(access: Access): boolean {
+    if (this.filled.has(keyOf(access))) {
+      return false;
+    }
+    let names = access.slot === 0 ? this.rules.names : namesIn(this.items[access.slot - 1]?.shape);
+    if (access.shape.optional) {
+      return true;
+    }
+    return access.path.some((part, index) => {
+      const shape = names?.get(part);
+      names = namesIn(shape);
+      const path = access.path.slice(0, index + 1);
+      return shape?.optional === true && !this.filled.has(keyOf({ slot: access.slot, path }));
+    });
+  }
+
+  // Names
+
+  /** Looks a name up, and reports it when it is not there. */
+  private find(ref: NameRef): Access | undefined {
+    const [head = "", ...rest] = ref.path;
+    const slot = this.items.findIndex((item) => item.name === head) + 1;
+    const item = this.items[slot - 1];
+    let shape = item?.shape ?? this.rules.names.get(head);
+    if (shape === undefined) {
+      return this.unknown(ref, head);
+    }
+    let shown = head;
+    for (const [index, part] of rest.entries()) {
+      if (shape.kind === "list") {
+        const message = `"${shown}" is a list. Use {{each ${itemOf(shown)} in ${shown}}} … {{/each}}.`;
+        return this.wrong(ref, "wrong-kind", message);
+      }
+      if (shape.kind !== "group") {
+        const message = `"${shown}" is ${KIND_WORDS[shape.kind]}, and has no "${part}".`;
+        return this.wrong(ref, "unknown-name", message);
+      }
+      const next = shape.names.get(part);
+      if (next === undefined) {
+        const near = closest(part, shape.names.keys());
+        const after = rest.slice(index + 1);
+        const suggestion = near === undefined ? undefined : [shown, near, ...after].join(".");
+        const message = `"${shown}" has no "${part}".`;
+        return this.wrong(ref, "unknown-name", message, { name: this.shown(ref), suggestion });
+      }
+      shape = next;
+      shown += `.${part}`;
+    }
+    this.uses.add(shape.name);
+    const { start, end } = ref;
+    return { slot, path: item === undefined ? ref.path : rest, shape, start, end };
+  }
+
+  private unknown(ref: NameRef, head: string): undefined {
+    const name = this.shown(ref);
+    const list = this.allItems.get(head);
+    if (list !== undefined) {
+      const message = `"${head}" only exists between ${list} and its {{/each}}.`;
+      return this.wrong(ref, "unknown-name", message, { name });
+    }
+    // The innermost item first: a name without its item is the usual mistake.
+    const inner = this.items.toReversed().find((item) => namesIn(item.shape)?.has(head));
+    if (inner !== undefined) {
+      const suggestion = `${inner.name}.${name}`;
+      return this.wrong(ref, "unknown-name", `There is no "${name}" here.`, { name, suggestion });
+    }
+    const near = closest(head, [...this.rules.names.keys(), ...this.items.map((one) => one.name)]);
+    const suggestion = near === undefined ? undefined : [near, ...ref.path.slice(1)].join(".");
+    return this.wrong(ref, "unknown-name", `There is no "${name}".`, { name, suggestion });
+  }
+
+  // Blocks
+
+  private choose(node: Node & { readonly type: "if" }, steps: Step[]): void {
+    const start = this.place;
+    const { filled } = this;
+    const ends: Place[] = [];
+    // What the conditions before this one say when they were not true.
+    let known = filled;
+    const branches = node.branches.flatMap(({ when, body }) => {
+      const access = this.condition(when);
+      const says = access !== undefined && when.is === undefined && when.not === false;
+      const isEqual = access !== undefined && when.is !== undefined && !when.not;
+      this.filled = says || isEqual ? new Set([...known, ...keysOf(access)]) : known;
+      if (access !== undefined && when.is === undefined && when.not) {
+        known = new Set([...known, ...keysOf(access)]);
+      }
+      this.place = start;
+      const inner = this.steps(body);
+      ends.push(this.place);
+      return access === undefined
+        ? []
+        : [{ access, not: when.not, is: when.is?.text, body: inner }];
+    });
+    this.filled = known;
+    this.place = start;
+    const otherwise = this.steps(node.otherwise ?? []);
+    ends.push(this.place);
+    this.filled = filled;
+    this.meet(node, ends, start);
+    steps.push({ type: "if", branches, otherwise });
+  }
+
+  /** Goes on where all ways through a block end, or reports that they do not end in the same place. */
+  private meet(node: Span, ends: readonly Place[], start: Place): void {
+    let place: Place | undefined = ends[0];
+    for (const end of ends) {
+      place = place && join(place, end);
+    }
+    if (place === undefined && !this.isBroken) {
+      const message = `The parts of ${this.shown(node)} must end in the same place in the HTML, such as all behind the same tag or quote.`;
+      this.wrong(node, "wrong-place", message);
+    }
+    this.place = place ?? start;
+  }
+
+  private condition(when: Condition): Access | undefined {
+    const access = this.find(when.name);
+    if (access === undefined || when.is === undefined) {
+      return access;
+    }
+    const { shape } = access;
+    const name = this.shown(when.name);
+    if (shape.kind === "choice" && !shape.of.includes(when.is.text)) {
+      const suggestion = closest(when.is.text, shape.of);
+      const message = `"${name}" is never "${when.is.text}". It can be ${quoted(shape.of)}.`;
+      return this.wrong(inQuotes(when.is), "wrong-choice", message, { suggestion });
+    }
+    if (shape.kind !== "choice" && shape.kind !== "text") {
+      const message = `"is" compares text, and "${name}" is ${KIND_WORDS[shape.kind]}.`;
+      return this.wrong(when.is, "wrong-kind", message);
+    }
+    return access;
+  }
+
+  private repeat(node: Node & { readonly type: "each" }, steps: Step[]): void {
+    const access = this.find(node.list);
+    const start = this.place;
+    const name = node.item.path[0] ?? "";
+    const isTaken = this.rules.names.has(name) || this.items.some((item) => item.name === name);
+    if (isTaken) {
+      const message = `"${name}" is a name already. Give the items of this list another name.`;
+      this.wrong(node.item, "wrong-kind", message);
+    }
+    if (access !== undefined && access.shape.kind !== "list") {
+      const message = `"${this.shown(node.list)}" is ${KIND_WORDS[access.shape.kind]}, not a list.`;
+      this.wrong(node.list, "wrong-kind", message);
+    }
+    const otherwise = this.steps(node.otherwise ?? []);
+    const emptyEnd = this.place;
+    if (isTaken || access?.shape.kind !== "list") {
+      // Without its list nothing is known about the items, so the body is not looked at.
+      this.place = start;
+      return;
+    }
+    const { items } = this;
+    this.items = [...items, { name, shape: access.shape.item }];
+    this.place = asGap(start);
+    const body = this.steps(node.body);
+    this.items = items;
+    const again = join(asGap(start), this.place);
+    if (again === undefined && !this.isBroken) {
+      const message = `Each item of ${this.shown(node)} must end in the place in the HTML where it starts.`;
+      this.wrong(node, "wrong-place", message);
+    }
+    if (again === undefined) {
+      this.place = start;
+    } else {
+      this.meet(node, node.otherwise === undefined ? [start, again] : [again, emptyEnd], start);
+    }
+    steps.push({ type: "each", access, slot: items.length + 1, body, otherwise });
+  }
+}
+
+const namesIn = (shape: Shape | undefined): ReadonlyMap<string, Shape> | undefined =>
+  shape?.kind === "group" ? shape.names : undefined;
+
+const keyOf = (access: { readonly slot: number; readonly path: readonly string[] }): string =>
+  `${access.slot}:${access.path.join(".")}`;
+
+/** When a name is filled in, so is every group around it. */
+const keysOf = (access: Access): string[] =>
+  access.path.length === 0
+    ? [keyOf(access)]
+    : access.path.map((_, index) =>
+        keyOf({ slot: access.slot, path: access.path.slice(0, index + 1) }),
+      );
