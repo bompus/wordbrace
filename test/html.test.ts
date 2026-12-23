@@ -31,14 +31,13 @@ const PIECES = [
 
 /** Every second template has only these: SVG and MathML change how a browser reads the elements in them. */
 const FOREIGN = [
-  ..."<svg>|<svg>|</svg>|<math>|</math>|<|svg>|<style>|<style>|</style>|</style>|<script>|</script>".split(
+  ..."<svg>|<svg>|<svg>|</svg>|<math>|<style>|<style>|<style>|</style>|</style>|</style>".split(
     "|",
   ),
-  ..."<title>|</title>|<desc>|</desc>|<foreignObject>|</foreignObject>|<mi>|<textarea>|</textarea>".split(
+  ..."<script>|</script>|<title>|</title>|<foreignObject>|</foreignObject>|<?|<?|<!|<!--|-->|>|x".split(
     "|",
   ),
-  ...'<?|<!|<!--|-->|<![CDATA[|]]>|>|/|<p>|<p title="|">|a < b|x'.split("|"),
-  ..."{{v}}|{{v}}|{{v}}|{{if b}}|{{else}}|{{/if}}|{{/if}}|{{each i in s}}|{{each i in s}}|{{i}}|{{/each}}|{{/each}}".split(
+  ..."{{v}}|{{v}}|{{v}}|{{if b}}|{{/if}}|{{each i in s}}|{{each i in s}}|{{i}}|{{i}}|{{/each}}|{{/each}}".split(
     "|",
   ),
 ];

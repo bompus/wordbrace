@@ -649,7 +649,9 @@ class Checker {
     this.items = [...items, { name, shape: access.shape.item }];
     // Inside such an element, the item before this one can have left a "<".
     const isText = start.at === "raw" || start.at === "plain";
-    this.place = isText ? { ...start, opened: start.opened + 1 } : asGap(start);
+    this.place = isText
+      ? { ...start, opened: start.opened + 1, whole: start.whole || hasLess(node.body) }
+      : asGap(start);
     const body = this.steps(node.body);
     this.items = items;
     this.loopStart = loopStart;
@@ -680,3 +682,19 @@ const keysOf = (access: Access): string[] =>
     : access.path.map((_, index) =>
         keyOf({ slot: access.slot, path: access.path.slice(0, index + 1) }),
       );
+
+/** Whether there is a "<" anywhere in this fixed text. */
+const hasLess = (nodes: readonly Node[]): boolean =>
+  nodes.some((node) => {
+    switch (node.type) {
+      case "text":
+        return node.text.includes("<");
+      case "if":
+        return node.branches.some((one) => hasLess(one.body)) || hasLess(node.otherwise ?? []);
+      case "each":
+        return hasLess(node.body) || hasLess(node.otherwise ?? []);
+      case "value":
+      default:
+        return false;
+    }
+  });
