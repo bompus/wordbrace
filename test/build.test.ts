@@ -83,7 +83,7 @@ function makeTemplate(depth: number, items: readonly string[]): string {
         '{{n as "number"}}',
         '<a href="{{l}}">',
         '<a href="/{{a}}/{{o or n}}">',
-        '<a href="/caf&#233;/{{a}}/{{o}}">',
+        '<a href="/x/{{a}}/{{o}} ">',
       ]);
     } else if (kind < 8) {
       const when = pick([

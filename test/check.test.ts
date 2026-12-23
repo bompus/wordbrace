@@ -221,7 +221,7 @@ describe("places in HTML", () => {
     ['<a href="/s/{{first_name}}">', ["address-part"]],
     ['<a href="mailto:{{first_name}}">', ["address-part"]],
     ['<img src="{{site}}">', ["address-whole"]],
-    ['<a href="/s/{{first_name}}?a&b=1&amp;c=2&d"title="&#233;\\">', ["address-part"]],
+    ['<a href="/s/{{first_name}}?a&b=1&utm_source=2&amp;c=2&d"title="&#233;\\">', ["address-part"]],
     ['<a href="/caf&#233;\\">{{first_name}}</a>', ["html"]],
     [
       '{{each s in students}}<a href="/s/{{s.name}}">{{s.name}}</a>{{/each}}',

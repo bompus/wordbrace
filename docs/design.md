@@ -507,7 +507,8 @@ interface Problem {
   `mailto:`, `tel:`, or a single `/`, `?` or `#`; every value after that is encoded, and a part of the path
   that becomes `.` or `..` is a problem. A value can never choose the host. An
   address with a value in it may not have a backslash, a tab, a line break, or in HTML a character by its name or
-  number other than `&amp;`, because a browser reads them as something else. In HTML, the address is then escaped.
+  number other than `&amp;`, because a browser reads them as something else. A
+  list with values inside an address stands between its decided start and its end. In HTML, the address is then escaped.
 - **Limits.** Every tag and every list item counts, also items with nothing in them and items that a format
   visits. The size of the output is watched while a value is escaped, not afterwards. Formats from the host are
   trusted code: the engine checks how long their result is, and cannot stop them while they run.

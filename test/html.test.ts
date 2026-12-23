@@ -173,51 +173,90 @@ test("values land only where they may, and change nothing else", () => {
 
 test("values change only their own part of an address", () => {
   const random = randomFrom(Number(process.env.SEED ?? 20_261_223));
-  const starts = ["https://h.example", "https://h.example/", "https://h", "/", "//", ""];
+  const links = templates({
+    names: { v: "text", b: "yes-no", s: { list: { n: "text", c: "yes-no" } } },
+    output: "html",
+    locale: "en-US",
+    timeZone: "UTC",
+  });
+  const starts = [
+    "https://h.example",
+    "https://h.example/",
+    "https://h",
+    "https://",
+    "/",
+    "//",
+    "",
+  ];
   const pieces = [
-    ..."{{v}}|{{v}}|{{v}}|{{v}}|{{v}}|{{v}}|x|x".split("|"),
-    ..."/|/|/|.|.|%2|%|e|a|:|@|?|#|;| |&|&amp;|&#|&#47;|&#x2f|&#46;|&#233;|47;|&sol;|&bsol;|sol;|&Tab;|&period".split(
+    ..."{{v}}|{{v}}|{{v}}|{{v}}|{{v}}|{{v}}|x|x|x|x|x|/|/|/|/|/|.|.|%2|%|e|a|:|@|?|#|;| ".split(
+      "|",
+    ),
+    ..."&|&amp;|&#|&#47;|&#x2f|&#46;|&#233;|47;|&sol;|&bsol;|sol;|&Tab;|&period|&shy|&shy.".split(
       "|",
     ),
     ...["\\", "\t", "\n"],
   ];
-  /** The site, and how many parts the path has. */
-  const goal = (html: string): unknown => {
-    const href = (parse(html) as any).childNodes[0].childNodes[1].childNodes[0].attrs[0].value;
-    if (!URL.canParse(href, "https://page.example/dir/")) {
-      return undefined;
-    }
-    const { protocol, host, pathname } = new URL(href, "https://page.example/dir/");
-    return [protocol, host, pathname.split("/").length];
-  };
-  let accepted = 0;
-  for (let round = 0; round < 60_000; round++) {
-    const some = (most: number): string =>
-      Array.from({ length: random(most + 1) }, () => pieces[random(pieces.length)] ?? "").join("");
-    const block = [
+  const one = <T>(from: readonly T[]): T => from[random(from.length)]!;
+  const some = (most: number, more: readonly string[] = []): string =>
+    Array.from({ length: random(most + 1) }, () => one([...pieces, ...more])).join("");
+  const again = (): string => `"><a href="${one(starts)}`;
+  const inList = (): string =>
+    one([
+      () => `${some(2)}{{i.n}}${some(2)}`,
+      () =>
+        `${some(1)}{{if i.c}}${one(starts)}${some(1)}{{else}}${some(1)}{{i.n}}{{/if}}${some(1)}`,
+      () => `${some(1)}{{i.n}}${some(1)}${again()}${some(2)}`,
+      () => `${some(1)}${again()}${some(1)}{{i.n}}${some(1)}`,
+    ])();
+  const block = (): string =>
+    one([
       () => "",
       () => `{{if b}}${some(3)}{{else}}${some(3)}{{/if}}`,
-      () => `{{each i in s}}${some(2)}{{i}}${some(2)}{{/each}}`,
-    ][random(3)]!();
-    const source = `<a href="${starts[random(starts.length)]}${some(4)}${block}${some(4)}">`;
-    const checked = engine.check(source);
-    if (!checked.ok || !/\{\{[vi]\}\}/.test(source)) {
+      () => `{{each i in s}}${inList()}{{/each}}`,
+    ])();
+  /** For every link: the site, and how many parts the path has. */
+  const goals = (html: string): unknown[] => {
+    const body = (parse(html) as any).childNodes[0].childNodes[1];
+    const found: unknown[] = [];
+    const visit = (node: any): void => {
+      const href = node.attrs?.find(({ name }: any) => name === "href")?.value;
+      if (href !== undefined) {
+        const base = "https://page.example/dir/";
+        const url = URL.canParse(href, base) ? new URL(href, base) : undefined;
+        found.push(url && [url.protocol, url.host, url.pathname.split("/").length]);
+      }
+      node.childNodes?.forEach(visit);
+    };
+    visit(body);
+    return found;
+  };
+  let accepted = 0;
+  for (let round = 0; round < 90_000; round++) {
+    const source = `<a href="${one(starts)}${some(3)}${block()}${some(3)}">`;
+    const checked = links.check(source);
+    if (!checked.ok || !/\{\{(?:v|i\.n)\}\}/.test(source)) {
       continue;
     }
     accepted++;
     const b = random(2) === 0;
+    const flags = [random(2) === 0, random(2) === 0, random(2) === 0];
     const render = (value: string) =>
-      checked.template.render({ l: "", h: "", b, v: value, s: [value, value] });
+      checked.template.render({ b, v: value, s: flags.map((c) => ({ n: value, c })) });
     const calm = render(MARK);
-    const value =
-      ["..", ".", "e", "2e", "2f", "/", "//evil.example/", "sol;", "#47;", "\\"][random(10)] ?? "";
+    const hostile = ["..", ".", "e", "2e", "2f", "/", "//evil.example/", "sol;", "#47;", "\\"];
+    const value = one([...hostile, "evil.example"]);
     const wild = render(value);
     if (calm.ok && wild.ok) {
-      const [one, other] = [goal(calm.text), goal(wild.text)];
-      if (one !== undefined && other !== undefined) {
-        expect({ source, value, goal: other }).toEqual({ source, value, goal: one });
+      const [before, after] = [goals(calm.text), goals(wild.text)];
+      for (const [index, goal] of before.entries()) {
+        // An address that is none leads nowhere.
+        if (goal !== undefined && after[index] !== undefined) {
+          expect({ source, value, goal: after[index] }).toEqual({ source, value, goal });
+        }
       }
     }
   }
+  // The test is worth nothing when the checker refuses everything.
   expect(accepted).toBeGreaterThan(2000);
 });
