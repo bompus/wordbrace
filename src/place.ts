@@ -36,6 +36,10 @@ export interface Place {
   readonly whole: boolean;
   /** How many "<" were read in an element whose text is not HTML. The last one starts its closing tag. */
   readonly opened: number;
+  /** For an address: whether a value is a part of it. */
+  readonly filled: boolean;
+  /** For an address: where in the template it has something that a browser reads as something else, or -1. */
+  readonly odd: number;
 }
 
 /** Stands for any start of an address that decides where it goes. */
@@ -49,6 +53,8 @@ const NOWHERE: Place = {
   read: "",
   whole: false,
   opened: 0,
+  filled: false,
+  odd: -1,
 };
 
 /**
@@ -275,7 +281,7 @@ function step(now: Place, char: string): Place {
       return char === now.quote ? { ...now, at: "after-value", quote: "" } : now;
     case "address":
       if (char === now.quote) {
-        return { ...now, at: "after-value", quote: "", read: "", whole: false };
+        return { ...NOWHERE, at: "after-value", tag: now.tag, attribute: now.attribute };
       }
       // Once the place is decided, the rest does not matter. After "/", the next character decides. A
       // start that is longer than any host stays undecided.
@@ -330,14 +336,19 @@ export function join(one: Place, other: Place): Place | undefined {
     one.attribute === other.attribute &&
     one.quote === other.quote
   ) {
+    if (one.at === "address") {
+      const isSame = one.read === other.read && one.whole === other.whole;
+      const isDecided = decidesPlace(one.read) && decidesPlace(other.read);
+      return {
+        ...one,
+        // Different addresses: nothing more may be added to them.
+        whole: isSame ? one.whole : one.whole || other.whole || !isDecided,
+        filled: one.filled || other.filled,
+        odd: Math.max(one.odd, other.odd),
+      };
+    }
     if (one.read === other.read && one.whole === other.whole && one.opened === other.opened) {
       return one;
-    }
-    if (one.at === "address") {
-      // Different addresses: nothing more may be added to them.
-      return decidesPlace(one.read) && decidesPlace(other.read) && !one.whole && !other.whole
-        ? one
-        : { ...one, whole: true };
     }
     if (one.at === "raw" || one.at === "plain") {
       const read = unfinished(one);
@@ -405,7 +416,7 @@ export function afterValue(place: Place, isWhole: boolean): Place {
   }
   if (place.at === "address" && !isWhole) {
     // The start was decided, or no value could have stood here. What follows does not change that.
-    return { ...place, read: DECIDED };
+    return { ...place, read: DECIDED, filled: true };
   }
   return isWhole ? { ...place, whole: true } : place;
 }

@@ -170,3 +170,54 @@ test("values land only where they may, and change nothing else", () => {
   // The test is worth nothing when the checker refuses everything.
   expect(accepted).toBeGreaterThan(2000);
 });
+
+test("values change only their own part of an address", () => {
+  const random = randomFrom(Number(process.env.SEED ?? 20_261_223));
+  const starts = ["https://h.example", "https://h.example/", "https://h", "/", "//", ""];
+  const pieces = [
+    ..."{{v}}|{{v}}|{{v}}|{{v}}|{{v}}|{{v}}|x|x".split("|"),
+    ..."/|/|/|.|.|%2|%|e|a|:|@|?|#|;| |&|&amp;|&#|&#47;|&#x2f|&#46;|&#233;|47;|&sol;|&bsol;|sol;|&Tab;|&period".split(
+      "|",
+    ),
+    ...["\\", "\t", "\n"],
+  ];
+  /** The site, and how many parts the path has. */
+  const goal = (html: string): unknown => {
+    const href = (parse(html) as any).childNodes[0].childNodes[1].childNodes[0].attrs[0].value;
+    if (!URL.canParse(href, "https://page.example/dir/")) {
+      return undefined;
+    }
+    const { protocol, host, pathname } = new URL(href, "https://page.example/dir/");
+    return [protocol, host, pathname.split("/").length];
+  };
+  let accepted = 0;
+  for (let round = 0; round < 60_000; round++) {
+    const some = (most: number): string =>
+      Array.from({ length: random(most + 1) }, () => pieces[random(pieces.length)] ?? "").join("");
+    const block = [
+      () => "",
+      () => `{{if b}}${some(3)}{{else}}${some(3)}{{/if}}`,
+      () => `{{each i in s}}${some(2)}{{i}}${some(2)}{{/each}}`,
+    ][random(3)]!();
+    const source = `<a href="${starts[random(starts.length)]}${some(4)}${block}${some(4)}">`;
+    const checked = engine.check(source);
+    if (!checked.ok || !/\{\{[vi]\}\}/.test(source)) {
+      continue;
+    }
+    accepted++;
+    const b = random(2) === 0;
+    const render = (value: string) =>
+      checked.template.render({ l: "", h: "", b, v: value, s: [value, value] });
+    const calm = render(MARK);
+    const value =
+      ["..", ".", "e", "2e", "2f", "/", "//evil.example/", "sol;", "#47;", "\\"][random(10)] ?? "";
+    const wild = render(value);
+    if (calm.ok && wild.ok) {
+      const [one, other] = [goal(calm.text), goal(wild.text)];
+      if (one !== undefined && other !== undefined) {
+        expect({ source, value, goal: other }).toEqual({ source, value, goal: one });
+      }
+    }
+  }
+  expect(accepted).toBeGreaterThan(2000);
+});

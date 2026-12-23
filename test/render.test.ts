@@ -252,6 +252,9 @@ describe("HTML and addresses", () => {
     ["/s/%{{first_name}}/x", { first_name: "2e" }],
     ["/{{first_name}}/{{status}}", { first_name: "", status: "open" }],
     ["/{{first_name}}/open", {}],
+    ["/s/{{first_name}} ", { first_name: ".." }],
+    ["/s/{{first_name}}?x", { first_name: ".." }],
+    ["mailto:/{{first_name}}", { first_name: ".." }],
   ])("an address that would lead elsewhere is a problem: %s with %j", (source, values) => {
     const more = { missing: "empty" };
     const message = "With these values, the address would lead somewhere else.";
@@ -260,6 +263,8 @@ describe("HTML and addresses", () => {
   });
 
   test("dots elsewhere in an address are fine", () => {
+    expect(text("/s/{{first_name}} ?a=1", { first_name: ".." }, "url")).toBe("/s/.. ?a=1");
+    expect(text("/s?a=/{{first_name}}", { first_name: ".." }, "url")).toBe("/s?a=/..");
     expect(text("/s/a{{first_name}}?x={{first_name}}", { first_name: ".." }, "url")).toBe(
       "/s/a..?x=..",
     );

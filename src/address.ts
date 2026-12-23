@@ -14,15 +14,27 @@ export function decidesPlace(start: string): boolean {
   return /^(?:https?:\/\/[^\s/?#\\@]+[/?#]|(?:mailto|tel):|\/(?![/\\])|[?#])/i.test(start);
 }
 
+const PLAIN = /[\\\t\n\r]/;
+const PLAIN_IN_HTML = /[\\\t\n\r]|&(?!amp;)(?:#|[a-z0-9]*(?:;|$))/i;
+
+/**
+ * Where a piece of an address has something that a browser reads as something else, or -1: "\\" is read as "/", tabs
+ * and line breaks are left out, and in HTML "&#47;" is a "/". An "&" at the end can become such a character with
+ * what comes next.
+ */
+export const oddIn = (piece: string, isHtml: boolean): number =>
+  piece.search(isHtml ? PLAIN_IN_HTML : PLAIN);
+
 /** One value as a part of an address. */
 export const encodePart = (text: string): string =>
   encodeURIComponent(text.toWellFormed()).replaceAll("'", "%27");
 
 /**
  * Whether an address that was put together stays where its fixed start says. An empty value can leave "//" at
- * the start, which a browser reads as another host, and "." or ".." as a part of the path goes elsewhere.
+ * the start, which a browser reads as another host, and "." or ".." as a part of the path goes elsewhere. A
+ * browser leaves out spaces and control characters at the end.
  */
 export function staysInPlace(address: string): boolean {
-  const path = address.replace(/^https?:\/\/[^/?#]*/i, "").replace(/[?#].*$/s, "");
-  return !path.startsWith("//") && !/(?:^|\/)(?:\.|%2e){1,2}(?:\/|$)/i.test(path);
+  const path = address.replace(/^https?:\/\/[^/?#]*/i, "");
+  return !path.startsWith("//") && !/^(?:[^?#]*\/)?(?:\.|%2e){1,2}(?:[/?#]|[\0- ]*$)/i.test(path);
 }

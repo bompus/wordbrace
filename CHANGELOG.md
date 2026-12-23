@@ -11,3 +11,5 @@
 - Wrong options throw when the engine is made. The time zone is checked when there are dates or formats that the host
   adds, which can use it.
 - A wrong value in a condition is a problem, and neither the condition nor its opposite is true.
+- An address with a value in it is written plainly: without backslashes, tabs and line breaks, and in HTML with `&amp;`
+  as the only character by its name or number. A browser could read others as the end of the host.

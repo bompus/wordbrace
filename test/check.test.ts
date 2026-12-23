@@ -221,6 +221,14 @@ describe("places in HTML", () => {
     ['<a href="/s/{{first_name}}">', ["address-part"]],
     ['<a href="mailto:{{first_name}}">', ["address-part"]],
     ['<img src="{{site}}">', ["address-whole"]],
+    ['<a href="/s/{{first_name}}?a&b=1&amp;c=2&d"title="&#233;\\">', ["address-part"]],
+    ['<a href="/caf&#233;\\">{{first_name}}</a>', ["html"]],
+    [
+      '{{each s in students}}<a href="/s/{{s.name}}">{{s.name}}</a>{{/each}}',
+      ["address-part", "html"],
+    ],
+    ['<a href="/s?{{each s in students}}n={{s.name}}&amp;{{/each}}">', ["address-part"]],
+    ['<a href="/s{{each s in students}}"><a href="/x{{/each}}">', []],
     [
       '<a href="{{if approved}}{{site}}{{else}}/x/{{grade}}{{/if}}">',
       ["address-whole", "address-part"],
@@ -309,6 +317,22 @@ describe("places in HTML", () => {
     '<a href="https://school.example{{first_name}}">',
     '<a href="//{{first_name}}">',
     '<a href="javascript:{{first_name}}">',
+    '<a href="https://caf&#233;{{first_name}}">',
+    '<a href="https://school&period;{{first_name}}">',
+    '<a href="/s/{{first_name}}&#47;x">',
+    '<a href="/s/{{first_name}}\\x">',
+    '<a href="/s/%2\t{{first_name}}/x">',
+    '<a href="/s/&{{if approved}}#47;{{/if}}{{first_name}}">',
+    '<a href="/s/{{first_name}}&bs{{first_name}}ol;">',
+    '<a href="/s/{{if approved}}{{first_name}}{{else}}&sol;{{/if}}">',
+    '<a href="/s/{{each s in students}}{{if approved}}{{s.name}}{{else}}&sol;{{/if}}{{/each}}">',
+    '<a href="/s/{{each s in students}}{{s.name}}"><a href="https://caf&#233;{{/each}}">',
+    '<a href="/s/{{each s in students}}&sol;"><a href="/x/{{s.name}}{{/each}}">',
+    '<a href="/s/{{each s in students}}{{s.name}}"><a href="https://{{/each}}">',
+    '<a href="{{each s in students}}{{if s.name}}https://{{else}}/x{{s.name}}{{/if}}{{/each}}">',
+    '<a href="{{each s in students}}{{site}}{{/each}}">',
+    '<a href="{{if approved}}/&sol;{{else}}/s/{{/if}}{{first_name}}">',
+    '{{if approved}}<a href="/&sol;{{else}}<a href="/s/{{/if}}{{first_name}}">',
     '<a href="{{if approved}}https://{{else}}/{{/if}}{{first_name}}">',
     "<p{{if approved}}>{{/if}}{{first_name}}",
     '<p title="{{if approved}}"{{else}}{{/if}}">',
@@ -325,6 +349,10 @@ describe("places in HTML", () => {
     expect(mistakes("https://school.example/{{first_name}}", "url")).toEqual([]);
     expect(mistakes("{{site}}?x", "url")).toHaveLength(1);
     expect(mistakes("https://{{first_name}}", "url")).toHaveLength(1);
+    expect(mistakes("/s?a&b;c={{first_name}}", "url")).toEqual([]);
+    expect(mistakes("/s/{{first_name}}\0a\\z", "url")).toHaveLength(1);
+    expect(mistakes("{{site}}\0a", "url")).toHaveLength(1);
+    expect(mistakes("/s/{{first_name}}\\{{first_name}}\t", "url")).toHaveLength(1);
   });
 
   test("text output has no places", () => {

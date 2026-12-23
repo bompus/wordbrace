@@ -1,4 +1,4 @@
-import { decidesPlace, isLink } from "./address.ts";
+import { decidesPlace, isLink, oddIn } from "./address.ts";
 import type { Kind, Shape } from "./names.ts";
 import { parse } from "./parse.ts";
 import type { Place } from "./place.ts";
@@ -154,6 +154,10 @@ class Checker {
   private readonly placed: (Span & { readonly at: Place["at"] })[] = [];
   /** Where in the template the address starts that is being read. */
   private addressAt = 0;
+  /** The address that was refused last for what is odd in it. */
+  private refusedAt = -1;
+  /** How many addresses ended so far. */
+  private ended = 0;
 
   constructor(source: string, rules: Rules, mistakes: Problem[]) {
     this.source = source;
@@ -270,7 +274,7 @@ class Checker {
       steps.push({ type: "text", text: node.text });
       return;
     }
-    if (this.place.at === "address" && this.place.whole && !node.text.startsWith(this.quote())) {
+    if (this.place.at === "address" && this.place.whole && !this.endsAddress(node.text)) {
       const span = { start: node.start, end: node.start + 1 };
       this.wrong(
         span,
@@ -278,6 +282,7 @@ class Checker {
         "The address is complete before this. Nothing can follow it.",
       );
     }
+    this.lookForOdd(node, 0);
     let from = 0;
     for (let at = 0; at < node.text.length;) {
       const { place } = this;
@@ -295,11 +300,13 @@ class Checker {
         steps.push({ type: "text", text: node.text.slice(from, at) }, { type: "address-start" });
         this.addressAt = node.start + at;
         from = at;
+        this.lookForOdd(node, at);
       } else if (before === "address" && this.place.at !== "address") {
         // Without the quote that ends it.
         if (from < at - 1) {
           steps.push({ type: "text", text: node.text.slice(from, at - 1) });
         }
+        this.ended++;
         steps.push({ type: "address-end", start: this.addressAt, end: node.start + at - 1 });
         from = at - 1;
       }
@@ -309,9 +316,57 @@ class Checker {
     }
   }
 
-  /** What ends the address here. In a template for one address, nothing does. */
-  private quote(): string {
-    return this.place.quote === "" ? "\0" : this.place.quote;
+  /** Looks at the piece of an address that starts at `from` in this text, up to its end or the end of the text. */
+  private lookForOdd({ start, text }: Node & { readonly type: "text" }, from: number): void {
+    if (this.place.at !== "address") {
+      return;
+    }
+    const { quote } = this.place;
+    const end = quote === "" ? -1 : text.indexOf(quote, from);
+    const piece = text.slice(from, end === -1 ? undefined : end + 1);
+    const odd = oddIn(piece, this.rules.output === "html");
+    if (odd !== -1) {
+      this.place = { ...this.place, odd: start + from + odd };
+      this.refuseOdd();
+    }
+  }
+
+  /**
+   * Refuses an address with a value in it and something that a browser reads as something else. Without this, what
+   * looks like the end of the host could be a part of it.
+   */
+  private refuseOdd(): void {
+    const { at, filled, odd } = this.place;
+    if (at !== "address" || !filled || odd === -1 || this.refusedAt === this.addressAt) {
+      return;
+    }
+    this.refusedAt = this.addressAt;
+    const message =
+      this.source[odd] === "&"
+        ? 'In an address with a value in it, write "&" as "&amp;", and other characters as they are, without "&".'
+        : "An address with a value in it cannot have a backslash, a tab or a line break.";
+    this.wrong({ start: odd, end: odd + 1 }, "wrong-place", message);
+  }
+
+  /** Whether this text starts with the end of the address. In a template for one address, nothing ends it. */
+  private endsAddress(text: string): boolean {
+    return this.place.quote !== "" && text.startsWith(this.place.quote);
+  }
+
+  /**
+   * The body of a list was looked at as the first item sees it. In an address, the items after it start with what an
+   * item left there. That is safe when the start of the address was decided before the list, and no item ends it.
+   */
+  private refuseRestart(node: Span, start: Place, ended: number, placed: Checker["placed"]): void {
+    if (
+      start.at === "address" &&
+      placed.some(({ at }) => at === "address") &&
+      (this.ended !== ended || start.whole || !decidesPlace(start.read))
+    ) {
+      const message =
+        "A list with values in an address needs the start of the address before it, and the end behind it.";
+      this.wrong(node, "wrong-place", message);
+    }
   }
 
   /** Decides how a value is written at this place, and refuses it where none may stand. */
@@ -340,6 +395,7 @@ class Checker {
     if (place.read !== "") {
       if (decidesPlace(place.read)) {
         this.place = afterValue(place, false);
+        this.refuseOdd();
         return "address-part";
       }
       const message =
@@ -606,6 +662,7 @@ class Checker {
       this.wrong(node, "wrong-place", message);
     }
     this.place = place ?? start;
+    this.refuseOdd();
   }
 
   private condition(when: Condition): Access | undefined {
@@ -675,8 +732,11 @@ class Checker {
     this.items = [...items, { name, shape: access.shape.item }];
     this.place = asGap(start);
     const placedBefore = this.placed.length;
+    const { ended } = this;
     const body = this.steps(node.body);
-    this.leftBehind(start, this.placed.slice(placedBefore));
+    const placed = this.placed.slice(placedBefore);
+    this.leftBehind(start, placed);
+    this.refuseRestart(node, start, ended, placed);
     this.items = items;
     this.loopStart = loopStart;
     const again = join(asGap(start), this.place);
