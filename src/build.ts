@@ -126,7 +126,10 @@ export function wordbrace(
       const paths = [...known].map((one) => one.replaceAll(/[.*+?^${}()|[\]\\]/g, "\\$&"));
       const filter = new RegExp(`^(?:${paths.join("|")})$`);
       build.onLoad({ filter }, async ({ path: source }) => {
-        const worker = Bun.fileURLToPath(new URL("build-worker.ts", import.meta.url));
+        // Beside this file, in the source and in the package.
+        const worker = Bun.fileURLToPath(
+          new URL(`build-worker${path.extname(import.meta.url)}`, import.meta.url),
+        );
         const { promise, resolve, reject } = Promise.withResolvers<string>();
         const child = Bun.spawn([process.execPath, worker, source, JSON.stringify(options)], {
           stdout: "ignore",
