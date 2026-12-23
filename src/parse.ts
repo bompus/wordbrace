@@ -308,23 +308,28 @@ class Parser {
   }
 
   private value(tag: Tag): void {
-    const tokens = [...tag.tokens];
-    const first = this.operand(tag, tokens.shift());
+    const { tokens } = tag;
+    const first = this.operand(tag, tokens[0]);
     if (first === undefined) {
       return;
     }
     let format: Quoted | undefined;
     const fallbacks: Operand[] = [];
-    for (let word = tokens.shift(); word !== undefined; word = tokens.shift()) {
+    for (let at = 1; at < tokens.length; at += 2) {
+      const word = tokens[at];
+      const next = tokens[at + 1];
+      if (word === undefined) {
+        return;
+      }
       const is = wordOf(word);
       if (is === "or") {
-        const next = this.operand(word, tokens.shift());
-        if (next === undefined) {
+        const fallback = this.operand(word, next);
+        if (fallback === undefined) {
           return;
         }
-        fallbacks.push(next);
+        fallbacks.push(fallback);
       } else if (is === "as") {
-        const name = tokens.shift();
+        const name = next;
         if (name?.type !== "quoted") {
           this.bad(word, 'After "as" comes a format in quotes, such as "long date".');
           return;
@@ -335,7 +340,7 @@ class Parser {
           return;
         }
         format = name;
-      } else if (first.type === "name" && word.type === "name" && word === tag.tokens[1]) {
+      } else if (first.type === "name" && word.type === "name" && at === 1) {
         const joined = `${this.shown(first)}_${this.shown(word)}`;
         const span = { start: first.start, end: word.end };
         this.bad(span, `"${this.shown(span)}" is two words. A name is one word.`, joined);

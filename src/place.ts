@@ -73,13 +73,81 @@ const REFUSED = new Set([
 const isSpace = (char: string): boolean => /[\t\n\f\r ]/.test(char);
 const isSpaceOrSlash = (char: string): boolean => char === "/" || isSpace(char);
 
-/** Goes through a piece of fixed text. */
-export function after(place: Place, text: string): Place {
-  let now = place;
-  for (const char of text) {
-    now = step(now, char);
+const SIMPLE_TAG = /<(\/?[a-zA-Z][a-zA-Z0-9]*)>/y;
+const TAG_NAME = /[^\t\n\f\r />]*/y;
+const ATTRIBUTE_NAME = /[^\t\n\f\r />=]*/y;
+
+/**
+ * Goes on through fixed text from `at`, to the next character that can change the place, and past it. Most text
+ * is between tags or in attributes, where only one character matters.
+ */
+export function advance(
+  place: Place,
+  text: string,
+  at: number,
+): { readonly place: Place; readonly at: number } {
+  switch (place.at) {
+    case "text": {
+      const start = text.indexOf("<", at);
+      if (start === -1) {
+        return { place, at: text.length };
+      }
+      // Most tags have nothing but a name.
+      SIMPLE_TAG.lastIndex = start;
+      const tag = SIMPLE_TAG.exec(text);
+      return tag === null
+        ? { place: step(place, "<"), at: start + 1 }
+        : { place: inside((tag[1] ?? "").toLowerCase()), at: start + tag[0].length };
+    }
+    case "attribute":
+      return jump(place, text, place.quote, at);
+    case "address":
+      return place.whole || (place.read !== "/" && decidesPlace(place.read))
+        ? jump(place, text, place.quote, at)
+        : { place: step(place, text[at] ?? ""), at: at + 1 };
+    case "tag-name": {
+      const name = read(TAG_NAME, text, at);
+      return name === ""
+        ? { place: step(place, text[at] ?? ""), at: at + 1 }
+        : { place: { ...place, tag: place.tag + name.toLowerCase() }, at: at + name.length };
+    }
+    case "attribute-name": {
+      const name = read(ATTRIBUTE_NAME, text, at);
+      const attribute = place.attribute + name.toLowerCase();
+      return name === ""
+        ? { place: step(place, text[at] ?? ""), at: at + 1 }
+        : { place: { ...place, attribute }, at: at + name.length };
+    }
+    case "lost":
+      return { place, at: text.length };
+    case "plain":
+    case "gap":
+    case "tag":
+    case "after-name":
+    case "before-value":
+    case "bare-value":
+    case "after-value":
+    case "open":
+    case "comment":
+    case "declaration":
+    case "raw":
+      return { place: step(place, text[at] ?? ""), at: at + 1 };
   }
-  return now;
+}
+
+function read(pattern: RegExp, text: string, at: number): string {
+  pattern.lastIndex = at;
+  return pattern.exec(text)?.[0] ?? "";
+}
+
+function jump(
+  place: Place,
+  text: string,
+  to: string,
+  at: number,
+): { readonly place: Place; readonly at: number } {
+  const next = to === "" ? -1 : text.indexOf(to, at);
+  return next === -1 ? { place, at: text.length } : { place: step(place, to), at: next + 1 };
 }
 
 function step(now: Place, char: string): Place {

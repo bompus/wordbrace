@@ -2,7 +2,7 @@ import { decidesPlace, isLink } from "./address.ts";
 import type { Kind, Shape } from "./names.ts";
 import { parse } from "./parse.ts";
 import type { Place } from "./place.ts";
-import { ADDRESS, TEXT, after, afterValue, asGap, join, refusal } from "./place.ts";
+import { ADDRESS, TEXT, advance, afterValue, asGap, join, refusal } from "./place.ts";
 import type { Problem, ProblemCode, Span } from "./problem.ts";
 import { problemAt } from "./problem.ts";
 import { MOST_PROBLEMS } from "./scan.ts";
@@ -148,10 +148,12 @@ class Checker {
   check(nodes: readonly Node[]): Checked {
     this.collectItems(nodes);
     const steps = this.steps(nodes);
-    const inOrder = (problems: readonly Problem[]): Problem[] =>
-      problems
-        .toSorted((one, other) => one.line - other.line || one.column - other.column)
-        .slice(0, MOST_PROBLEMS);
+    const inOrder = (problems: readonly Problem[]): readonly Problem[] =>
+      problems.length < 2
+        ? problems
+        : problems
+            .toSorted((one, other) => one.line - other.line || one.column - other.column)
+            .slice(0, MOST_PROBLEMS);
     return {
       steps,
       uses: [...this.uses].sort(),
@@ -242,22 +244,22 @@ class Checker {
       );
     }
     let from = 0;
-    for (let at = 0; at < node.text.length; at++) {
+    for (let at = 0; at < node.text.length;) {
       const before = this.place.at;
-      this.place = after(this.place, node.text[at] ?? "");
+      const next = advance(this.place, node.text, at);
+      this.place = next.place;
+      ({ at } = next);
       if (before !== "address" && this.place.at === "address") {
-        steps.push(
-          { type: "text", text: node.text.slice(from, at + 1) },
-          { type: "address-start" },
-        );
-        from = at + 1;
-      } else if (before === "address" && this.place.at !== "address") {
-        if (from < at) {
-          steps.push({ type: "text", text: node.text.slice(from, at) });
-        }
-        const end = node.start + at;
-        steps.push({ type: "address-end", start: this.addressAt, end });
+        steps.push({ type: "text", text: node.text.slice(from, at) }, { type: "address-start" });
+        this.addressAt = node.start + at;
         from = at;
+      } else if (before === "address" && this.place.at !== "address") {
+        // Without the quote that ends it.
+        if (from < at - 1) {
+          steps.push({ type: "text", text: node.text.slice(from, at - 1) });
+        }
+        steps.push({ type: "address-end", start: this.addressAt, end: node.start + at - 1 });
+        from = at - 1;
       }
     }
     if (from < node.text.length) {
@@ -323,32 +325,43 @@ class Checker {
   // Values
 
   private value(node: Node & { readonly type: "value" }, steps: Step[]): void {
-    const operands = [node.first, ...node.fallbacks];
-    const parts = operands.map((operand) =>
-      operand.type === "quoted" ? operand.text : this.find(operand),
-    );
-    const format = node.format?.text;
-    if (node.format !== undefined && !this.formatFits(node.first, parts[0], node.format)) {
+    const first = this.operand(node.first);
+    if (node.format !== undefined && !this.formatFits(node.first, first, node.format)) {
       return;
     }
-    const known = parts.filter((part) => part !== undefined);
-    const printable = known.filter((part, index) => {
-      const isFormatted = index === 0 && format !== undefined;
-      if (typeof part === "string") {
-        return true;
+    const isFormatted = node.format !== undefined;
+    const parts: (Access | string)[] = [];
+    if (first !== undefined && this.isPrintable(first, isFormatted)) {
+      parts.push(first);
+    }
+    for (const fallback of node.fallbacks) {
+      const part = this.operand(fallback);
+      if (part !== undefined && this.isPrintable(part, false)) {
+        parts.push(part);
       }
-      return (isFormatted && part.shape.kind !== "html") || this.canPrint(part);
-    });
-    if (printable.length < operands.length) {
+    }
+    if (parts.length <= node.fallbacks.length) {
       return;
     }
-    const writing = this.writing(node, known);
+    const writing = this.writing(node, parts);
     if (writing === undefined) {
       return;
     }
-    this.warnMissing(node, known);
+    if (this.rules.missing === "report") {
+      this.warnMissing(node, parts);
+    }
     const { start, end } = node;
-    steps.push({ type: "value", parts: known, format, writing, start, end });
+    steps.push({ type: "value", parts, format: node.format?.text, writing, start, end });
+  }
+
+  private operand(operand: Operand): Access | string | undefined {
+    return operand.type === "quoted" ? operand.text : this.find(operand);
+  }
+
+  private isPrintable(part: Access | string, isFormatted: boolean): boolean {
+    return (
+      typeof part === "string" || (isFormatted && part.shape.kind !== "html") || this.canPrint(part)
+    );
   }
 
   private canPrint(access: Access): boolean {
@@ -423,7 +436,6 @@ class Checker {
   ): void {
     const last = parts.at(-1);
     if (
-      this.rules.missing === "empty" ||
       this.warnings.length >= MOST_PROBLEMS ||
       !parts.every((part) => typeof part !== "string" && this.mayBeMissing(part)) ||
       last === undefined ||

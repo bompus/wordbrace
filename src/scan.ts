@@ -90,7 +90,12 @@ function readTag(
     NAME.lastIndex = at;
     const name = NAME.exec(source)?.[0];
     if (name !== undefined) {
-      tokens.push({ type: "name", path: name.split("."), start: at, end: at + name.length });
+      tokens.push({
+        type: "name",
+        path: name.includes(".") ? name.split(".") : [name],
+        start: at,
+        end: at + name.length,
+      });
       at += name.length;
       continue;
     }
