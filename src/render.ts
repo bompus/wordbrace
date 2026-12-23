@@ -339,6 +339,8 @@ function write(run: Run, { writing }: StepOf<"value">, text: string): void {
     run.add(text);
     return;
   }
+  // Escaping makes a text longer, never shorter, so a text that does not fit is not escaped, or looked at.
+  run.fit(text.length);
   if (writing === "address-part") {
     if (isPlainPart(text)) {
       run.add(text);
@@ -346,8 +348,6 @@ function write(run: Run, { writing }: StepOf<"value">, text: string): void {
     }
     run.isLoose = true;
   }
-  // Escaping makes a text longer, never shorter, so a text that does not fit is not escaped.
-  run.fit(text.length);
   const plain = writing === "address-part" ? encodePart(text) : text;
   run.add(writing === "html" || run.setup.output === "html" ? escapeHtml(plain) : plain);
 }

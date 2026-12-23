@@ -155,7 +155,7 @@ stops the build. When all your templates are built, the program does not contain
   `define` or because of its target, does not hold there. So write no template that depends on such a name, also not
   on `process.env.NODE_ENV`; choose between two templates in the code that uses them.
 - **Another build tool, or templates from a config:** `toModule({ studentTitle })` from `wordbrace/build` returns the
-  module as text.
+  module as text. Make it again when you update Wordbrace: a module works with the version that wrote it.
 
 ## Limits
 
