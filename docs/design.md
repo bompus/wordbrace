@@ -474,7 +474,8 @@ interface Problem {
   A date without a format uses `"date"`. The host adds others, such as for money. A date without a time,
   such as `2027-01-05`, never moves to another day because of a time zone.
 - **Stored templates** are kept as text and checked again when loaded, which also finds names that no longer
-  exist. The host keeps the checked template in memory. There is no second stored form.
+  exist. The host keeps the template; its checked form goes when memory is needed and is read again. There is no
+  second stored form.
 - **The build step** is `wordbrace/build`, for templates that are known at build time. A file exports checked
   templates by name, and a plugin for `Bun.build` puts a function in the place of each. [The guide](guide.md) shows
   how. `compile` is `check` for templates in code: it returns the template, and throws with all mistakes if there is
@@ -482,9 +483,9 @@ interface Problem {
   stops the build. The text of a template gets into the code only as quoted text. A host that makes its templates from
   other data, such as a config, calls `toModule(templates)` and gets the module as text. Formats from the host come
   from a module of the host, because functions cannot be written into the result.
-- **One behavior.** The function of a template does only ordinary work. As soon as a value is missing or wrong or a
-  limit is reached, it stops, and the ordinary renderer does all of it and says what is wrong. A random test compares
-  both ways.
+- **One behavior.** The function of a template, made by the build step or while a template is in use, does only
+  ordinary work. As soon as a value is missing or wrong or a limit is reached, it stops, and the ordinary renderer does
+  all of it and says what is wrong. A random test compares both ways.
 
 ### Safety
 
