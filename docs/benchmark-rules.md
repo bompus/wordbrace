@@ -52,10 +52,11 @@ tag that calls a function, and no template here has one.
 | Memory                   | Peak memory of a process that renders e-mail 4 repeatedly, and heap kept by 1,000 different templates                                                                          |
 | Size                     | Minified and gzip-compressed bundle from `bun build`, for everything and for rendering only                                                                                    |
 
-- Runtimes: the newest stable Bun, and the newest `workerd` run locally. Generated code that needs
-  `new Function` is reported as "does not run" in a `workerd` request; it is not measured somewhere else
+- Runtimes: the newest stable Bun, a program that it compiled with `bun build --compile --aot`, and the newest
+  `workerd` run locally. Generated code that needs
+  `new Function` is reported as "does not run" in a `workerd` request and in a compiled program that forbids it; it is not measured somewhere else
   instead.
-- In Bun, Tinybench times the operations. The engines take turns in one process in short blocks of a few
+- In Bun and in the compiled program, Tinybench times the operations. The engines take turns in one process in short blocks of a few
   milliseconds, in an order that rotates and reverses, for at least 60 passes. The compared figure is the
   fastest tenth of the blocks; the median is shown beside it.
 - In `workerd`, oha sends requests to a local server, one at a time. For repeated use, one request renders a
