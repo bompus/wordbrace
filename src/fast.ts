@@ -1,7 +1,7 @@
 import { encodePart, isPlainPart, staysInPlace } from "./address.ts";
 import type { Access, Step } from "./check.ts";
 import { escapeHtml } from "./escape.ts";
-import type { Setup, WriteList } from "./render.ts";
+import type { MakeList, Setup } from "./render.ts";
 import { NOT_IN_A_LINE, writesList } from "./render.ts";
 import { isMet, readOne, stateOf, textOf } from "./values.ts";
 
@@ -66,27 +66,29 @@ export function makeFast(
   };
 }
 
-/** Functions for one list, used once. See `WriteList`. */
-export const writeLongList: WriteList = (step, items, setup, run, out) => {
+/** Functions for one list, for the ordinary renderer. */
+export const makeLongList: MakeList = (step, setup) => {
   if (writesList(step)) {
     return undefined;
   }
   const write = new Maker(setup).items(step);
-  const { slots, steps, addressAt, hasPart, isLoose } = run;
-  const state: State = { values: slots[0], slots, steps, addressAt, hasPart, isLoose };
-  try {
-    const all = write(state, items, out);
-    run.steps = state.steps;
-    run.addressAt = state.addressAt;
-    run.hasPart = state.hasPart;
-    run.isLoose = state.isLoose;
-    return all;
-  } catch (error) {
-    if (error !== LEAVE) {
-      throw error;
+  return (items, run, out) => {
+    const { slots, steps, addressAt, hasPart, isLoose } = run;
+    const state: State = { values: slots[0], slots, steps, addressAt, hasPart, isLoose };
+    try {
+      const all = write(state, items, out);
+      run.steps = state.steps;
+      run.addressAt = state.addressAt;
+      run.hasPart = state.hasPart;
+      run.isLoose = state.isLoose;
+      return all;
+    } catch (error) {
+      if (error !== LEAVE) {
+        throw error;
+      }
+      return undefined;
     }
-    return undefined;
-  }
+  };
 };
 
 function endAddress(state: State, out: string): string {

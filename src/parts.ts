@@ -1,6 +1,6 @@
 import type { Rules, Step } from "./check.ts";
 import { check } from "./check.ts";
-import { makeFast, writeLongList } from "./fast.ts";
+import { makeFast, makeLongList } from "./fast.ts";
 import type { KnownFormat } from "./formats.ts";
 import type { Rendered, Setup } from "./render.ts";
 import { render, renderLong } from "./render.ts";
@@ -75,7 +75,7 @@ export class Made {
           this.#read(),
           setup,
           values,
-          writeLongList,
+          makeLongList,
         );
         if (hasLongList) {
           // Functions for all of it are worth it at the next use.

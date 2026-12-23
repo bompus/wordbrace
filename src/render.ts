@@ -34,16 +34,17 @@ export interface ListState {
 }
 
 /**
- * Writes the items of a list behind this text, with functions made for it. Gives `undefined` when anything is out of
- * the ordinary, and has then changed nothing but the slots of the list and of those in it.
+ * Writes the items of a list behind this text. Gives `undefined` when anything is out of the ordinary, and has then
+ * changed nothing but the slots of the list and of those in it.
  */
 export type WriteList = (
-  step: StepOf<"each">,
   items: readonly unknown[],
-  setup: Setup,
   state: ListState,
   out: string,
 ) => string | undefined;
+
+/** Makes functions that write one list, or gives `undefined` when that list cannot have any. */
+export type MakeList = (step: StepOf<"each">, setup: Setup) => WriteList | undefined;
 
 /** What one render knows. */
 class Run implements ListState {
@@ -61,9 +62,10 @@ class Run implements ListState {
   /** Whether anything in it is not plain, so that it has to be looked at when it is complete. */
   isLoose = false;
   problems: Map<string, Problem> | undefined;
-  /** Writes long lists faster, until it leaves one to this renderer. */
-  writeList: WriteList | undefined;
-  hasLongList = false;
+  /** Makes functions for long lists, until those of one leave it to this renderer. */
+  makeList: MakeList | undefined;
+  /** The functions made so far: a list in another list comes again for each item of that one. */
+  readonly made = new Map<Step, WriteList | undefined>();
 
   constructor(values: unknown, source: string, setup: Setup) {
     this.slots = [values];
@@ -193,12 +195,12 @@ export function renderLong(
   steps: readonly Step[],
   setup: Setup,
   values: unknown,
-  writeList: WriteList,
+  makeList: MakeList,
 ): { readonly rendered: Rendered; readonly hasLongList: boolean } {
   const run = new Run(values, source, setup);
-  run.writeList = writeList;
+  run.makeList = makeList;
   const rendered = finish(run, steps);
-  return { rendered, hasLongList: run.hasLongList };
+  return { rendered, hasLongList: run.made.size > 0 };
 }
 
 /** Writes a checked template with these values. */
@@ -460,16 +462,21 @@ function repeat(run: Run, step: StepOf<"each">): void {
     writeAll(run, otherwise);
     return;
   }
-  if (run.writeList !== undefined && value.length > LONG) {
-    run.hasLongList = true;
-    const out = run.writeList(step, value, run.setup, run, run.text());
-    if (out !== undefined) {
-      run.goOn(out);
-      return;
+  if (run.makeList !== undefined && value.length > LONG) {
+    if (!run.made.has(step)) {
+      run.made.set(step, run.makeList(step, run.setup));
     }
-    // The items are written again from the first one, now to say what is wrong. No list in them may be tried again: a
-    // format or a getter of the host runs at most twice.
-    run.writeList = undefined;
+    const write = run.made.get(step);
+    if (write !== undefined) {
+      const out = write(value, run, run.text());
+      if (out !== undefined) {
+        run.goOn(out);
+        return;
+      }
+      // The items are written again from the first one, now to say what is wrong. No list in them may be tried again: a
+      // format or a getter of the host runs at most twice.
+      run.makeList = undefined;
+    }
   }
   const { item } = shape;
   for (const one of value as readonly unknown[]) {

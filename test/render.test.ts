@@ -2,8 +2,9 @@ import { describe, expect, test } from "bun:test";
 import { escapeHtml, escapeInJs } from "../src/escape.ts";
 import type { Output } from "../src/index.ts";
 import { TemplateError, templates } from "../src/index.ts";
+import { makeLongList } from "../src/fast.ts";
 import { Made } from "../src/parts.ts";
-import { render as renderOrdinary } from "../src/render.ts";
+import { render as renderOrdinary, renderLong } from "../src/render.ts";
 
 const names = {
   first_name: "text",
@@ -496,6 +497,27 @@ describe("the engine", () => {
         expect(counts.item).toBeLessThanOrEqual(2 * outer);
         expect(counts.inner).toBeLessThanOrEqual(2 * inner);
       }
+    }
+  });
+
+  test("functions for a long list in another list are made once", () => {
+    const template = engine("html").compile(
+      "{{each s in students}}{{each p in s.papers}}{{p}}{{/each}}{{/each}}",
+    );
+    const { source, steps, setup } = Made.partsOf(template)!;
+    for (const [count, wanted] of [
+      [50, 0],
+      [51, 1],
+    ] as const) {
+      const papers = Array.from({ length: count }, () => "a&b");
+      const values = { students: Array.from({ length: 30 }, () => ({ name: "x", papers })) };
+      let made = 0;
+      const { rendered } = renderLong(source, steps, setup, values, (step, how) => {
+        made++;
+        return makeLongList(step, how);
+      });
+      expect(made).toBe(wanted);
+      expect(rendered).toEqual(renderOrdinary(source, steps, setup, values));
     }
   });
 
