@@ -30,6 +30,9 @@ a group is not allowed. An engine that cannot do a template is listed as "not su
   and `<`, because engines write the others in different ways: LiquidJS writes `"` as `&#34;` and
   Tempura leaves `>` alone. The first version of this rule also allowed `>` and `"`; the exploratory run
   showed that this was wrong.
+- The timed part ends when the text is whole: one character in the middle of the result is read. Engines
+  in JavaScript can return a chain of pieces that is joined only when somebody reads it. This rule was added
+  after the first exploratory run, which had missed that work.
 - An engine that cannot escape HTML is shown apart and is not compared with the others on HTML.
 - HTML escaping is on in every engine, and so are its limits, if it has them. Results with the limits off
   may be added, and are labeled.

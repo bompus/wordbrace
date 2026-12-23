@@ -244,31 +244,66 @@ Ordered by the last column, best first.
 
 | Engine                  | Works without `new Function` | Title, repeated ↑ | Title, first use ↑ | List of 10, first use ↑ | List of 10, repeated ↑ |
 | ----------------------- | ---------------------------- | ----------------- | ------------------ | ----------------------- | ---------------------- |
-| **Throwaway**           | yes                          | 10,350,000        | 1,860,000          | 453,000                 | 1,130,000              |
-| _Hand-written function_ | not an engine                | 37,600,000        |                    |                         | 2,460,000              |
-| Tempura                 | no                           | 13,700,000        | 998,000            | 371,000                 | 1,850,000              |
-| Eta                     | no                           | 5,630,000         | 698,000            | 255,000                 | 895,000                |
-| Mustache                | yes                          | 3,960,000         | 610,000            | 157,000                 | 629,000                |
-| Handlebars              | no                           | 2,710,000         | 38,900             | 10,800                  | 478,000                |
-| LiquidJS                | yes                          | 2,000,000         | 441,000            | 87,900                  | 175,000                |
-| Goatee                  | yes                          | 580,000           | 562,000            | 133,000                 | 137,000                |
+| **Throwaway**           | yes                          | 6,700,000         | 1,570,000          | 377,000                 | 731,000                |
+| _Hand-written function_ | not an engine                | 16,100,000        |                    |                         | 1,290,000              |
+| Tempura                 | no                           | 8,160,000         | 903,000            | 312,000                 | 1,050,000              |
+| Eta                     | no                           | 4,960,000         | 636,000            | 237,000                 | 758,000                |
+| Mustache                | yes                          | 3,310,000         | 563,000            | 137,000                 | 427,000                |
+| Handlebars              | no                           | 2,470,000         | 35,600             | 10,200                  | 415,000                |
+| LiquidJS                | yes                          | 1,840,000         | 409,000            | 79,100                  | 160,000                |
+| Goatee                  | yes                          | 552,000           | 534,000            | 123,000                 | 123,000                |
 
 Goatee generates code only for tags that call a function, and these templates have none.
 model-language and @huggingface/jinja did not escape HTML, so they did less work and are not in the table.
 Even so, the throwaway was faster than both in all four columns. The throwaway ran twice under two names,
-and the two differed by up to 2%.
+and the two differed by up to 3%.
+
+An earlier version of this table had higher numbers. Bun can return a long text as a chain of pieces and join
+them only when somebody reads it, and that joining was not timed. Now every engine has to finish its text.
 
 What it shows:
 
 - Without `new Function` there is room to be faster than the engines that also work without it: here about
-  1.8 times as fast as Mustache and 6.5 times as fast as LiquidJS for the repeated list.
-- At repeated use, generated code stays ahead: Tempura was 1.6 times as fast as the throwaway for the list.
-  Only our build step could close that gap.
-- Escaping HTML takes a large part of the time. In a first attempt Tempura was faster than the hand-written
-  function for the list, because its escape function was better than ours. The table is from the run after
-  that was improved.
+  1.7 times as fast as Mustache and 4.6 times as fast as LiquidJS for the repeated list.
+- At repeated use, generated code stays ahead: Tempura was 1.4 times as fast as the throwaway for the list,
+  and Eta was about equal. Our build step could close that gap.
+- At first use, the throwaway was the fastest in both templates.
 - A speed goal that we can state honestly is "the fastest for stored templates, where no code can be
   generated", and "close to Tempura" for the build step.
+
+### Ideas from Rust engines
+
+Sailfish, Askama, Maud and Markup turn templates into Rust while the program is built, so most of their
+speed belongs to our build step. Ramhorns, MiniJinja and TinyTemplate read templates while running, as
+Wordbrace must. Their sources were read, and what can exist in JavaScript was tried in the throwaway.
+
+| Idea                                                                | From                              | Result here            | Use it?                                  |
+| ------------------------------------------------------------------- | --------------------------------- | ---------------------- | ---------------------------------------- |
+| Keep the text before a tag together with that tag                   | Ramhorns                          | no clear change alone  | yes, the next three build on it          |
+| Do not escape values that cannot need it, such as numbers           | Askama                            | part of the gain below | yes: the host already gives the kinds    |
+| Join the end of a list item with the start of the next              | Sailfish                          | part of the gain below | yes                                      |
+| Short and long texts are searched for `&` and `<` in different ways | Sailfish                          | part of the gain below | yes                                      |
+| One flat list of steps in place of functions in functions           | Ramhorns, MiniJinja, TinyTemplate | no gain                | no                                       |
+| Count work in steps and in characters, with one budget              | MiniJinja                         | not timed              | yes, as the limits here do               |
+| Reserve room for the result, and compare 8 to 32 characters at once | Sailfish, Askama                  | JavaScript cannot      | in Bun, `Bun.escapeHTML` does the second |
+
+All ideas marked "part of the gain", with two values written at once, against the first throwaway. Middle of 3
+runs, per second:
+
+|                         | First throwaway | With the ideas | Change     |
+| ----------------------- | --------------- | -------------- | ---------- |
+| Title, repeated ↑       | 7,250,000       | 7,910,000      | 9% faster  |
+| Title, first use ↑      | 1,620,000       | 1,450,000      | 11% slower |
+| List of 10, repeated ↑  | 782,000         | 877,000        | 12% faster |
+| List of 10, first use ↑ | 361,000         | 331,000        | 8% slower  |
+
+First use is slower because the template is first read into a tree. The real engine needs that tree to check
+names, so its first use will be closer to the second column.
+
+The largest find is not from Rust. For a text of about 1,000 characters, `Bun.escapeHTML` was about 1.6 times as
+fast as the best JavaScript function tried when nothing needed escaping, and about 2.5 times when much did.
+Wordbrace can use it in Bun and its own function elsewhere. Both must write `'` as `&#x27;`, so that the result
+is the same everywhere.
 
 ## 4. The programming interface
 
