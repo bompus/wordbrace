@@ -244,6 +244,9 @@ describe("HTML and addresses", () => {
     ["/s/%{{first_name}}/x", { first_name: "2e" }],
     ["/{{first_name}}/{{status}}", { first_name: "", status: "open" }],
     ["/{{first_name}}/open", {}],
+    ["mailto:/{{first_name}}", { first_name: ".." }],
+    ["https://school.example:/{{first_name}}", { first_name: ".." }],
+    ["https://school.example/{{first_name}}", { first_name: ".." }],
   ])("an address that would lead elsewhere is a problem: %s with %j", (source, values) => {
     const more = { missing: "empty" };
     const message = "With these values, the address would lead somewhere else.";
