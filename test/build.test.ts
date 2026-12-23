@@ -210,8 +210,24 @@ describe("the module", () => {
 
   test("a template can have any name that an export can have", async () => {
     const page = engine.compile("x");
-    const all = await load({ built: page, default: page, class: page, t0: page, formats: page });
-    expect(Object.keys(all).toSorted()).toEqual(["built", "class", "default", "formats", "t0"]);
+    const all = await load({
+      built: page,
+      default: page,
+      class: page,
+      t0: page,
+      formats: page,
+      résumé: page,
+      "a-b": page,
+    });
+    expect(Object.keys(all).toSorted()).toEqual([
+      "a-b",
+      "built",
+      "class",
+      "default",
+      "formats",
+      "résumé",
+      "t0",
+    ]);
     expect(all.class.render({})).toEqual({ ok: true, text: "x" });
   });
 
@@ -237,11 +253,34 @@ describe("the module", () => {
     expect(written).toBeLessThan(6);
   });
 
+  test("reads nothing more when the steps are used up", async () => {
+    const limits = { steps: 1 };
+    const small = engineFor("text", "report", limits).compile("{{a}}{{o}}");
+    const values = {
+      a: "x",
+      get o(): string {
+        throw new Error("read although the limit was reached");
+      },
+    };
+    const result = (await load({ small })).small.render(values);
+    expect(result.problems[0].code).toBe("too-much");
+  });
+
+  test("does not escape a value that is too long", async () => {
+    const page = engineFor("html", "report", { output: 100 }).compile("{{a}}");
+    const code = toModule({ page }, { formats: "x" });
+    expect(code.indexOf("v0.length > 100")).toBeGreaterThan(0);
+    expect(code.indexOf("v0.length > 100")).toBeLessThan(code.indexOf("t.html(v0)"));
+  });
+
+  test("thousands of branches side by side", async () => {
+    const many = `{{if a is "0"}}0${Array.from({ length: 3000 }, (_, index) => `{{else if a is "${index + 1}"}}${index + 1}`).join("")}{{/if}}`;
+    const page = engineFor("text", "report").compile(many);
+    expect((await load({ page })).page.render({ a: "3000" })).toEqual({ ok: true, text: "3000" });
+  });
+
   test("says what is wrong with its input", () => {
     expect(() => toModule({ x: {} })).toThrow('"x" is not a template that Wordbrace made.');
-    expect(() => toModule({ "a-b": engine.compile("x") }, { formats: "x" })).toThrow(
-      '"a-b" cannot be the name of an export.',
-    );
     expect(() => toModule({ x: engine.compile("x") })).toThrow("has formats of its own (loud)");
   });
 });
@@ -291,6 +330,8 @@ export const title = titles.compile(${JSON.stringify(source)});`,
         file,
         `import { templates } from ${api};
 console.log("printed by the file");
+process.on("exit", () => console.log("printed at the end"));
+setInterval(() => {}, 1000);
 export const title = templates({ names: {}, output: "text", locale: "en-US", timeZone: "UTC" }).compile("${source}");`,
       );
       const plugins = [wordbrace(file, { runtime })];

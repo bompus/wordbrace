@@ -339,7 +339,8 @@ function choose(run: Run, step: StepOf<"if">): void {
   for (const { access, not, is, body } of step.branches) {
     run.count(1);
     const value = read(run, access);
-    if (isMet(run, access, value, is) !== not) {
+    const met = isMet(run, access, value, is);
+    if (met !== undefined && met !== not) {
       writeAll(run, body);
       return;
     }
@@ -347,12 +348,18 @@ function choose(run: Run, step: StepOf<"if">): void {
   writeAll(run, step.otherwise);
 }
 
-function isMet(run: Run, access: Access, value: unknown, is: string | undefined): boolean {
+/** Whether a condition is true, or undefined when its value is wrong and nobody can say. */
+function isMet(
+  run: Run,
+  access: Access,
+  value: unknown,
+  is: string | undefined,
+): boolean | undefined {
   const { shape } = access;
   const state = stateOf(shape, value);
   if (state === "wrong") {
     run.wrong(access, value);
-    return false;
+    return undefined;
   }
   if (state === "missing") {
     if (shape.kind === "yes-no" && !shape.optional) {

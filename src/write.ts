@@ -31,7 +31,7 @@ class Writer {
   }
 
   write(steps: readonly Step[]): string {
-    const { output, maxSteps } = this.setup;
+    const { output } = this.setup;
     this.all(steps);
     this.flush();
     if (this.hasListValue) {
@@ -46,7 +46,6 @@ class Writer {
       ...this.shapes.map((shape, index) => `const k${index} = ${shape};`),
       "let o = '', n = 0, a = 0, hasPart = false;",
       ...this.lines,
-      `if (n > ${maxSteps}) return;`,
       `return ${output === "line" ? line : "o"};`,
       "}",
     ].join("\n");
@@ -56,6 +55,11 @@ class Writer {
     const text = JSON.stringify(plainShape(shape));
     const known = this.shapes.indexOf(text);
     return `k${known === -1 ? this.shapes.push(text) - 1 : known}`;
+  }
+
+  /** All that is counted here would run, so a count over the limit is one for the ordinary renderer too. */
+  private leaveAtLimit(): string {
+    return `if (n > ${this.setup.maxSteps}) return;`;
   }
 
   private flush(): void {
@@ -77,7 +81,7 @@ class Writer {
     // Every value and every list is a step whenever this part runs. Conditions are counted when they are asked.
     const always = steps.filter((step) => step.type === "value" || step.type === "each").length;
     if (always > 0) {
-      this.say(`n += ${always};`);
+      this.say(`n += ${always};`, this.leaveAtLimit());
     }
     for (const step of steps) {
       switch (step.type) {
@@ -128,6 +132,7 @@ class Writer {
       const value = this.variable(this.read(first));
       this.say(
         `if (typeof ${value} !== 'string' || ${value} === '') ${this.whenMissing(step, value)}`,
+        `else if (${this.isTooLong(value)}) return;`,
       );
       const isLeft = this.setup.missing === "empty" && writing !== "address-part";
       this.pending.push(
@@ -146,7 +151,7 @@ class Writer {
         const rest = format === undefined ? "" : `, ${JSON.stringify(format)}`;
         this.say(
           `const text = t.text(${this.shape(part.shape)}, ${this.read(part)}${rest});`,
-          "if (text === undefined) return;",
+          `if (text === undefined || (text !== null && ${this.isTooLong("text")})) return;`,
           `if (text !== null) ${result} = ${this.wrap("text", step, part.shape)};`,
         );
       }
@@ -166,6 +171,11 @@ class Writer {
       : "return;";
   }
 
+  /** Asked before a text is escaped, which can make it six times as long. */
+  private isTooLong(text: string): string {
+    return `${text}.length > ${this.setup.maxOutput}`;
+  }
+
   private wrap(text: string, { writing }: StepOf<"value">, shape?: Shape): string {
     const isHtml = this.setup.output === "html";
     switch (writing) {
@@ -181,21 +191,20 @@ class Writer {
   }
 
   private choose(step: StepOf<"if">): void {
+    // One block that is left after the first branch that runs, so that many branches stay side by side.
+    const end = `b${this.variables++}`;
+    this.say(`${end}: {`);
     for (const { access, not, is, body } of step.branches) {
+      this.say("n++;", this.leaveAtLimit());
       const value = this.variable(this.read(access));
       const rest = is === undefined ? "" : `, ${JSON.stringify(is)}`;
-      const isMet = `c${this.variables++}`;
-      this.say(
-        "n++;",
-        `const ${isMet} = t.yes(${this.shape(access.shape)}, ${value}${rest});`,
-        `if (${isMet} === undefined) return;`,
-        `if (${not ? "!" : ""}${isMet}) {`,
-      );
+      const isMet = this.variable(`t.yes(${this.shape(access.shape)}, ${value}${rest})`);
+      this.say(`if (${isMet} === undefined) return;`, `if (${not ? "!" : ""}${isMet}) {`);
       this.all(body);
-      this.say("} else {");
+      this.say(`break ${end};`, "}");
     }
     this.all(step.otherwise);
-    this.say("}".repeat(step.branches.length));
+    this.say("}");
   }
 
   private repeat(step: StepOf<"each">): void {
@@ -210,7 +219,8 @@ class Writer {
       `if (!Array.isArray(${list}) && ${leave}) return;`,
       `if (Array.isArray(${list}) && ${list}.length > 0) {`,
       `for (const s${slot} of ${list}) {`,
-      `if (++n > ${this.setup.maxSteps}) return;`,
+      "n++;",
+      this.leaveAtLimit(),
     );
     if (shape.kind === "list") {
       this.say(`if (t.wrong(${this.shape(shape.item)}, s${slot})) return;`);

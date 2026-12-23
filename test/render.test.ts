@@ -183,6 +183,14 @@ describe("missing and wrong values", () => {
     expect(messages(source, values)).toEqual([message]);
   });
 
+  test("a wrong value makes no condition true, also not its opposite", () => {
+    const more = { limits: { output: 2 } };
+    const message = 'The value of "approved" is not true or false.';
+    expect(messages("{{if not approved}}1234{{/if}}", { approved: "x" }, "text", more)).toEqual([
+      message,
+    ]);
+  });
+
   test("the same place is reported once, however long the list is", () => {
     const students = Array.from({ length: 50 }, () => ({}));
     expect(messages("{{each s in students}}{{s.name}}{{/each}}", { students })).toHaveLength(1);
@@ -330,6 +338,8 @@ describe("the engine", () => {
   test("wrong options throw", () => {
     expect(() => engine("text", { limits: { steps: 0 } })).toThrow(RangeError);
     expect(() => engine("text", { timeZone: "Moon" })).toThrow(RangeError);
+    const plain = { names: { n: "number" }, output: "text", timeZone: "UTC" } as const;
+    expect(() => templates({ ...plain, locale: "bad_locale" })).toThrow(RangeError);
     const write = (): string => "";
     expect(() => engine("text", { formats: { date: { for: "date", write } } })).toThrow(TypeError);
     expect(() => engine("text", { formats: { 'a"b': { for: "date", write } } })).toThrow(TypeError);

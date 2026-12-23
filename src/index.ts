@@ -35,7 +35,7 @@ export interface Options<N extends Names> {
   readonly output: Output;
   /** Such as "en-US". */
   readonly locale: string;
-  /** Such as "America/Denver". */
+  /** Such as "America/Denver". It is checked when there are dates or formats of yours, which can use it. */
   readonly timeZone: string;
   /** What a missing value without a fallback does: hold the text back, or leave nothing. */
   readonly missing?: "report" | "empty";
@@ -82,8 +82,10 @@ export function templates<const N extends Names>(options: Options<N>): Engine<N>
   const formats = readFormats(given, context);
   const added = Object.keys(given);
   const names = readNames(options.names);
+  // Wrong options throw now, and not at the first value that needs them.
+  Intl.getCanonicalLocales(locale);
   if (added.length > 0 || hasDate(names)) {
-    // Throws now, and not at the first date, when one of them is wrong. It takes a millisecond.
+    // It takes a millisecond, so it is left out where nothing can use a time zone.
     new Intl.DateTimeFormat(locale, { timeZone }).resolvedOptions();
   }
   const limits = readLimits(options.limits ?? {});

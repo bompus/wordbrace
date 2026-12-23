@@ -27,9 +27,6 @@ export function toModule(
         `"${name}" is not a template that Wordbrace made. Export only templates.`,
       );
     }
-    if (!/^[A-Za-z_$][\w$]*$/.test(name)) {
-      throw new TypeError(`"${name}" cannot be the name of an export.`);
-    }
     if (parts.added.length > 0 && formats === undefined) {
       const added = parts.added.join(", ");
       throw new TypeError(
@@ -38,10 +35,10 @@ export function toModule(
     }
     const data = JSON.stringify(dataOf(parts));
     const rest = parts.added.length > 0 ? ", formats" : "";
-    // The name can be a word of JavaScript, such as "default", so it stands only in the export.
+    // The name can be a word of JavaScript, such as "default", so it stands only in the export, as text.
     lines.push(
       `const t${index} = /* @__PURE__ */ built(${data}, ${writeFast(parts)}${rest});`,
-      `export { t${index} as ${name} };`,
+      `export { t${index} as ${JSON.stringify(name)} };`,
     );
   }
   return `${lines.join("\n")}\n`;
@@ -109,17 +106,20 @@ export function wordbrace(
       const filter = new RegExp(`^${full.replaceAll(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`);
       build.onLoad({ filter }, async ({ path }) => {
         const worker = Bun.fileURLToPath(new URL("build-worker.ts", import.meta.url));
-        const command = [process.execPath, worker, path, JSON.stringify(options)];
-        const child = Bun.spawn(command, { stdout: "pipe", stderr: "pipe" });
-        const [out, problem] = await Promise.all([
-          new Response(child.stdout).text(),
-          new Response(child.stderr).text(),
-        ]);
-        const start = out.lastIndexOf("\0");
-        if ((await child.exited) !== 0 || start === -1) {
-          throw new Error(`The templates in ${path} cannot be built.\n${problem}`);
-        }
-        return { contents: out.slice(start + 1), loader: "js" };
+        const { promise, resolve, reject } = Promise.withResolvers<string>();
+        const child = Bun.spawn([process.execPath, worker, path, JSON.stringify(options)], {
+          stdout: "ignore",
+          stderr: "pipe",
+          // The module comes this way, so nothing that the file prints or leaves running gets into it.
+          ipc: (message) => resolve(String(message)),
+        });
+        void child.exited.then(async () => {
+          const problem = await new Response(child.stderr).text();
+          reject(new Error(`The templates in ${path} cannot be built.\n${problem}`));
+        });
+        const contents = await promise;
+        child.kill();
+        return { contents, loader: "js" };
       });
     },
   };
