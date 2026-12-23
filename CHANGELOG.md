@@ -18,6 +18,7 @@
 - The engine remembers the 500 templates that are used most by their text, from the second time that they come. `keep` changes
   the number, and `keep: 0` turns it off. A remembered template cannot be changed.
 - A day such as `2027-01-05` is written once for each format and remembered, up to 1,000 days.
+- A title or a link of the build step is written in one step.
 - A function of the build step reads names, numbers and list items itself, which is much faster in a compiled program.
 - Wrong options throw when the engine is made, also in JavaScript without types. The time zone is checked when
   there are dates or formats that the host adds, which can use it.

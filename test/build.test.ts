@@ -195,6 +195,65 @@ test("built templates write and report the same as those read while running", as
   expect(refused).toBeGreaterThan(2000);
 });
 
+test("built titles and links write and report the same as the ordinary renderer", async () => {
+  const pieces = [
+    "{{a}}",
+    "{{a}}",
+    "{{s1}}",
+    "{{o}}",
+    "/",
+    "?q=",
+    "#",
+    ".",
+    "..",
+    " ",
+    "\n",
+    "${v0}",
+    "${t.part(v0)}",
+    "`",
+    "\\",
+    '"',
+    "&",
+  ];
+  const starts = ["", "", "/", "https://h.example/", "https://h.example/x?y=", "mailto:"];
+  const small = { a: "text", s1: "text", o: { kind: "text", optional: true } } as const;
+  const engines = (["text", "line", "html", "url"] as const).flatMap((output) =>
+    [{}, { output: 30 }, { steps: 2 }].map((limits) =>
+      templates({ names: small, output, limits, locale: "en-US", timeZone: "UTC" }),
+    ),
+  );
+  const ordinary: Record<string, Template<typeof small>> = {};
+  for (let turn = 0; turn < 6000; turn++) {
+    const source =
+      pick(starts) + Array.from({ length: 1 + random(5) }, () => pick(pieces)).join("");
+    const checked = pick(engines).check(source);
+    if (checked.ok) {
+      ordinary[`t${turn}`] = checked.template;
+    }
+  }
+  const all = await load(ordinary);
+  const written = { yes: 0, no: 0 };
+  for (const [name, template] of Object.entries(ordinary)) {
+    const { source, steps, setup } = Made.partsOf(template)!;
+    for (let turn = 0; turn < 6; turn++) {
+      const values = { a: pick([text(), text(), odd()]), s1: text(), o: text() };
+      const expected = render(source, steps, setup, values);
+      expect({ source, values, result: all[name].render(values) }).toEqual({
+        source,
+        values,
+        result: expected,
+      });
+      written[expected.ok ? "yes" : "no"]++;
+    }
+  }
+  expect(written.yes).toBeGreaterThan(1000);
+  expect(written.no).toBeGreaterThan(1000);
+  for (const values of [null, undefined, [], "x", 3]) {
+    const [name, template] = Object.entries(ordinary)[0]!;
+    expect(all[name].render(values).ok).toBe(template.render(values as any).ok);
+  }
+});
+
 describe("the module", () => {
   const engine = engineFor("html", "report");
 
@@ -307,11 +366,17 @@ describe("the module", () => {
     expect(result.problems[0].code).toBe("too-much");
   });
 
-  test("does not escape a value that is too long", async () => {
-    const page = engineFor("html", "report", { output: 100 }).compile("{{a}}");
-    const code = toModule({ page }, { formats: "x" });
-    expect(code.indexOf("o.length + v0.length > 100")).toBeGreaterThan(0);
-    expect(code.indexOf("o.length + v0.length > 100")).toBeLessThan(code.indexOf("t.html(v0)"));
+  test("does not escape a value that is too long", () => {
+    // The first is written at once, and the second in steps.
+    for (const [source, asked] of [
+      ["{{a}}", "(n += v0.length) > 100"],
+      ["{{a}}{{n}}", "o.length + v0.length > 100"],
+    ] as const) {
+      const page = engineFor("html", "report", { output: 100 }).compile(source);
+      const code = toModule({ page }, { formats: "x" });
+      expect(code.indexOf(asked)).toBeGreaterThan(0);
+      expect(code.indexOf(asked)).toBeLessThan(code.indexOf("t.html(v0)"));
+    }
   });
 
   test("two formats of one name cannot be built together", () => {
