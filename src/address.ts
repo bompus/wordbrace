@@ -29,6 +29,16 @@ export const oddIn = (piece: string, isHtml: boolean): number =>
 export const encodePart = (text: string): string =>
   encodeURIComponent(text.toWellFormed()).replaceAll("'", "%27");
 
+/** Whether a value is written into an address as it is, and can change nothing but its own part. */
+export const isPlainPart = (text: string): boolean => /^[\w-]+$/.test(text);
+
+/**
+ * Whether fixed text can lead an address elsewhere together with plain parts: it can become "." or "..", or be one by
+ * itself, and a "/" can come right behind the one at the start, when nothing is written between them.
+ */
+export const isLoose = (piece: string, isStart: boolean): boolean =>
+  /%|(?:^|\/)\./.test(piece) || (!isStart && piece.startsWith("/"));
+
 /**
  * Whether an address that was put together stays where its fixed start says. An empty value can leave "//" at
  * the start, which a browser reads as another host, and "." or ".." as a part of the path goes elsewhere. A
@@ -36,5 +46,7 @@ export const encodePart = (text: string): string =>
  */
 export function staysInPlace(address: string): boolean {
   const path = address.replace(/^https?:\/\/[^/?#]*/i, "");
-  return !path.startsWith("//") && !/^(?:[^?#]*\/)?(?:\.|%2e){1,2}(?:[/?#]|[\0- ]*$)/i.test(path);
+  return (
+    !address.startsWith("//") && !/^(?:[^?#]*\/)?(?:\.|%2e){1,2}(?:[/?#]|[\0- ]*$)/i.test(path)
+  );
 }

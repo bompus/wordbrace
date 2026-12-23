@@ -1,4 +1,4 @@
-import { decidesPlace, isLink, oddIn } from "./address.ts";
+import { decidesPlace, isLink, isLoose, oddIn } from "./address.ts";
 import type { Kind, Shape } from "./names.ts";
 import { parse } from "./parse.ts";
 import type { Place } from "./place.ts";
@@ -71,6 +71,8 @@ export type Step =
     }
   /** Around the address in an attribute, which is looked at once more when it is complete. */
   | { readonly type: "address-start" }
+  /** The fixed text of the address can turn a plain value into a step to another path. */
+  | { readonly type: "loose" }
   | ({ readonly type: "address-end" } & Span);
 
 export interface Checked {
@@ -288,6 +290,8 @@ class Checker {
       );
     }
     this.lookForOdd(node, 0);
+    // Whether the text is at the start of an address.
+    let isStart = this.place.read === "" && !this.place.filled;
     let from = 0;
     for (let at = 0; at < node.text.length;) {
       const { place } = this;
@@ -304,19 +308,20 @@ class Checker {
       if (before !== "address" && this.place.at === "address") {
         steps.push({ type: "text", text: node.text.slice(from, at) }, { type: "address-start" });
         this.addressAt = node.start + at;
+        isStart = true;
         from = at;
         this.lookForOdd(node, at);
       } else if (before === "address" && this.place.at !== "address") {
         // Without the quote that ends it.
-        if (from < at - 1) {
-          steps.push({ type: "text", text: node.text.slice(from, at - 1) });
-        }
+        addAddress(steps, node.text.slice(from, at - 1), isStart);
         this.ended++;
         steps.push({ type: "address-end", start: this.addressAt, end: node.start + at - 1 });
         from = at - 1;
       }
     }
-    if (from < node.text.length) {
+    if (this.place.at === "address") {
+      addAddress(steps, node.text.slice(from), isStart);
+    } else if (from < node.text.length) {
       steps.push({ type: "text", text: node.text.slice(from) });
     }
   }
@@ -780,6 +785,15 @@ class Checker {
       this.meet(node, node.otherwise === undefined ? [start, again] : [again, emptyEnd], start);
     }
     steps.push({ type: "each", access, slot: items.length + 1, body, otherwise });
+  }
+}
+
+function addAddress(steps: Step[], text: string, isStart: boolean): void {
+  if (text !== "") {
+    steps.push({ type: "text", text });
+    if (isLoose(text, isStart)) {
+      steps.push({ type: "loose" });
+    }
   }
 }
 

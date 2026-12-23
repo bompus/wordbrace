@@ -228,6 +228,7 @@ describe("places in HTML", () => {
           return [...writings(step.body), ...writings(step.otherwise)];
         case "text":
         case "address-start":
+        case "loose":
         case "address-end":
         default:
           return [];

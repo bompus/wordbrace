@@ -250,8 +250,12 @@ describe("HTML and addresses", () => {
     ["/s/{{first_name}}", { first_name: "." }],
     ["/s/.{{first_name}}", { first_name: "." }],
     ["/s/%{{first_name}}/x", { first_name: "2e" }],
+    ["/s/%{{first_name}}", { first_name: "2e" }],
     ["/{{first_name}}/{{status}}", { first_name: "", status: "open" }],
     ["/{{first_name}}/open", {}],
+    ["/{{if nickname}}x{{/if}}/{{first_name}}", { first_name: "x" }],
+    ["/s/../{{first_name}}", { first_name: "x" }],
+    ["/s/{{first_name}}/{{if nickname}}x{{/if}}..", { first_name: "x" }],
     ["/s/{{first_name}} ", { first_name: ".." }],
     ["/s/{{first_name}}?x", { first_name: ".." }],
     ["mailto:/{{first_name}}", { first_name: ".." }],
@@ -275,6 +279,8 @@ describe("HTML and addresses", () => {
   });
 
   test("dots elsewhere in an address are fine", () => {
+    const source = "https://school.example/{{first_name}}/x";
+    expect(text(source, {}, "url", { missing: "empty" })).toBe("https://school.example//x");
     expect(text("/s/{{first_name}} ?a=1", { first_name: ".." }, "url")).toBe("/s/.. ?a=1");
     expect(text("/s?a=/{{first_name}}", { first_name: ".." }, "url")).toBe("/s?a=/..");
     expect(text("/s/a{{first_name}}?x={{first_name}}", { first_name: ".." }, "url")).toBe(

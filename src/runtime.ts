@@ -1,5 +1,5 @@
 // What the functions of the build step need while running. It has no reader and no checker in it.
-import { encodePart, staysInPlace } from "./address.ts";
+import { encodePart, isPlainPart, staysInPlace } from "./address.ts";
 import type { Step } from "./check.ts";
 import { escapeHtml } from "./escape.ts";
 import type { Format } from "./formats.ts";
@@ -31,6 +31,7 @@ export interface Tools {
   readonly get: (from: unknown, name: string) => unknown;
   readonly html: (text: string) => string;
   readonly part: (text: string) => string;
+  readonly plain: (text: string) => boolean;
   readonly stays: (address: string) => boolean;
   /** The text of a value, `null` when it is missing, and `undefined` when it is wrong. */
   readonly text: (shape: Shape, value: unknown, format?: string) => string | null | undefined;
@@ -50,6 +51,7 @@ export function built(
     get: readOne,
     html: escapeHtml,
     part: encodePart,
+    plain: isPlainPart,
     stays: staysInPlace,
     text: (shape, value, format) => {
       const state = stateOf(shape, value);

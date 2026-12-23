@@ -1,4 +1,4 @@
-import { encodePart, isLink, staysInPlace } from "./address.ts";
+import { encodePart, isLink, isPlainPart, staysInPlace } from "./address.ts";
 import type { Access, Output, Step } from "./check.ts";
 import { escapeHtml } from "./escape.ts";
 import type { FormatContext, FormatWriter } from "./formats.ts";
@@ -34,6 +34,8 @@ class Run {
   /** Where the address that is being written starts, and whether a value is a part of it. */
   addressAt = 0;
   hasPart = false;
+  /** Whether anything in it is not plain, so that it has to be looked at when it is complete. */
+  isLoose = false;
   problems: Map<string, Problem> | undefined;
 
   constructor(values: unknown, source: string, setup: Setup) {
@@ -68,6 +70,8 @@ class Run {
   }
 
   report(span: Span, code: ProblemCode, message: string): void {
+    // A value that is wrong can also change where its address goes.
+    this.isLoose = true;
     this.problems ??= new Map();
     // In a list, the same place can be wrong for every item; one report is enough.
     const key = `${span.start} ${code}`;
@@ -131,11 +135,12 @@ export function render(
 }
 
 function endAddress(run: Run, span: Span): void {
-  if (run.hasPart && !staysInPlace(run.out.slice(run.addressAt))) {
+  if (run.hasPart && run.isLoose && !staysInPlace(run.out.slice(run.addressAt))) {
     const message = "With these values, the address would lead somewhere else.";
     run.report(span, "wrong-value", message);
   }
   run.hasPart = false;
+  run.isLoose = false;
 }
 
 /** Stands for a value whose group is something else, so that it counts as wrong and not as missing. */
@@ -203,6 +208,9 @@ function writeAll(run: Run, steps: readonly Step[]): void {
       case "address-start":
         run.addressAt = run.out.length;
         break;
+      case "loose":
+        run.isLoose = true;
+        break;
       case "address-end":
         endAddress(run, step);
         break;
@@ -258,6 +266,7 @@ function writeValue(run: Run, step: StepOf<"value">): void {
     }
     last = part;
   }
+  run.isLoose = true;
   if (last !== undefined) {
     run.missing(last);
   }
@@ -329,6 +338,13 @@ function write(run: Run, { writing }: StepOf<"value">, text: string): void {
   if (writing === "text") {
     run.add(text);
     return;
+  }
+  if (writing === "address-part") {
+    if (isPlainPart(text)) {
+      run.add(text);
+      return;
+    }
+    run.isLoose = true;
   }
   // Escaping makes a text longer, never shorter, so a text that does not fit is not escaped.
   run.fit(text.length);

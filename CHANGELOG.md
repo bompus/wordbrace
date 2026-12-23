@@ -15,3 +15,4 @@
   as the only character by its name or number. A browser could read others as the end of the host.
 - The fixed start of an address can have 2,000 characters in front of the "/" after its host.
 - A list with values in an address needs the start of the address before it, and the end behind it.
+- An address may have `//` behind its host, as in `https://school.example//x`. Only at the start it leads elsewhere.

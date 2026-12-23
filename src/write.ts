@@ -1,4 +1,4 @@
-import { encodePart } from "./address.ts";
+import { encodePart, isPlainPart } from "./address.ts";
 import type { Access, Step } from "./check.ts";
 import { escapeInJs } from "./escape.ts";
 import type { Shape } from "./names.ts";
@@ -40,13 +40,13 @@ class Writer {
       return "() => undefined";
     }
     if (output === "url") {
-      this.lines.push("if (hasPart && !t.stays(o)) return;");
+      this.lines.push("if (hasPart && loose && !t.stays(o)) return;");
     }
     const line = "o.replace(/\\r\\n|[\\p{Cc}\\u2028\\u2029]/gu, ' ')";
     return [
       "(s0, t) => {",
       ...this.shapes.map((shape, index) => `const k${index} = ${shape};`),
-      "let o = '', n = 0, a = 0, hasPart = false;",
+      "let o = '', n = 0, a = 0, hasPart = false, loose = false;",
       ...this.lines,
       `return ${output === "line" ? line : "o"};`,
       "}",
@@ -102,8 +102,14 @@ class Writer {
         case "address-start":
           this.say("a = o.length;");
           break;
+        case "loose":
+          this.say("loose = true;");
+          break;
         case "address-end":
-          this.say("if (hasPart && !t.stays(o.slice(a))) return;", "hasPart = false;");
+          this.say(
+            "if (hasPart && loose && !t.stays(o.slice(a))) return;",
+            "hasPart = loose = false;",
+          );
           break;
       }
     }
@@ -147,6 +153,9 @@ class Writer {
     for (const [index, part] of parts.entries()) {
       this.say(index === 0 ? "{" : `if (${result} === null) {`);
       if (typeof part === "string") {
+        if (writing === "address-part" && !isPlainPart(part)) {
+          this.say("loose = true;");
+        }
         this.say(`${result} = ${JSON.stringify(this.written(part, step))};`);
       } else {
         const format = index === 0 && step.format !== undefined ? step.format : undefined;
@@ -195,7 +204,7 @@ class Writer {
       case "address-whole":
         return isHtml ? `t.html(${text})` : text;
       case "address-part":
-        return isHtml ? `t.html(t.part(${text}))` : `t.part(${text})`;
+        return `(t.plain(${text}) ? ${text} : (loose = true, ${isHtml ? `t.html(t.part(${text}))` : `t.part(${text})`}))`;
     }
   }
 
