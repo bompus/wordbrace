@@ -479,8 +479,11 @@ function repeat(run: Run, step: StepOf<"each">): void {
     }
   }
   const { item } = shape;
-  for (const one of value as readonly unknown[]) {
+  const items: readonly unknown[] = value;
+  for (let index = 0; index < items.length; index++) {
+    // Before the item is read: when the steps are used up, nothing of the host may run any more.
     run.count(1);
+    const one = items[index];
     // Most items are objects.
     const isObject = item.kind === "group" && typeof one === "object" && !Array.isArray(one);
     if (!isObject && stateOf(item, one) === "wrong") {

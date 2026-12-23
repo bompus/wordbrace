@@ -274,9 +274,10 @@ class Writer {
     this.say(
       `if (!Array.isArray(${list}) && ${leave}) return;`,
       `if (Array.isArray(${list}) && ${list}.length > 0) {`,
-      `for (const s${slot} of ${list}) {`,
+      `for (let i${slot} = 0; i${slot} < ${list}.length; i${slot}++) {`,
       "n++;",
       this.leaveAtLimit(),
+      `const s${slot} = ${list}[i${slot}];`,
     );
     if (shape.kind === "list" && shape.item.kind === "group") {
       this.say(leaveUnlessObject(`s${slot}`));

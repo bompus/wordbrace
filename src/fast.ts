@@ -351,10 +351,11 @@ class Maker {
     const isOuter = step.body.some(holdsList);
     return (state, list, out) => {
       let all = out;
-      for (const one of list) {
+      for (let index = 0; index < list.length; index++) {
         if (++state.steps > maxSteps) {
           throw LEAVE;
         }
+        const one = list[index];
         const isFine = isGroup
           ? typeof one === "object" && one !== null && !Array.isArray(one)
           : stateOf(itemShape, one) !== "wrong";

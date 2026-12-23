@@ -454,6 +454,39 @@ describe("the engine", () => {
     expect(looks).toBe(0);
   });
 
+  test("no item is read when the steps are used up", async () => {
+    const { source, steps, setup } = Made.partsOf(
+      templates({
+        ...place,
+        names: { list: { list: "text" } },
+        output: "text",
+        limits: { steps: 3 },
+      }).compile("{{each one in list}}{{/each}}"),
+    )!;
+    let reads = 0;
+    const list = Object.defineProperties([], {
+      length: { value: 60, writable: true },
+    }) as string[];
+    for (let index = 0; index < 60; index++) {
+      Object.defineProperty(list, index, { get: () => (reads++, "x") });
+    }
+    const template = templates({
+      ...place,
+      names: { list: { list: "text" } },
+      output: "text",
+      limits: { steps: 3 },
+    }).compile("{{each one in list}}{{/each}}");
+    expect(renderOrdinary(source, steps, setup, { list }).ok).toBe(false);
+    // One step is for the list itself.
+    expect(reads).toBe(2);
+    for (let use = 0; use < 8; use++) {
+      reads = 0;
+      expect(template.render({ list }).ok).toBe(false);
+      // The functions leave, and the ordinary renderer says what is wrong: each reads two.
+      expect(reads).toBeLessThanOrEqual(4);
+    }
+  });
+
   test("a template in use without functions keeps its steps", async () => {
     const template = engine("text").compile('{{papers as "list"}}');
     for (let use = 0; use < 6; use++) {
