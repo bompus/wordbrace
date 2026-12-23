@@ -676,19 +676,20 @@ class Checker {
     const start = this.place;
     const { filled } = this;
     const ends: Place[] = [];
+    const warned = this.warnings.length;
     // What the conditions before this one say when they were not true.
     let known = filled;
     const branches: Extract<Step, { readonly type: "if" }>["branches"][number][] = [];
     for (const { when, body } of node.branches) {
-      const access = this.condition(when);
-      this.filled = access !== undefined && !when.not ? withFilled(known, access) : known;
-      if (access !== undefined && when.is === undefined && when.not) {
+      const access = when && this.condition(when);
+      this.filled = access !== undefined && !when?.not ? withFilled(known, access) : known;
+      if (access !== undefined && when?.is === undefined && when?.not) {
         known = withFilled(known, access);
       }
       this.place = start;
       const inner = this.steps(body);
       ends.push(this.place);
-      if (access !== undefined) {
+      if (access !== undefined && when !== undefined) {
         branches.push({ access, not: when.not, is: when.is?.text, body: inner });
       }
     }
@@ -697,6 +698,10 @@ class Checker {
     const otherwise = this.steps(node.otherwise ?? []);
     ends.push(this.place);
     this.filled = filled;
+    if (node.branches.some((one) => one.when === undefined)) {
+      // Nobody knows what such a condition says about the names in this block.
+      this.warnings.length = warned;
+    }
     this.meet(node, ends, start);
     steps.push({ type: "if", branches, otherwise });
   }

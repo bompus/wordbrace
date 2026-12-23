@@ -25,6 +25,8 @@ interface OpenBlock extends Span {
   readonly each: { readonly item: NameRef; readonly list: NameRef } | undefined;
   readonly body: Node[];
   otherwise: Node[] | undefined;
+  /** Whether its own tag has no end. Then nobody has to hear that the block has none either. */
+  readonly isCut: boolean;
   readonly outside: Node[];
 }
 
@@ -41,6 +43,19 @@ export function parse(source: string, maxDepth: number, problems: Problem[]): re
 
 const wordOf = (token: Token | undefined): string | undefined =>
   token?.type === "name" && token.path.length === 1 ? token.path[0] : undefined;
+
+/** Which block a tag opens, also when it is written as in another template language. */
+function blockOf([first, second]: readonly Token[]): "if" | "each" | undefined {
+  const word = wordOf(first) ?? "";
+  if (word === "if" || word === "each") {
+    return word;
+  }
+  // Alone, or with "or" or "as" behind it, it is a name.
+  const next = wordOf(second) ?? "";
+  return second?.type === "name" && (next === "not" || !isWord(next))
+    ? FOREIGN.get(word)
+    : undefined;
+}
 
 const isBlockTag = (part: Text | Tag | undefined): boolean => {
   if (part?.type !== "tag") {
@@ -151,6 +166,9 @@ class Parser {
       }
     }
     for (const block of this.open) {
+      if (block.isCut) {
+        continue;
+      }
       const message = `This ${this.shown(block)} is never closed. Add {{/${block.type}}} where it should end.`;
       this.problems.push(problemAt(this.source, block, "not-closed", message));
     }
@@ -172,21 +190,35 @@ class Parser {
   }
 
   /** A tag that was reported already can still open or close a block, so that others are not reported for it. */
-  private tagWithMistake({ start, end, tokens }: Tag): void {
-    const [first] = tokens;
-    const word = first?.type === "close" ? first.word : (wordOf(first) ?? "");
-    const kind = word === "if" || word === "each" ? word : FOREIGN.get(word);
-    const block = this.open.at(-1);
+  private tagWithMistake(tag: Tag): void {
+    const [first, second] = tag.tokens;
     if (first?.type === "close") {
-      if (block?.type === kind) {
+      const { word } = first;
+      const type = word === "if" || word === "each" ? word : FOREIGN.get(word);
+      // With the blocks in it that were forgotten.
+      while (this.open.some((one) => one.type === type)) {
+        const isLast = this.open.at(-1)?.type === type;
         this.finish();
+        if (isLast) {
+          return;
+        }
       }
-    } else if (word === "else" && block !== undefined) {
+      return;
+    }
+    const type = blockOf(tag.tokens);
+    if (type !== undefined) {
+      this.start(tag, type === "if" ? { type, when: undefined } : { type, each: undefined });
+      return;
+    }
+    const block = this.open.at(-1);
+    if (wordOf(first) !== "else" || block === undefined) {
+      return;
+    }
+    if (wordOf(second) === "if" && block.type === "if" && block.otherwise === undefined) {
       this.into = [];
-    } else if (kind === "if") {
-      this.start({ start, end }, { type: "if", when: undefined });
-    } else if (kind === "each") {
-      this.start({ start, end }, { type: "each", each: undefined });
+      block.branches.push({ when: undefined, body: this.into });
+    } else {
+      this.into = block.otherwise ??= [];
     }
   }
 
@@ -218,7 +250,7 @@ class Parser {
   }
 
   private start(
-    tag: Span,
+    tag: Tag,
     block:
       | { readonly type: "if"; readonly when: Condition | undefined }
       | { readonly type: "each"; readonly each: OpenBlock["each"] },
@@ -234,6 +266,7 @@ class Parser {
       each: block.type === "each" ? block.each : undefined,
       body,
       otherwise: undefined,
+      isCut: !tag.hasEnd,
       outside: this.into,
       start: tag.start,
       end: tag.end,
@@ -317,10 +350,7 @@ class Parser {
       }
       return;
     }
-    const branches = block.branches.flatMap(({ when, body }) =>
-      when === undefined ? [] : [{ when, body }],
-    );
-    this.into.push({ type: "if", branches, otherwise, start, end });
+    this.into.push({ type: "if", branches: block.branches, otherwise, start, end });
   }
 
   private each(tag: Tag, rest: readonly Token[]): OpenBlock["each"] {
@@ -406,7 +436,7 @@ class Parser {
         }
         format = name;
       } else if (first.type === "name" && word.type === "name" && at === 1) {
-        if (this.foreign(tag, first, word)) {
+        if (this.foreign(tag)) {
           return;
         }
         const joined = `${this.shown(first)}_${this.shown(word)}`;
@@ -429,23 +459,48 @@ class Parser {
     });
   }
 
-  /** Whether two words are the start of a block in another template language. Then the block is open here too. */
-  private foreign(tag: Tag, first: NameRef, second: NameRef): boolean {
-    const word = wordOf(first) ?? "";
-    const kind = FOREIGN.get(word);
-    const name = this.shown(second);
-    if (kind === "each") {
+  /** Whether this is a block tag of another template language. It is reported, and its block is open here too. */
+  private foreign(tag: Tag): boolean {
+    const [first, second] = tag.tokens;
+    const last = tag.tokens.at(-1);
+    const type = blockOf(tag.tokens);
+    if (type === "each") {
       this.bad(tag, LIST);
-      this.start(tag, { type: kind, each: undefined });
-    } else if (kind === "if") {
-      this.bad(tag, `Write {{if not ${name}}}.`, `{{if not ${name}}}`);
-      this.start(tag, { type: kind, when: undefined });
-    } else if (ELSE_IF.has(word)) {
-      this.bad(tag, `Write {{else if ${name}}}.`, `{{else if ${name}}}`);
-    } else {
-      return false;
+      this.start(tag, { type, each: undefined });
+      return true;
     }
-    return true;
+    if (type === "if") {
+      const turned = this.turned(tag.tokens.slice(1));
+      const instead = turned && `{{if ${turned}}}`;
+      this.bad(tag, `Write ${instead ?? "{{if not …}}"}.`, instead);
+      this.start(tag, { type, when: undefined });
+      return true;
+    }
+    if (second !== undefined && last !== undefined && ELSE_IF.has(wordOf(first) ?? "")) {
+      const instead = `{{else if ${this.source.slice(second.start, last.end)}}}`;
+      this.bad(tag, `Write ${instead}.`, instead);
+      return true;
+    }
+    return false;
+  }
+
+  /** The opposite of a condition, as `if` asks it, or undefined when these words are none. */
+  private turned(rest: readonly Token[]): string | undefined {
+    const words = rest.map((one) => this.shown(one));
+    const [first, second, third, fourth] = words;
+    if (words.length === 1) {
+      return `not ${first}`;
+    }
+    if (words.length === 2 && first === "not") {
+      return second;
+    }
+    if (second !== "is" || rest.at(-1)?.type === "name") {
+      return undefined;
+    }
+    if (words.length === 3) {
+      return `${first} is not ${third}`;
+    }
+    return words.length === 4 && third === "not" ? `${first} is ${fourth}` : undefined;
   }
 
   private operand(near: Span, token: Token | undefined): Operand | undefined {

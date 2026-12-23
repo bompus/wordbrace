@@ -31,7 +31,11 @@ export type Node =
     } & Span)
   | ({
       readonly type: "if";
-      readonly branches: readonly { readonly when: Condition; readonly body: readonly Node[] }[];
+      /** `when` is undefined when it could not be read. That was reported. */
+      readonly branches: readonly {
+        readonly when: Condition | undefined;
+        readonly body: readonly Node[];
+      }[];
       readonly otherwise: readonly Node[] | undefined;
     } & Span)
   | ({

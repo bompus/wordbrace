@@ -113,6 +113,20 @@ describe("kinds", () => {
   });
 });
 
+test("what is in a block is checked when its condition cannot be read", () => {
+  const source = "{{#if approved}}{{xyz}}{{else if grade > 1}}{{xyy}}{{else +}}{{xzz}}{{/if}}";
+  expect(mistakes(source)).toEqual([
+    "Write {{if …}} or {{each … in …}}, without #.",
+    'There is no "xyz".',
+    "A tag cannot compare sizes. Ask for a name that has the answer, such as {{if is_late}}.",
+    'There is no "xyy".',
+    "A tag cannot calculate. Use a name that has the result.",
+    'There is no "xzz".',
+  ]);
+  // It could ask whether the name is there.
+  expect(check("{{#if nickname}}{{nickname}}{{/if}}", rules("text")).warnings).toEqual([]);
+});
+
 test("a suggestion can replace the marked part", () => {
   const repaired = (source: string): string => {
     const one = check(source, rules("text")).mistakes[0]!;

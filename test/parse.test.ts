@@ -18,6 +18,9 @@ function short(nodes: readonly Node[]): string {
         }
         case "if": {
           const branches = node.branches.map(({ when, body }) => {
+            if (when === undefined) {
+              return `?: ${short(body)}`;
+            }
             const is = when.is ? ` is ${one(when.is)}` : "";
             return `${when.not ? "not " : ""}${one(when.name)}${is}: ${short(body)}`;
           });
@@ -132,6 +135,39 @@ describe("a template with a mistake", () => {
     ["{{if a}}{{/a}}{{/if}}", "Only {{/if}} and {{/each}} can close something."],
   ])("%s", (source, message) => {
     expect(read(source).problems.map((one) => one.message)).toEqual([message]);
+  });
+
+  test.each([
+    // A tag without its end is one mistake, and not also a block without its end.
+    ["{{if a", "[?: ]", 1],
+    ["{{#if a", "[?: ]", 1],
+    ["{{if a\nx\n{{/if}}", "[?: x\n]", 1],
+    ["{{#if a}}x", "[?: x]", 2],
+    // These are names.
+    ["{{for +}}hello", "hello", 1],
+    ['{{for as "long date" +}}hello', "hello", 1],
+    ["{{unless + or a}}hello", "hello", 1],
+    // An end with a mistake also closes what was forgotten in its block.
+    ["{{if a}}{{each b in c}}x{{/if +}}{{root}}", "[a: (b in c: x)]<root>", 1],
+    ["{{if a}}x{{/each +}}y{{/if}}", "[a: xy]", 1],
+    // What is in a branch stays in it.
+    ["{{if a}}1{{else +}}2{{/if}}", "[a: 1 | else: 2]", 1],
+    ["{{if a}}1{{else if b > c}}2{{else}}3{{/if}}", "[a: 1 | ?: 2 | else: 3]", 1],
+    ["{{each a in b}}1{{else +}}2{{/each}}", "(a in b: 1 | else: 2)", 1],
+  ])("after a mistake, the rest is read as it is meant: %s", (source, tree, count) => {
+    const all = read(source);
+    expect([all.tree, all.problems.length]).toEqual([tree, count]);
+  });
+
+  test("a suggestion for a condition of another language keeps all of it", () => {
+    const suggested = (source: string): string | undefined => read(source).problems[0]?.suggestion;
+    expect(suggested("{{unless a}}{{/unless}}")).toBe("{{if not a}}");
+    expect(suggested("{{unless not a}}{{/unless}}")).toBe("{{if a}}");
+    expect(suggested('{{unless a.b is "x y"}}{{/unless}}')).toBe('{{if a.b is not "x y"}}');
+    expect(suggested('{{unless a is not "x"}}{{/unless}}')).toBe('{{if a is "x"}}');
+    expect(suggested("{{unless a b c}}{{/unless}}")).toBeUndefined();
+    expect(suggested("{{if a}}{{elseif not b.c}}{{/if}}")).toBe("{{else if not b.c}}");
+    expect(suggested('{{if a}}{{elif b is "x"}}{{/if}}')).toBe('{{else if b is "x"}}');
   });
 
   test("blocks of other languages are two mistakes, one for each end", () => {

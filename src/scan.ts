@@ -7,6 +7,8 @@ export interface Tag extends Span {
   /** Of a tag with a mistake, only what could be read. */
   readonly tokens: readonly Token[];
   readonly hasMistake: boolean;
+  /** Whether its }} is there. */
+  readonly hasEnd: boolean;
 }
 
 export interface Text {
@@ -158,14 +160,29 @@ function readTag(source: string, start: number, lineEnd: number, problems: Probl
       if (tokens.length === 0) {
         report({ start, end: at + 2 }, "This tag is empty. Write a name in it, or remove it.");
       }
-      return { type: "tag", start, end: at + 2, tokens, hasMistake: problems.length > before };
+      return {
+        type: "tag",
+        start,
+        end: at + 2,
+        tokens,
+        hasMistake: problems.length > before,
+        hasEnd: true,
+      };
     }
     const char = source[at] ?? "";
     if (char === '"') {
       const end = source.indexOf('"', at + 1);
       if (end === -1 || end >= lineEnd) {
         report({ start: at, end: lineEnd }, 'This text has no closing ".');
-        return { type: "tag", start, end: afterTag(source, at, lineEnd), tokens, hasMistake: true };
+        const after = afterTag(source, at, lineEnd);
+        return {
+          type: "tag",
+          start,
+          end: after,
+          tokens,
+          hasMistake: true,
+          hasEnd: after < lineEnd,
+        };
       }
       tokens.push({ type: "quoted", text: source.slice(at + 1, end), start: at, end: end + 1 });
       at = end + 1;
@@ -199,7 +216,7 @@ function readTag(source: string, start: number, lineEnd: number, problems: Probl
       problemAt(source, { start, end }, "not-closed", `This tag is never closed. Add }}${after}.`),
     );
   }
-  return { type: "tag", start, end: lineEnd, tokens, hasMistake: true };
+  return { type: "tag", start, end: lineEnd, tokens, hasMistake: true, hasEnd: false };
 }
 
 /** Where to go on after a quote that was never closed: behind the tag, if it ends on this line. */
