@@ -151,7 +151,7 @@ class Checker {
   /** Where an element ends that ends somewhere else if it is in SVG or MathML, and what comes after it. */
   private readonly doubts: { readonly at: number; readonly from: number }[] = [];
   /** The values that were written into the HTML. */
-  private readonly placed: Span[] = [];
+  private readonly placed: (Span & { readonly at: Place["at"] })[] = [];
   /** Where in the template the address starts that is being read. */
   private addressAt = 0;
 
@@ -324,7 +324,7 @@ class Checker {
       return "text";
     }
     const { place } = this;
-    this.placed.push(node);
+    this.placed.push({ start: node.start, end: node.end, at: place.at });
     const refused = refusal(place);
     if (refused !== undefined) {
       return this.wrong(node, "wrong-place", refused);
@@ -627,6 +627,29 @@ class Checker {
     return access;
   }
 
+  /**
+   * The body of a list was looked at as the first item sees it. When an item leaves something in an element whose text
+   * is not HTML, the items after it start with that.
+   */
+  private leftBehind(start: Place, placed: Checker["placed"]): void {
+    const end = this.place;
+    if (end.at !== start.at || end.tag !== start.tag || !(end.at === "raw" || end.at === "plain")) {
+      return;
+    }
+    const from = this.loopStart ?? 0;
+    if (end.opened > start.opened) {
+      this.doubts.push({ at: Number.MAX_SAFE_INTEGER, from });
+    }
+    if (end.whole && !start.whole) {
+      if (end.at === "raw") {
+        this.doubts.push({ at: Number.POSITIVE_INFINITY, from });
+      }
+      for (const value of placed.filter(({ at }) => at === "plain")) {
+        this.wrong(value, "wrong-place", refusal(end) ?? "");
+      }
+    }
+  }
+
   private repeat(node: Node & { readonly type: "each" }, steps: Step[]): void {
     const access = this.find(node.list);
     const start = this.place;
@@ -650,13 +673,10 @@ class Checker {
     const { items, loopStart } = this;
     this.loopStart ??= node.start;
     this.items = [...items, { name, shape: access.shape.item }];
-    // Inside such an element, the item before this one can have left a "<".
-    const isText = start.at === "raw" || start.at === "plain";
-    this.place =
-      isText && hasLess(node.body)
-        ? { ...start, opened: start.opened + 1, whole: true }
-        : asGap(start);
+    this.place = asGap(start);
+    const placedBefore = this.placed.length;
     const body = this.steps(node.body);
+    this.leftBehind(start, this.placed.slice(placedBefore));
     this.items = items;
     this.loopStart = loopStart;
     const again = join(asGap(start), this.place);
@@ -686,19 +706,3 @@ const keysOf = (access: Access): string[] =>
     : access.path.map((_, index) =>
         keyOf({ slot: access.slot, path: access.path.slice(0, index + 1) }),
       );
-
-/** Whether there is a "<" anywhere in this fixed text. */
-const hasLess = (nodes: readonly Node[]): boolean =>
-  nodes.some((node) => {
-    switch (node.type) {
-      case "text":
-        return node.text.includes("<");
-      case "if":
-        return node.branches.some((one) => hasLess(one.body)) || hasLess(node.otherwise ?? []);
-      case "each":
-        return hasLess(node.body) || hasLess(node.otherwise ?? []);
-      case "value":
-      default:
-        return false;
-    }
-  });

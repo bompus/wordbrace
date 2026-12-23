@@ -312,13 +312,14 @@ export function asGap(place: Place): Place {
   return TAG_PARTS.has(place.at) ? { ...NOWHERE, at: "gap", tag: place.tag } : place;
 }
 
-/** What both texts end with, such as the start of a closing tag. */
-function sameEnd(one: string, other: string): string {
-  let length = 0;
-  while (length < one.length && one.at(-length - 1) === other.at(-length - 1)) {
-    length++;
-  }
-  return one.slice(one.length - length);
+/**
+ * The start of a closing tag, or of what changes how a script is read, that the text ends with. What comes next can
+ * complete it.
+ */
+function unfinished({ read, tag }: Place): string {
+  const start = read.lastIndexOf("<");
+  const end = start === -1 ? "" : read.slice(start);
+  return [`</${tag}`, "<!--", "<script"].some((one) => one.startsWith(end)) ? end : "";
 }
 
 /** Where two ways through a block come together, or undefined when they end in different places. */
@@ -339,9 +340,13 @@ export function join(one: Place, other: Place): Place | undefined {
         : { ...one, whole: true };
     }
     if (one.at === "raw" || one.at === "plain") {
+      const read = unfinished(one);
+      if (read !== unfinished(other)) {
+        return undefined;
+      }
       return {
         ...one,
-        read: sameEnd(one.read, other.read),
+        read,
         whole: one.whole || other.whole,
         opened: Math.max(one.opened, other.opened),
       };

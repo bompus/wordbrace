@@ -241,6 +241,11 @@ describe("places in HTML", () => {
     ["<style>a<b</style>{{grade}}<svg></svg>", ["html"]],
     ["<title>{{each s in students}}{{s.name}}, {{/each}}</title>", ["html"]],
     [
+      "<textarea>{{each s in students}}{{s.name}}</textarea><textarea>{{/each}}</textarea>",
+      ["html"],
+    ],
+    ["<title>{{if approved}}1 < 2{{else}}x{{/if}}</title>{{grade}}", ["html"]],
+    [
       "<svg><title>{{each s in students}}{{s.name}}{{/each}}</title></svg>{{grade}}",
       ["html", "html"],
     ],
@@ -288,6 +293,10 @@ describe("places in HTML", () => {
     "<svg></svg>{{if approved}}<script>if(a < b) run()</script>{{/if}}{{first_name}}",
     "<svg><title>{{each s in students}}{{s.name}}<!{{/each}}",
     "<script>{{each s in students}}<script </script>{{s.name}}<script><!--{{/each}}",
+    "<style></sty{{each s in students}}le>{{s.name}}<style>{{/each}}</style>",
+    "<title>{{if approved}}</ti{{else}}x{{/if}}tle><style></title>{{first_name}}",
+    "<title>{{each s in students}}tle><style></ti{{/each}}</title>{{first_name}}",
+    "<script>{{if approved}}</scr{{else}}a{{/if}}ipt><style></script>{{first_name}}",
     "<svg><title><a>{{first_name}}",
     '<p title="{{body}}">',
     "<title>{{body}}</title>",

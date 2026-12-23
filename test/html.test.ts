@@ -29,7 +29,7 @@ const PIECES = [
   ..."{{/if}}|{{/if}}|{{each i in s}}|{{i}}|{{/each}}".split("|"),
 ];
 
-/** Every second template has only these: SVG and MathML change how a browser reads the elements in them. */
+/** Every third template has only these: SVG and MathML change how a browser reads the elements in them. */
 const FOREIGN = [
   ..."<svg>|<svg>|<svg>|</svg>|<math>|<style>|<style>|<style>|</style>|</style>|</style>".split(
     "|",
@@ -41,6 +41,28 @@ const FOREIGN = [
     "|",
   ),
 ];
+
+/**
+ * One element with a list or a condition in it, and its closing tag also in two pieces, which the block can put
+ * together in other ways.
+ */
+function splitTemplate(random: (below: number) => number): string {
+  const tag = ["style", "title", "script", "textarea"][random(4)] ?? "";
+  const pieces = [
+    ...[`</${tag.slice(0, 2)}`, `${tag.slice(2)}>`, `<${tag}>`, `</${tag}>`, "<style>", "{{v}}"],
+    ...["x", "<!--", `<${tag} `, "<svg>"],
+  ];
+  const some = (least: number, most: number, more: readonly string[] = []): string => {
+    const from = [...pieces, ...more];
+    const length = least + random(most - least + 1);
+    return Array.from({ length }, () => from[random(from.length)] ?? "").join("");
+  };
+  const block =
+    random(2) === 0
+      ? `{{each i in s}}${some(1, 4, ["{{i}}", "{{i}}"])}{{/each}}`
+      : `{{if b}}${some(1, 3)}{{else}}${some(0, 2)}{{/if}}`;
+  return `<${tag}>${some(0, 1)}${block}${some(0, 3)}{{v}}`;
+}
 
 const engine = templates({
   names: { v: "text", l: "link", h: "html", b: "yes-no", s: { list: "text" } },
@@ -119,11 +141,12 @@ test("values land only where they may, and change nothing else", () => {
   const random = randomFrom(Number(process.env.SEED ?? 20_261_223));
   let accepted = 0;
   for (let round = 0; round < 60_000; round++) {
-    const pieces = round % 2 === 0 ? PIECES : FOREIGN;
-    const source = Array.from(
-      { length: 2 + random(9) + (round % 2) * 3 },
+    const pieces = round % 3 === 0 ? PIECES : FOREIGN;
+    const mixed = Array.from(
+      { length: 2 + random(9) + (round % 3) * 3 },
       () => pieces[random(pieces.length)] ?? "",
     ).join("");
+    const source = round % 3 === 2 ? splitTemplate(random) : mixed;
     const checked = engine.check(source);
     if (!checked.ok || !/\{\{[vli]\}\}/.test(source)) {
       continue;
