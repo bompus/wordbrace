@@ -57,7 +57,7 @@ export async function checks(): Promise<Record<string, Arm>> {
 }
 
 const DAYS = [{ start_date: "2027-01-05" }];
-/** Each one is another moment, so that nothing written before can be used again. */
+/** Wordbrace remembers days, and never a time. */
 const MOMENTS = Array.from({ length: 20_000 }, (_, second) => ({
   start_date: new Date(Date.UTC(2027, 0, 5) + second * 1000).toISOString(),
 }));

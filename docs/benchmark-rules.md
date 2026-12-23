@@ -26,7 +26,7 @@ a group is not allowed. An engine that cannot do a template is listed as "not su
 
 - Each engine gets the template in its own usual style, written as its documentation shows.
 - Dates are formatted before the timed part, except in two separate tests of formats: the same day every time, and
-  another moment every time. The second was added when Wordbrace began to remember the days that it wrote, because the
+  20,000 times in turn. The second was added when Wordbrace began to remember the days that it wrote, because the
   first then no longer shows what it costs to write a new one.
 - Every engine must produce the same bytes. The only characters in the data that need escaping are `&`
   and `<`, because engines write the others in different ways: LiquidJS writes `"` as `&#34;` and
