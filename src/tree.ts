@@ -25,19 +25,19 @@ export type Node =
   | ({
       readonly type: "value";
       readonly first: Operand;
-      readonly format?: Quoted;
+      readonly format: Quoted | undefined;
       /** What comes after each `or`. */
       readonly fallbacks: readonly Operand[];
     } & Span)
   | ({
       readonly type: "if";
       readonly branches: readonly { readonly when: Condition; readonly body: readonly Node[] }[];
-      readonly otherwise?: readonly Node[];
+      readonly otherwise: readonly Node[] | undefined;
     } & Span)
   | ({
       readonly type: "each";
       readonly item: NameRef;
       readonly list: NameRef;
       readonly body: readonly Node[];
-      readonly otherwise?: readonly Node[];
+      readonly otherwise: readonly Node[] | undefined;
     } & Span);

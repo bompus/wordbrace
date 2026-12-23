@@ -1,4 +1,4 @@
-import { WORDS } from "./parse.ts";
+import { isWord } from "./parse.ts";
 
 export type Kind = "text" | "number" | "yes-no" | "date" | "link" | "html";
 
@@ -70,7 +70,7 @@ export function readNames(names: Names, prefix = ""): ReadonlyMap<string, Shape>
     if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) {
       throw new TypeError(`"${full}": a name has only letters, digits and _, and no digit first.`);
     }
-    if (WORDS.has(name)) {
+    if (isWord(name)) {
       throw new TypeError(`"${full}": "${name}" is a word of the language and cannot be a name.`);
     }
     shapes.set(name, readSpec(spec, full));
@@ -117,9 +117,14 @@ const isNames = (value: unknown): value is Names =>
 
 /** Whether a date is among these names, at any depth. */
 export function hasDate(names: ReadonlyMap<string, Shape>): boolean {
-  const isDate = (shape: Shape): boolean =>
-    shape.kind === "date" ||
-    (shape.kind === "list" && isDate(shape.item)) ||
-    (shape.kind === "group" && hasDate(shape.names));
-  return [...names.values()].some(isDate);
+  for (const shape of names.values()) {
+    let inner = shape;
+    while (inner.kind === "list") {
+      inner = inner.item;
+    }
+    if (inner.kind === "date" || (inner.kind === "group" && hasDate(inner.names))) {
+      return true;
+    }
+  }
+  return false;
 }

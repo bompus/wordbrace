@@ -72,32 +72,57 @@ export const TEXT = NOWHERE;
 export const ADDRESS: Place = { ...NOWHERE, at: "address" };
 
 /** The elements with text in them that is not HTML. In the last two, a value is still only text. */
-const RAW = new Set(["script", "style", "iframe", "noembed", "noframes", "noscript", "xmp"]);
-const PLAIN = new Set(["title", "textarea"]);
+const RAW: ReadonlySet<string> = new Set([
+  "script",
+  "style",
+  "iframe",
+  "noembed",
+  "noframes",
+  "noscript",
+  "xmp",
+]);
+const PLAIN: ReadonlySet<string> = new Set(["title", "textarea"]);
 
 /** Where an address may stand. Others, such as in script and iframe, load what runs in the page. */
-const ADDRESSES: ReadonlyMap<string, readonly string[]> = new Map([
-  ["href", ["a", "area"]],
-  ["src", ["img", "source", "video", "audio", "track"]],
-]);
+const holdsAddress = (tag: string, attribute: string): boolean =>
+  attribute === "href"
+    ? ["a", "area"].includes(tag)
+    : attribute === "src" && ["img", "source", "video", "audio", "track"].includes(tag);
 
 /** Attributes that hold an address, a style or a document. */
-const REFUSED = new Set([
-  ..."href src srcset imagesrcset srcdoc style action formaction data poster background cite".split(
-    " ",
-  ),
-  ..."ping manifest longdesc usemap profile codebase archive classid code http-equiv".split(" "),
-]);
+const REFUSED =
+  " href src srcset imagesrcset srcdoc style action formaction data poster background cite ping manifest longdesc " +
+  "usemap profile codebase archive classid code http-equiv ";
 
 /** HTML changes only A to Z. JavaScript's `toLowerCase` also turns other letters into them, such as "\u212a". */
-const lower = (text: string): string => text.replaceAll(/[A-Z]+/g, (part) => part.toLowerCase());
+const lower = (text: string): string =>
+  /[A-Z]/.test(text) ? text.replaceAll(/[A-Z]+/g, (part) => part.toLowerCase()) : text;
 
 /** What HTML sees as a space. JavaScript's `\s` has more, which HTML reads as letters. */
 const isSpace = (char: string): boolean => /[\t\n\f\r ]/.test(char);
 const isSpaceOrSlash = (char: string): boolean => char === "/" || isSpace(char);
 
-/** Not for the two that start SVG and MathML, which `startsForeign` has to see. */
-const SIMPLE_TAG = /<(?!svg|math)(\/?[a-zA-Z][a-zA-Z0-9]*)>/iy;
+/** Where a tag ends that starts at `start` and has nothing but a name of letters and digits, or -1. */
+function simpleTagEnd(text: string, start: number): number {
+  let at = start + (text.charCodeAt(start + 1) === 47 ? 2 : 1);
+  if (!isLetter(text.charCodeAt(at))) {
+    return -1;
+  }
+  for (;;) {
+    const code = text.charCodeAt(++at);
+    if (code === 62) {
+      return at;
+    }
+    if (!isLetter(code) && !(code >= 48 && code <= 57)) {
+      return -1;
+    }
+  }
+}
+
+const isLetter = (code: number): boolean => {
+  const small = code | 32;
+  return small >= 97 && small <= 122;
+};
 const TAG_NAME = /[^\t\n\f\r />]*/y;
 const ATTRIBUTE_NAME = /[^\t\n\f\r />=]*/y;
 
@@ -112,23 +137,44 @@ export function advance(
 ): { readonly place: Place; readonly at: number } {
   switch (place.at) {
     case "text": {
-      const start = text.indexOf("<", at);
-      if (start === -1) {
-        return { place, at: text.length };
+      for (let from = at; ;) {
+        const start = text.indexOf("<", from);
+        if (start === -1) {
+          return { place, at: text.length };
+        }
+        const end = simpleTagEnd(text, start);
+        if (end === -1) {
+          return { place: step(place, "<"), at: start + 1 };
+        }
+        from = end + 1;
+        // Most tags have nothing but a name, and behind them is text again: a closing tag, or a name of one or two
+        // letters, such as "p" and "li".
+        if (end - start > 3 && text.charCodeAt(start + 1) !== 47) {
+          const name = lower(text.slice(start + 1, end));
+          if (name.startsWith("svg") || name.startsWith("math")) {
+            // `startsForeign` has to see these.
+            return { place: step(place, "<"), at: start + 1 };
+          }
+          const next = inside(name);
+          if (next !== NOWHERE) {
+            return { place: next, at: from };
+          }
+        }
       }
-      // Most tags have nothing but a name.
-      SIMPLE_TAG.lastIndex = start;
-      const tag = SIMPLE_TAG.exec(text);
-      return tag === null
-        ? { place: step(place, "<"), at: start + 1 }
-        : { place: inside(lower(tag[1] ?? "")), at: start + tag[0].length };
     }
     case "attribute":
       return jump(place, text, place.quote, at);
-    case "address":
-      return place.whole || (place.read !== "/" && decidesPlace(place.read))
-        ? jump(place, text, place.quote, at)
-        : { place: step(place, text[at] ?? ""), at: at + 1 };
+    case "address": {
+      const { quote } = place;
+      const end = quote === "" ? -1 : text.indexOf(quote, at);
+      if (end !== -1) {
+        // What was read before the end does not matter behind it.
+        return { place: step(place, quote), at: end + 1 };
+      }
+      // Only the start decides where an address goes, and no host is this long, however it is written.
+      const read = (place.read + text.slice(at)).slice(0, 2000);
+      return { place: { ...place, read }, at: text.length };
+    }
     case "tag-name": {
       const name = read(TAG_NAME, text, at);
       return name === ""
@@ -268,7 +314,7 @@ function step(now: Place, char: string): Place {
         return now;
       }
       if (char === '"' || char === "'") {
-        const holds = ADDRESSES.get(now.attribute)?.includes(now.tag) === true;
+        const holds = holdsAddress(now.tag, now.attribute);
         return { ...now, at: holds ? "address" : "attribute", quote: char, read: "", whole: false };
       }
       return char === ">" ? inside(now.tag) : { ...now, at: "bare-value" };
@@ -283,12 +329,7 @@ function step(now: Place, char: string): Place {
       if (char === now.quote) {
         return { ...NOWHERE, at: "after-value", tag: now.tag, attribute: now.attribute };
       }
-      // Once the place is decided, the rest does not matter. After "/", the next character decides. A
-      // start that is longer than any host stays undecided.
-      if (now.whole || now.read.length > 300 || (now.read !== "/" && decidesPlace(now.read))) {
-        return now;
-      }
-      return { ...now, read: now.read + char };
+      return now;
   }
 }
 
@@ -379,7 +420,7 @@ export function refusal(place: Place): string | undefined {
     case "attribute": {
       const name = place.attribute;
       if (
-        REFUSED.has(name) ||
+        REFUSED.includes(` ${name} `) ||
         name.startsWith("on") ||
         !/^[a-z][a-z0-9_-]*$/.test(name) ||
         /^(?:meta|param|set|animate.*)$/.test(place.tag)

@@ -15,13 +15,36 @@ export interface Text {
 
 export type Token = NameRef | Quoted | (Span & { readonly type: "close"; readonly word: string });
 
-const NAME = /[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*/y;
 const CLOSE = /\/\s*([A-Za-z]*)/y;
-const LINE_BREAK = /[\r\n]/g;
 const CURLY = /[“”„«»]/;
 
 /** After this many mistakes, reading stops. */
 export const MOST_PROBLEMS = 100;
+
+/** A letter from A to Z, or "_". */
+const startsName = (code: number): boolean => {
+  const small = code | 32;
+  return (small >= 97 && small <= 122) || code === 95;
+};
+const isInName = (code: number): boolean => startsName(code) || (code >= 48 && code <= 57);
+
+/** Reads a name with its dots, such as "family.teacher.name". There is one at `start`. */
+function readName(source: string, start: number): NameRef {
+  const path: string[] = [];
+  let from = start;
+  for (let end = start + 1; ; end++) {
+    const code = source.charCodeAt(end);
+    if (isInName(code)) {
+      continue;
+    }
+    path.push(source.slice(from, end));
+    if (code !== 46 || !startsName(source.charCodeAt(end + 1))) {
+      return { type: "name", path, start, end };
+    }
+    from = end + 1;
+    end = from;
+  }
+}
 
 /** Divides a template into text and tags. A tag with a mistake in it is reported and left out. */
 export function scan(source: string, problems: Problem[]): (Text | Tag)[] {
@@ -40,8 +63,8 @@ export function scan(source: string, problems: Problem[]): (Text | Tag)[] {
       parts.push({ type: "text", text: source.slice(at, start), start: at });
     }
     if (start > lineEnd) {
-      LINE_BREAK.lastIndex = start;
-      lineEnd = LINE_BREAK.exec(source)?.index ?? source.length;
+      const [one, other] = [source.indexOf("\n", start), source.indexOf("\r", start)];
+      lineEnd = Math.min(one === -1 ? source.length : one, other === -1 ? source.length : other);
     }
     const tag = readTag(source, start, lineEnd, problems);
     if (tag.tokens !== undefined) {
@@ -61,22 +84,31 @@ function readTag(
   let at = start + 2;
   // Only the first mistake in a tag is reported, because the others often follow from it.
   const before = problems.length;
-  const isWrong = (): boolean => problems.length > before;
   const report = (span: Span, message: string, suggestion?: string): void => {
-    if (!isWrong()) {
-      problems.push(
-        problemAt(source, span, "bad-tag", message, suggestion === undefined ? {} : { suggestion }),
-      );
+    if (problems.length === before) {
+      const more = suggestion === undefined ? {} : { suggestion };
+      problems.push(problemAt(source, span, "bad-tag", message, more));
     }
   };
   while (at < lineEnd) {
-    const char = source[at] ?? "";
-    if (char === "}" && source[at + 1] === "}") {
+    const code = source.charCodeAt(at);
+    if (startsName(code)) {
+      const name = readName(source, at);
+      tokens.push(name);
+      at = name.end;
+      continue;
+    }
+    if (code === 32) {
+      at++;
+      continue;
+    }
+    if (code === 125 && source.charCodeAt(at + 1) === 125) {
       if (tokens.length === 0) {
         report({ start, end: at + 2 }, "This tag is empty. Write a name in it, or remove it.");
       }
-      return isWrong() ? { end: at + 2 } : { end: at + 2, tokens };
+      return problems.length > before ? { end: at + 2 } : { end: at + 2, tokens };
     }
+    const char = source[at] ?? "";
     if (char === '"') {
       const end = source.indexOf('"', at + 1);
       if (end === -1 || end >= lineEnd) {
@@ -85,18 +117,6 @@ function readTag(
       }
       tokens.push({ type: "quoted", text: source.slice(at + 1, end), start: at, end: end + 1 });
       at = end + 1;
-      continue;
-    }
-    NAME.lastIndex = at;
-    const name = NAME.exec(source)?.[0];
-    if (name !== undefined) {
-      tokens.push({
-        type: "name",
-        path: name.includes(".") ? name.split(".") : [name],
-        start: at,
-        end: at + name.length,
-      });
-      at += name.length;
       continue;
     }
     if (char === "/") {
@@ -117,7 +137,7 @@ function readTag(
     at++;
   }
   const last = tokens.at(-1);
-  if (!isWrong()) {
+  if (problems.length === before) {
     const after = last === undefined ? "" : ` after ${source.slice(last.start, last.end)}`;
     const end = last?.end ?? start + 2;
     problems.push(

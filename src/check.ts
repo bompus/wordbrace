@@ -134,13 +134,14 @@ class Checker {
   private readonly rules: Rules;
   private readonly mistakes: Problem[];
   private readonly warnings: Problem[] = [];
-  private readonly uses = new Set<string>();
+  private readonly uses: string[] = [];
   /** The items of the lists around this place, the outermost first. */
   private items: readonly Item[] = [];
   /** Every item name in the template, with the tag of its list. */
-  private readonly allItems = new Map<string, string>();
+  private allItems: Map<string, string> | undefined;
+  private nodes: readonly Node[] = [];
   /** What an `if` around this place says is filled in. */
-  private filled: ReadonlySet<string> = new Set();
+  private filled: Filled | undefined;
   private place: Place;
   /** Whether tags are wrong or missing, so that nobody can say where the blocks end in the HTML. */
   private readonly isBroken: boolean;
@@ -168,7 +169,7 @@ class Checker {
   }
 
   check(nodes: readonly Node[]): Checked {
-    this.collectItems(nodes);
+    this.nodes = nodes;
     const steps = this.steps(nodes);
     this.refuseDoubtful();
     const inOrder = (problems: readonly Problem[]): readonly Problem[] =>
@@ -179,7 +180,7 @@ class Checker {
             .slice(0, MOST_PROBLEMS);
     return {
       steps,
-      uses: [...this.uses].sort(),
+      uses: this.uses,
       mistakes: inOrder(this.mistakes),
       warnings: inOrder(this.warnings),
     };
@@ -187,6 +188,9 @@ class Checker {
 
   /** Refuses the values that can be in another place than it seems, because of SVG or MathML before them. */
   private refuseDoubtful(): void {
+    if (this.doubts.length === 0) {
+      return;
+    }
     const doubts = this.doubts.filter(({ at }) => at >= this.foreignFrom);
     const from = doubts.reduce(
       (least, doubt) => Math.min(least, doubt.from),
@@ -201,19 +205,20 @@ class Checker {
     }
   }
 
-  private collectItems(nodes: readonly Node[]): void {
+  private collectItems(nodes: readonly Node[], items: Map<string, string>): Map<string, string> {
     for (const node of nodes) {
       if (node.type === "each") {
-        this.allItems.set(node.item.path[0] ?? "", this.shown(node));
-        this.collectItems(node.body);
-        this.collectItems(node.otherwise ?? []);
+        items.set(node.item.path[0] ?? "", this.shown(node));
+        this.collectItems(node.body, items);
+        this.collectItems(node.otherwise ?? [], items);
       } else if (node.type === "if") {
         for (const branch of node.branches) {
-          this.collectItems(branch.body);
+          this.collectItems(branch.body, items);
         }
-        this.collectItems(node.otherwise ?? []);
+        this.collectItems(node.otherwise ?? [], items);
       }
     }
+    return items;
   }
 
   private shown(span: Span): string {
@@ -464,6 +469,10 @@ class Checker {
   }
 
   private canPrint(access: Access): boolean {
+    const { kind } = access.shape;
+    if (kind === "text" || kind === "number") {
+      return true;
+    }
     const name = this.shown(access);
     switch (access.shape.kind) {
       case "list": {
@@ -549,7 +558,10 @@ class Checker {
   }
 
   private mayBeMissing(access: Access): boolean {
-    if (this.filled.has(keyOf(access))) {
+    if (!access.shape.optional && access.path.length < 2) {
+      return false;
+    }
+    if (isFilled(this.filled, access.slot, access.path, access.path.length)) {
       return false;
     }
     let names = access.slot === 0 ? this.rules.names : namesIn(this.items[access.slot - 1]?.shape);
@@ -559,8 +571,9 @@ class Checker {
     return access.path.some((part, index) => {
       const shape = names?.get(part);
       names = namesIn(shape);
-      const path = access.path.slice(0, index + 1);
-      return shape?.optional === true && !this.filled.has(keyOf({ slot: access.slot, path }));
+      return (
+        shape?.optional === true && !isFilled(this.filled, access.slot, access.path, index + 1)
+      );
     });
   }
 
@@ -568,15 +581,20 @@ class Checker {
 
   /** Looks a name up, and reports it when it is not there. */
   private find(ref: NameRef): Access | undefined {
-    const [head = "", ...rest] = ref.path;
-    const slot = this.items.findIndex((item) => item.name === head) + 1;
+    const { path } = ref;
+    const head = path[0] ?? "";
+    let slot = this.items.length;
+    while (slot > 0 && this.items[slot - 1]?.name !== head) {
+      slot--;
+    }
     const item = this.items[slot - 1];
     let shape = item?.shape ?? this.rules.names.get(head);
     if (shape === undefined) {
       return this.unknown(ref, head);
     }
     let shown = head;
-    for (const [index, part] of rest.entries()) {
+    for (let index = 1; index < path.length; index++) {
+      const part = path[index] ?? "";
       if (shape.kind === "list") {
         const message = `"${shown}" is a list. Use {{each ${itemOf(shown)} in ${shown}}} … {{/each}}.`;
         return this.wrong(ref, "wrong-kind", message);
@@ -588,7 +606,7 @@ class Checker {
       const next = shape.names.get(part);
       if (next === undefined) {
         const near = closest(part, shape.names.keys());
-        const after = rest.slice(index + 1);
+        const after = path.slice(index + 1);
         const suggestion = near === undefined ? undefined : [shown, near, ...after].join(".");
         const message = `"${shown}" has no "${part}".`;
         return this.wrong(ref, "unknown-name", message, { name: this.shown(ref), suggestion });
@@ -596,13 +614,26 @@ class Checker {
       shape = next;
       shown += `.${part}`;
     }
-    this.uses.add(shape.name);
+    this.use(shape.name);
     const { start, end } = ref;
-    return { slot, path: item === undefined ? ref.path : rest, shape, start, end };
+    return { slot, path: item === undefined ? path : path.slice(1), shape, start, end };
+  }
+
+  /** Puts a name in its place in the alphabet. */
+  private use(name: string): void {
+    const { uses } = this;
+    let at = uses.length;
+    while (at > 0 && (uses[at - 1] ?? "") > name) {
+      at--;
+    }
+    if (uses[at - 1] !== name) {
+      uses.splice(at, 0, name);
+    }
   }
 
   private unknown(ref: NameRef, head: string): undefined {
     const name = this.shown(ref);
+    this.allItems ??= this.collectItems(this.nodes, new Map());
     const list = this.allItems.get(head);
     if (list !== undefined) {
       const message = `"${head}" only exists between ${list} and its {{/each}}.`;
@@ -627,21 +658,20 @@ class Checker {
     const ends: Place[] = [];
     // What the conditions before this one say when they were not true.
     let known = filled;
-    const branches = node.branches.flatMap(({ when, body }) => {
+    const branches: Extract<Step, { readonly type: "if" }>["branches"][number][] = [];
+    for (const { when, body } of node.branches) {
       const access = this.condition(when);
-      const says = access !== undefined && when.is === undefined && when.not === false;
-      const isEqual = access !== undefined && when.is !== undefined && !when.not;
-      this.filled = says || isEqual ? new Set([...known, ...keysOf(access)]) : known;
+      this.filled = access !== undefined && !when.not ? { access, before: known } : known;
       if (access !== undefined && when.is === undefined && when.not) {
-        known = new Set([...known, ...keysOf(access)]);
+        known = { access, before: known };
       }
       this.place = start;
       const inner = this.steps(body);
       ends.push(this.place);
-      return access === undefined
-        ? []
-        : [{ access, not: when.not, is: when.is?.text, body: inner }];
-    });
+      if (access !== undefined) {
+        branches.push({ access, not: when.not, is: when.is?.text, body: inner });
+      }
+    }
     this.filled = known;
     this.place = start;
     const otherwise = this.steps(node.otherwise ?? []);
@@ -756,13 +786,31 @@ class Checker {
 const namesIn = (shape: Shape | undefined): ReadonlyMap<string, Shape> | undefined =>
   shape?.kind === "group" ? shape.names : undefined;
 
-const keyOf = (access: { readonly slot: number; readonly path: readonly string[] }): string =>
-  `${access.slot}:${access.path.join(".")}`;
+/** Names that are filled in: this one, and those before it. */
+interface Filled {
+  readonly access: Access;
+  readonly before: Filled | undefined;
+}
 
-/** When a name is filled in, so is every group around it. */
-const keysOf = (access: Access): string[] =>
-  access.path.length === 0
-    ? [keyOf(access)]
-    : access.path.map((_, index) =>
-        keyOf({ slot: access.slot, path: access.path.slice(0, index + 1) }),
-      );
+/** Whether the first `length` parts of a path are filled in. When a name is filled in, so is every group around it. */
+function isFilled(
+  filled: Filled | undefined,
+  slot: number,
+  path: readonly string[],
+  length: number,
+): boolean {
+  for (let one = filled; one !== undefined; one = one.before) {
+    const known = one.access;
+    const isLong = length === 0 ? known.path.length === 0 : known.path.length >= length;
+    if (known.slot === slot && isLong) {
+      let at = 0;
+      while (at < length && known.path[at] === path[at]) {
+        at++;
+      }
+      if (at === length) {
+        return true;
+      }
+    }
+  }
+  return false;
+}

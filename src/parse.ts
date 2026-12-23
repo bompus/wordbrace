@@ -4,17 +4,10 @@ import type { Tag, Text, Token } from "./scan.ts";
 import { MOST_PROBLEMS, scan } from "./scan.ts";
 import type { Condition, NameRef, Node, Operand, Quoted } from "./tree.ts";
 
-/** The words of the language. They cannot be names. */
-export const WORDS: ReadonlySet<string> = new Set([
-  "if",
-  "else",
-  "each",
-  "in",
-  "as",
-  "or",
-  "is",
-  "not",
-]);
+const WORDS: ReadonlySet<string> = new Set(["if", "else", "each", "in", "as", "or", "is", "not"]);
+
+/** Whether this is a word of the language, which cannot be a name. */
+export const isWord = (name: string): boolean => name.length < 5 && WORDS.has(name);
 
 interface OpenBlock extends Span {
   readonly type: "if" | "each";
@@ -47,10 +40,41 @@ const isBlockTag = (part: Text | Tag | undefined): boolean => {
   return part.tokens[0]?.type === "close" || word === "if" || word === "each" || word === "else";
 };
 
+/** How many spaces and tabs a text starts with. */
+function spacesAt(text: string): number {
+  let at = 0;
+  while (text[at] === " " || text[at] === "\t") {
+    at++;
+  }
+  return at;
+}
+
+/** Where the last line of a text starts when it has only spaces, or -1. A template starts with a line. */
+function lineStart(text: string, isFirst: boolean): number {
+  let at = text.length;
+  while (text[at - 1] === " " || text[at - 1] === "\t") {
+    at--;
+  }
+  const isStart = at === 0 ? isFirst : text[at - 1] === "\n" || text[at - 1] === "\r";
+  return isStart ? at : -1;
+}
+
+/** Where the first line of a text ends, with its line break, when it has only spaces, or -1. */
+function lineEnd(text: string, isLast: boolean): number {
+  const at = spacesAt(text);
+  if (at === text.length) {
+    return isLast ? at : -1;
+  }
+  if (text[at] === "\r") {
+    return text[at + 1] === "\n" ? at + 2 : at + 1;
+  }
+  return text[at] === "\n" ? at + 1 : -1;
+}
+
 /** A line with only block tags on it leaves nothing behind, not even its line break. */
 function trimBlockLines(parts: (Text | Tag)[]): void {
   const isBlank = (part: Text | Tag | undefined): boolean =>
-    part?.type === "text" && /^[ \t]*$/.test(part.text);
+    part?.type === "text" && spacesAt(part.text) === part.text.length;
   for (let first = 0; first < parts.length; first++) {
     if (!isBlockTag(parts[first])) {
       continue;
@@ -67,25 +91,21 @@ function trimBlockLines(parts: (Text | Tag)[]): void {
     }
     const before = parts[first - 1];
     const after = parts[last + 1];
-    const lead = before?.type === "text" ? /(^|[\r\n])[ \t]*$/.exec(before.text) : undefined;
-    const tail = after?.type === "text" ? /^[ \t]*(\r\n|[\r\n]|$)/.exec(after.text) : undefined;
-    // The start of a text counts as the start of a line only at the start of the template.
-    const startsLine =
-      before === undefined || (lead != null && (lead[1] !== "" || first - 1 === 0));
-    const endsLine =
-      after === undefined || (tail != null && (tail[1] !== "" || last + 2 === parts.length));
-    if (startsLine && endsLine) {
-      if (before?.type === "text" && lead != null) {
-        before.text = before.text.slice(0, lead.index + (lead[1]?.length ?? 0));
+    // How much of the text before it, and of the text after it, is not on this line.
+    const kept = before?.type === "text" ? lineStart(before.text, first === 1) : -1;
+    const left = after?.type === "text" ? lineEnd(after.text, last + 2 === parts.length) : -1;
+    if ((before === undefined || kept !== -1) && (after === undefined || left !== -1)) {
+      if (before?.type === "text") {
+        before.text = before.text.slice(0, kept);
       }
       for (const part of parts.slice(first, last)) {
         if (part.type === "text") {
           part.text = "";
         }
       }
-      if (after?.type === "text" && tail != null) {
-        after.text = after.text.slice(tail[0].length);
-        after.start += tail[0].length;
+      if (after?.type === "text") {
+        after.text = after.text.slice(left);
+        after.start += left;
       }
     }
     first = last;
@@ -142,21 +162,21 @@ class Parser {
   }
 
   private tag(tag: Tag): void {
-    const [first, ...rest] = tag.tokens;
+    const [first] = tag.tokens;
     if (first?.type === "close") {
-      this.close(tag, first.word, rest);
+      this.close(tag, first.word, tag.tokens.slice(1));
       return;
     }
     const word = wordOf(first);
     switch (word) {
       case "if":
-        this.start(tag, { type: "if", when: this.condition(tag, rest) });
+        this.start(tag, { type: "if", when: this.condition(tag, tag.tokens.slice(1)) });
         return;
       case "each":
-        this.start(tag, { type: "each", each: this.each(tag, rest) });
+        this.start(tag, { type: "each", each: this.each(tag, tag.tokens.slice(1)) });
         return;
       case "else":
-        this.otherwise(tag, rest);
+        this.otherwise(tag, tag.tokens.slice(1));
         return;
       case undefined:
       default:
@@ -250,18 +270,18 @@ class Parser {
       return;
     }
     this.into = block.outside;
-    const span = { start: block.start, end: block.end };
-    const otherwise = block.otherwise === undefined ? {} : { otherwise: block.otherwise };
+    const { otherwise, start, end } = block;
     if (block.type === "each") {
       if (block.each !== undefined) {
-        this.into.push({ type: "each", ...block.each, body: block.body, ...otherwise, ...span });
+        const { item, list } = block.each;
+        this.into.push({ type: "each", item, list, body: block.body, otherwise, start, end });
       }
       return;
     }
     const branches = block.branches.flatMap(({ when, body }) =>
       when === undefined ? [] : [{ when, body }],
     );
-    this.into.push({ type: "if", branches, ...otherwise, ...span });
+    this.into.push({ type: "if", branches, otherwise, start, end });
   }
 
   private each(tag: Tag, rest: readonly Token[]): OpenBlock["each"] {
@@ -269,7 +289,7 @@ class Parser {
     if (
       item?.type !== "name" ||
       item.path.length > 1 ||
-      WORDS.has(item.path[0] ?? "") ||
+      isWord(item.path[0] ?? "") ||
       wordOf(word) !== "in" ||
       list?.type !== "name" ||
       extra !== undefined
@@ -282,7 +302,7 @@ class Parser {
   private condition(tag: Tag, rest: readonly Token[]): Condition | undefined {
     const not = wordOf(rest[0]) === "not";
     const [name, is, ...right] = not ? rest.slice(1) : rest;
-    if (name?.type !== "name" || WORDS.has(wordOf(name) ?? "")) {
+    if (name?.type !== "name" || isWord(wordOf(name) ?? "")) {
       return this.bad(tag, "Write a condition as {{if approved}} or {{if not approved}}.");
     }
     if (is === undefined) {
@@ -354,7 +374,7 @@ class Parser {
     this.into.push({
       type: "value",
       first,
-      ...(format === undefined ? {} : { format }),
+      format,
       fallbacks,
       start,
       end,
@@ -369,7 +389,7 @@ class Parser {
       return this.bad(token, '"/" can only stand at the start of a closing tag.');
     }
     const word = wordOf(token);
-    if (word !== undefined && WORDS.has(word)) {
+    if (word !== undefined && isWord(word)) {
       return this.bad(token, `"${word}" is a word of the language and cannot stand here.`);
     }
     return token;
