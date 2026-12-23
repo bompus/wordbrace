@@ -1,6 +1,6 @@
 # Wordbrace: design
 
-Status: waiting for the owner's decision. Nothing is built. [The brief](brief.md) has the goals, and the
+Status: approved by the owner on 2026-12-23, and being built. [The brief](brief.md) has the goals, and the
 name, which is settled.
 
 ## Summary
@@ -124,7 +124,7 @@ equivalent.
 | Written                                  | Message                                                                              | Goatee                       |
 | ---------------------------------------- | ------------------------------------------------------------------------------------ | ---------------------------- |
 | `{{frist_name}}`                         | There is no "frist_name". Did you mean "first_name"?                                 | Prints nothing               |
-| `{{student.nmae}}` in the list           | A student has no "nmae". Did you mean "name"?                                        | Prints nothing               |
+| `{{student.nmae}}` in the list           | "student" has no "nmae". Did you mean "student.name"?                                | Prints nothing               |
 | `{{name}}` in the list                   | There is no "name" here. Did you mean "student.name"?                                | Correct in Goatee            |
 | `{{student.name}}` after `{{/each}}`     | "student" only exists between {{each student in students}} and its {{/each}}.        | Prints nothing               |
 | `{{if approved}}` and no end             | This {{if approved}} is never closed. Add {{/if}} where it should end.               | Accepted                     |
@@ -134,11 +134,11 @@ equivalent.
 | `{{first_name as "long date"}}`          | "long date" is for dates, and "first_name" is text.                                  |                              |
 | `{{start_date as "longdate"}}`           | There is no format "longdate". Did you mean "long date"?                             |                              |
 | `{{if status is "payed"}}`               | "status" is never "payed". It can be "open" or "paid". Did you mean "paid"?          |                              |
-| `{{first name}}`                         | "first name" is two words. Did you mean "first_name"?                                | Prints the name in odd signs |
-| `{{first_name` and no end                | This tag is never closed. Add }} after "first_name".                                 | Prints the name in odd signs |
-| `{{nickname}}`, which can be missing     | Warning: "nickname" can be missing. Add a fallback, such as {{nickname or "there"}}. |                              |
-| `<a href={{link}}>`                      | Put quotes around this value: href="{{link}}".                                       |                              |
-| `<script>` with a name inside            | Names cannot be used inside script or style.                                         |                              |
+| `{{first name}}`                         | "first name" is two words. A name is one word.                                       | Prints the name in odd signs |
+| `{{first_name` and no end                | This tag is never closed. Add }} after first_name.                                   | Prints the name in odd signs |
+| `{{nickname}}`, which can be missing     | Warning: "nickname" can be missing. Add a fallback, such as {{nickname or "…"}}.     |                              |
+| `<a href={{link}}>`                      | Put quotes around the value of "href".                                               |                              |
+| `<script>` with a name inside            | Names cannot be used inside `<script>`.                                              |                              |
 
 A warning does not block. It is not given inside `{{if nickname}}`, because there the name is filled in.
 
@@ -171,6 +171,7 @@ the English alphabet. Capitals matter. These words cannot be names: `if`, `else`
 | In `each`             | Uses `{{else}}`. A list that is absent and not `optional` is reported, as when printed.            |
 
 `optional` changes the type of the values, the warning when a template is checked, and those last two rows.
+Text in quotes is always there, so `{{nickname or ""}}` says that nothing may stand there.
 A format after `as` is used for the first name only; a name after `or` is written in its kind's usual way.
 
 **List items.** The item's name exists only between `{{each …}}` and its `{{else}}` or `{{/each}}`. It must
@@ -497,15 +498,18 @@ interface Problem {
   `__proto__` are unknown names like any other. A format gets one checked value, or a list of plain values. It
   never gets a group, so it cannot print a field that is not in `uses`.
 - **HTML.** Values may stand in two places: in the text between tags, and in an attribute with quotes. They are
-  escaped there. Refused: tag and attribute names, attributes without quotes, comments, `script`, `style`, the
-  attributes `style`, `srcdoc` and `srcset`, those that start with `on`, and those that hold an address, except
-  `href` and `src`. All branches of an `if` must end in the same kind of place, and a list item must end where
-  it began; otherwise the check says so.
+  escaped there. Refused: tag and attribute names, attributes without quotes, comments, `script`, `style` and
+  other elements whose text is not HTML, attributes that start with `on` or have signs in their name, and those
+  that hold a style, a document or an address. An address may stand only in `href` of `a` and `area`, and in `src`
+  of `img`, `source`, `video`, `audio` and `track`: in others, such as `script` and `iframe`, it would load what
+  runs in the page. `meta`, `param` and SVG animations take no values. All branches of an `if` must end in the
+  same kind of place, and a list item must end where it began; otherwise the check says so. A block may add
+  whole attributes, as in `<option{{if chosen}} selected{{/if}}>`.
 - **Finished HTML.** Only the host can say that a value is finished HTML, with the kind `html`, and it may stand
   only between tags. A template cannot switch escaping off.
-- **Web addresses**, in `href`, `src` and the output `url`, have two forms. Either one value of the kind `link` is
+- **Web addresses**, in those attributes and in the output `url`, have two forms. Either one value of the kind `link` is
   the whole address; it must be a valid `http`, `https`, `mailto` or `tel` address when it is used, and it stays
-  as it is. Or the template itself writes the start, up to and including the first `/` after the host, or
+  as it is. Or the template itself writes the start, up to and including the first `/`, `?` or `#` after the host, or
   `mailto:`, `tel:`, or a single `/`, `?` or `#`; every value after that is encoded, and a part of the path
   that becomes `.` or `..` is a problem. A value can never choose the host. In HTML, the address is then escaped.
 - **Limits.** Every tag and every list item counts, also items with nothing in them and items that a format
