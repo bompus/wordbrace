@@ -1,4 +1,4 @@
-# Brief
+# Wordbrace: brief
 
 The owner, 2026-12-22: "creating a new t3 project for it, private github repo to start work on it, and
 then make it the fastest and most efficient all-around that we possibly can, beating all competition in
@@ -60,4 +60,9 @@ Not wanted: calculations, code, nested templates that load others, more than one
 3. Benchmark rules before any result exists: which engines and versions, which templates, first use and
    repeated use, memory, size, on Bun and in workerd, and what counts as faster.
 4. The programming interface, with types.
-5. Names that are free on npm and GitHub, with near matches, for the owner to pick from.
+
+## Name
+
+The owner chose `wordbrace` on 2026-12-22: words inside braces. Lowercase as package, repository and in
+code, "Wordbrace" in sentences and headings, never "WordBrace". On that day npm had no package and
+GitHub no repository of that name; trademarks and domains were not checked.

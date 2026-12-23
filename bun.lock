@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "text-templates",
+      "name": "wordbrace",
       "devDependencies": {
         "@types/bun": "1.5.0",
         "oxfmt": "0.83.0",
