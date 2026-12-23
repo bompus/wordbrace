@@ -269,7 +269,7 @@ type NameSpec =
   | Kind
   | { kind: Kind; optional?: boolean }
   | { kind: "choice"; of: readonly string[]; optional?: boolean }
-  | { list: Kind | Names; optional?: boolean } // a list
+  | { list: NameSpec; optional?: boolean } // a list of anything
   | { group: Names; optional?: boolean } // names behind a dot
   | Names; // short for a group that is always there
 
