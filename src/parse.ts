@@ -393,8 +393,8 @@ class Parser {
     }
     const isNot = wordOf(right[0]) === "not";
     const [text, extra] = isNot ? right.slice(1) : right;
-    if (text?.type !== "quoted" || extra !== undefined) {
-      const message = `Write one text in quotes after "is", such as {{if ${this.shown(name)} is "paid"}}.`;
+    if ((text?.type !== "quoted" && text?.type !== "number") || extra !== undefined) {
+      const message = `Write a number, or one text in quotes, after "is", such as {{if ${this.shown(name)} is "paid"}}.`;
       return this.bad(tag, message);
     }
     if (not) {
@@ -510,6 +510,10 @@ class Parser {
     }
     if (token.type === "close") {
       return this.bad(token, '"/" can only stand at the start of a closing tag.');
+    }
+    if (token.type === "number") {
+      const inQuotes = `"${this.shown(token)}"`;
+      return this.bad(token, `Write a number in quotes here: ${inQuotes}.`, inQuotes);
     }
     const word = wordOf(token);
     if (word !== undefined && isWord(word)) {

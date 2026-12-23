@@ -6,7 +6,11 @@ import type { Node } from "../src/tree.ts";
 /** Writes a tree in a short form that shows what was understood. */
 function short(nodes: readonly Node[]): string {
   const one = (part: any): string =>
-    part.type === "quoted" ? JSON.stringify(part.text) : part.path.join(".");
+    part.type === "quoted"
+      ? JSON.stringify(part.text)
+      : part.type === "number"
+        ? String(part.value)
+        : part.path.join(".");
   return nodes
     .map((node): string => {
       switch (node.type) {
@@ -50,6 +54,8 @@ describe("a template that is right", () => {
     ["{{if a}}1{{else if not b.c}}2{{else}}3{{/if}}", "[a: 1 | not b.c: 2 | else: 3]"],
     ['{{if s is "x y"}}1{{/if}}', '[s is "x y": 1]'],
     ['{{if s is not "x"}}1{{/if}}', '[not s is "x": 1]'],
+    ["{{if n is 1}}1{{else if n is -0.5}}2{{/if}}", "[n is 1: 1 | n is -0.5: 2]"],
+    ["{{if n is not 20}}1{{/if}}", "[not n is 20: 1]"],
     ["{{each s in a.b}}{{s.n}}{{else}}none{{/each}}", "(s in a.b: <s.n> | else: none)"],
     ["{{notes}} {{iffy}}", "<notes> <iffy>"],
     ["a { b } c }} d", "a { b } c }} d"],
@@ -161,7 +167,17 @@ describe("a template with a mistake", () => {
     ["{{if}}x{{/if}}", "Write a condition as {{if approved}} or {{if not approved}}."],
     ["{{if a or b}}x{{/if}}", 'A condition asks one thing. Use {{else if …}} in place of "or".'],
     ['{{if not a is "b"}}x{{/if}}', 'Write {{if a is not "b"}}.'],
-    ["{{if a is b}}x{{/if}}", 'Write one text in quotes after "is", such as {{if a is "paid"}}.'],
+    [
+      "{{if a is b}}x{{/if}}",
+      'Write a number, or one text in quotes, after "is", such as {{if a is "paid"}}.',
+    ],
+    ["{{if not a is 1}}x{{/if}}", "Write {{if a is not 1}}."],
+    [
+      "{{if a > 1}}x{{/if}}",
+      "A tag cannot compare sizes. Ask for a name that has the answer, such as {{if is_late}}.",
+    ],
+    ["{{a or 1}}", 'Write a number in quotes here: "1".'],
+    ["{{1}}", 'Write a number in quotes here: "1".'],
     ["{{each students}}x{{/each}}", "Write a list as {{each student in students}}."],
     ["{{if approved}}x", "This {{if approved}} is never closed. Add {{/if}} where it should end."],
     ["x{{/if}}", 'This closes an "if", but none is open here.'],
@@ -215,6 +231,7 @@ describe("a template with a mistake", () => {
     expect(suggested("{{unless not a}}{{/unless}}")).toBe("{{if a}}");
     expect(suggested('{{unless a.b is "x y"}}{{/unless}}')).toBe('{{if a.b is not "x y"}}');
     expect(suggested('{{unless a is not "x"}}{{/unless}}')).toBe('{{if a is "x"}}');
+    expect(suggested("{{unless a is 2}}{{/unless}}")).toBe("{{if a is not 2}}");
     expect(suggested("{{unless a b c}}{{/unless}}")).toBeUndefined();
     expect(suggested("{{if a}}{{elseif not b.c}}{{/if}}")).toBe("{{else if not b.c}}");
     expect(suggested('{{if a}}{{elif b is "x"}}{{/if}}')).toBe('{{else if b is "x"}}');

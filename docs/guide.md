@@ -71,6 +71,7 @@ there is a mistake.
 | Ask if something is there  | `{{if approved}} … {{else if waiting}} … {{else}} … {{/if}}` |
 | Ask the opposite           | `{{if not approved}} … {{/if}}`                              |
 | Compare with a text        | `{{if status is "paid"}}` or `{{if status is not "paid"}}`   |
+| Compare with a number      | `{{if count is 1}} … {{else}} … {{/if}}`                     |
 | Repeat for a list          | `{{each student in students}} … {{else}} none {{/each}}`     |
 | Print braces               | `{{"{{"}}`                                                   |
 

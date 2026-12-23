@@ -28,8 +28,9 @@ There are four tags. Everything else is plain text.
 Rules:
 
 - `if` asks one question: is this yes, or is it filled in? `{{if not approved}}` turns it around.
-- `{{if status is "paid"}}` and `{{if status is not "paid"}}` compare with one fixed text. There is no
-  "and", no "or" between conditions and no greater-than: the host gives such an answer a name.
+- `{{if status is "paid"}}` and `{{if status is not "paid"}}` compare with one fixed text, and `{{if count is 1}}` with
+  one fixed number, so that a text can say "1 student" and "2 students". There is no "and", no "or" between conditions and
+  no greater-than: the host gives such an answer a name.
 - `as` comes before `or`: `{{start_date as "long date" or "a date we will send you"}}`. After `or` comes
   text in quotes or another name, and more can follow: `{{nickname or first_name or "there"}}`.
 - `{{else}}` in a list is used when the list is empty.
@@ -150,13 +151,14 @@ processor are a mistake with its own message. A name is a letter or `_`, then le
 the English alphabet. Capitals matter. These words cannot be names: `if`, `else`, `each`, `in`, `as`, `or`,
 `is`, `not`. A host that declares one gets an error when it makes the engine.
 
-**Conditions.** `is` works only for text and choice; for other kinds it is a mistake.
+**Conditions.** `is` works only for text and choice, with a text in quotes, and for a number, with a number such as `2`,
+`-1` or `0.5`. For other kinds it is a mistake.
 
 | Kind             | `{{if name}}` is true when                                 | `is` |
 | ---------------- | ---------------------------------------------------------- | ---- |
 | yes-no           | the value is `true`                                        | no   |
 | text, choice     | it is not empty; the text "no" is filled in, so it is true | yes  |
-| number           | there is a number, and 0 is one                            | no   |
+| number           | there is a number, and 0 is one                            | yes  |
 | date, link, html | there is a value                                           | no   |
 | list             | it has at least one item                                   | no   |
 | group            | the group is there                                         | no   |

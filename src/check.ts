@@ -57,7 +57,7 @@ export type Step =
       readonly branches: readonly {
         readonly access: Access;
         readonly not: boolean;
-        readonly is: string | undefined;
+        readonly is: string | number | undefined;
         readonly body: readonly Step[];
       }[];
       readonly otherwise: readonly Step[];
@@ -690,7 +690,12 @@ class Checker {
       const inner = this.steps(body);
       ends.push(this.place);
       if (access !== undefined && when !== undefined) {
-        branches.push({ access, not: when.not, is: when.is?.text, body: inner });
+        branches.push({
+          access,
+          not: when.not,
+          is: when.is?.type === "number" ? when.is.value : when.is?.text,
+          body: inner,
+        });
       }
     }
     this.filled = known;
@@ -725,16 +730,28 @@ class Checker {
     if (access === undefined || when.is === undefined) {
       return access;
     }
+    const { is } = when;
     const { shape } = access;
     const name = this.shown(when.name);
-    if (shape.kind === "choice" && !shape.of.includes(when.is.text)) {
-      const suggestion = this.closest(when.is.text, () => shape.of);
-      const message = `"${name}" is never "${when.is.text}". It can be ${quoted(shape.of)}.`;
-      return this.wrong(inQuotes(when.is), "wrong-choice", message, { suggestion });
+    if (shape.kind !== "choice" && shape.kind !== "text" && shape.kind !== "number") {
+      const message = `"is" compares text and numbers, and "${name}" is ${KIND_WORDS[shape.kind]}.`;
+      return this.wrong(is, "wrong-kind", message);
     }
-    if (shape.kind !== "choice" && shape.kind !== "text") {
-      const message = `"is" compares text, and "${name}" is ${KIND_WORDS[shape.kind]}.`;
-      return this.wrong(when.is, "wrong-kind", message);
+    if (is.type === "number") {
+      if (shape.kind === "number") {
+        return access;
+      }
+      const message = `"${name}" is ${KIND_WORDS[shape.kind]}. Write "${this.shown(is)}", in quotes.`;
+      return this.wrong(is, "wrong-kind", message);
+    }
+    if (shape.kind === "number") {
+      const message = `"${name}" is a number. Write one without quotes, such as {{if ${name} is 1}}.`;
+      return this.wrong(is, "wrong-kind", message);
+    }
+    if (shape.kind === "choice" && !shape.of.includes(is.text)) {
+      const suggestion = this.closest(is.text, () => shape.of);
+      const message = `"${name}" is never "${is.text}". It can be ${quoted(shape.of)}.`;
+      return this.wrong(inQuotes(is), "wrong-choice", message, { suggestion });
     }
     return access;
   }

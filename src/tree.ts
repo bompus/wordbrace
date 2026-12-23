@@ -11,13 +11,19 @@ export interface Quoted extends Span {
   readonly text: string;
 }
 
+/** A number, such as 2, -1 or 0.5. It stands only after `is`. */
+export interface NumberRef extends Span {
+  readonly type: "number";
+  readonly value: number;
+}
+
 export type Operand = NameRef | Quoted;
 
 export interface Condition extends Span {
   readonly name: NameRef;
   readonly not: boolean;
-  /** The text after `is`. */
-  readonly is?: Quoted;
+  /** The text or the number after `is`. */
+  readonly is?: Quoted | NumberRef;
 }
 
 export type Node =

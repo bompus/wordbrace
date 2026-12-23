@@ -100,7 +100,15 @@ describe("kinds", () => {
       '{{if status is "payed"}}x{{/if}}',
       '"status" is never "payed". It can be "open" or "paid". Did you mean "paid"?',
     ],
-    ['{{if grade is "3"}}x{{/if}}', '"is" compares text, and "grade" is a number.'],
+    [
+      '{{if grade is "3"}}x{{/if}}',
+      '"grade" is a number. Write one without quotes, such as {{if grade is 1}}.',
+    ],
+    ["{{if first_name is 3}}x{{/if}}", '"first_name" is text. Write "3", in quotes.'],
+    [
+      "{{if approved is 1}}x{{/if}}",
+      '"is" compares text and numbers, and "approved" is yes or no.',
+    ],
   ])("%s", (source, message) => {
     expect(mistakes(source)).toEqual([message]);
   });
@@ -108,7 +116,7 @@ describe("kinds", () => {
   test("what fits is accepted", () => {
     const source =
       '{{papers as "list"}} {{status as "loud"}} {{grade}} {{start_date as "long date" or "soon"}}' +
-      '{{if first_name is "x"}}{{/if}}{{if family.doctor}}{{/if}}{{if papers}}{{/if}}';
+      '{{if first_name is "x"}}{{/if}}{{if grade is not 3}}{{/if}}{{if family.doctor}}{{/if}}{{if papers}}{{/if}}';
     expect(mistakes(source)).toEqual([]);
   });
 });

@@ -99,6 +99,9 @@ function makeTemplate(depth: number, items: readonly string[]): string {
         'a is not "x"',
         'a is ""',
         "n",
+        "n is 3",
+        "n is not 0",
+        "n is -1.5",
         ...items,
       ]);
       const more = random(2)

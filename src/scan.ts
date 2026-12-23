@@ -1,6 +1,6 @@
 import type { Problem, Span } from "./problem.ts";
 import { problemAt } from "./problem.ts";
-import type { NameRef, Quoted } from "./tree.ts";
+import type { NameRef, NumberRef, Quoted } from "./tree.ts";
 
 export interface Tag extends Span {
   readonly type: "tag";
@@ -17,9 +17,14 @@ export interface Text {
   start: number;
 }
 
-export type Token = NameRef | Quoted | (Span & { readonly type: "close"; readonly word: string });
+export type Token =
+  | NameRef
+  | Quoted
+  | NumberRef
+  | (Span & { readonly type: "close"; readonly word: string });
 
 const CLOSE = /\/\s*([A-Za-z]*)/y;
+const NUMBER = /-?\d+(?:\.\d+)?/y;
 const CURLY = /[“”„«»]/;
 
 /** After this many mistakes, reading stops. */
@@ -193,6 +198,14 @@ function readTag(source: string, start: number, lineEnd: number, problems: Probl
       const close = CLOSE.exec(source);
       const end = at + (close?.[0].length ?? 1);
       tokens.push({ type: "close", word: close?.[1] ?? "", start: at, end });
+      at = end;
+      continue;
+    }
+    NUMBER.lastIndex = at;
+    const number = NUMBER.exec(source)?.[0];
+    if (number !== undefined) {
+      const end = at + number.length;
+      tokens.push({ type: "number", value: Number(number), start: at, end });
       at = end;
       continue;
     }

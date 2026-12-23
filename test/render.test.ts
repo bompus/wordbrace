@@ -593,6 +593,23 @@ describe("the engine", () => {
     }
   });
 
+  test("a number is compared as a number", () => {
+    const source = "{{grade}} {{if grade is 1}}student{{else}}students{{/if}}";
+    const template = engine("text").compile(source);
+    const zero = engine("text").compile("{{if grade is not 0}}some{{else}}none{{/if}}");
+    const less = engine("text").compile("{{if grade is -0.5}}half{{/if}}");
+    for (let use = 0; use < 6; use++) {
+      expect(template.render({ grade: 1 }).text).toBe("1 student");
+      expect(template.render({ grade: 2 }).text).toBe("2 students");
+      expect(zero.render({ grade: 0 }).text).toBe("none");
+      expect(zero.render({ grade: -0 }).text).toBe("none");
+      expect(zero.render({ grade: 3 }).text).toBe("some");
+      expect(less.render({ grade: -0.5 }).text).toBe("half");
+      // Text is never taken for a number.
+      expect(zero.render({ grade: "0" }).problems[0].code).toBe("wrong-value");
+    }
+  });
+
   test("everything in a group that is missing is missing", () => {
     const template = engine("text").compile('{{family.teacher.name or "nobody"}}');
     for (let use = 0; use < 6; use++) {

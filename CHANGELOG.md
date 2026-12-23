@@ -9,6 +9,7 @@
 - Render checked templates as text, as one line, as HTML and as a web address, with limits on work and length.
 - A build step that turns templates in code into functions, with a plugin for `Bun.build`.
 - A line with only block tags leaves nothing behind, also when such lines follow each other.
+- Compare a text, a choice or a number in a condition: `{{if status is "paid"}}`, `{{if count is 1}}`.
 - Conditions, lists, fallbacks and formats for dates, numbers and lists, and formats that the host adds.
 - A template that is used more than a few times gets functions of its own, without `eval`, and so does one with more
   than 50 items in a list at its first use. Templates of only fixed text and names, such as titles and links, get one
