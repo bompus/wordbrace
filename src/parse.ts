@@ -194,15 +194,7 @@ class Parser {
     const [first, second] = tag.tokens;
     if (first?.type === "close") {
       const { word } = first;
-      const type = word === "if" || word === "each" ? word : FOREIGN.get(word);
-      // With the blocks in it that were forgotten.
-      while (this.open.some((one) => one.type === type)) {
-        const isLast = this.open.at(-1)?.type === type;
-        this.finish();
-        if (isLast) {
-          return;
-        }
-      }
+      this.closeUntil(word === "if" || word === "each" ? word : FOREIGN.get(word));
       return;
     }
     const type = blockOf(tag.tokens);
@@ -219,6 +211,14 @@ class Parser {
       block.branches.push({ when: undefined, body: this.into });
     } else {
       this.into = block.otherwise ??= [];
+    }
+  }
+
+  /** Closes the innermost block of this type, with the blocks in it that were forgotten. */
+  private closeUntil(type: "if" | "each" | undefined): void {
+    const last = this.open.findLastIndex((one) => one.type === type);
+    while (last !== -1 && this.open.length > last) {
+      this.finish();
     }
   }
 
@@ -287,10 +287,12 @@ class Parser {
     const body: Node[] = [];
     if (rest.length === 0) {
       block.otherwise = body;
-    } else if (wordOf(rest[0]) !== "if") {
-      this.bad(tag, "Write {{else}}, or {{else if …}} with a name.", "{{else}}");
     } else if (block.type === "each") {
       this.bad(tag, "A list has only {{else}}, for when it is empty.", "{{else}}");
+      block.otherwise = body;
+    } else if (wordOf(rest[0]) !== "if") {
+      this.bad(tag, "Write {{else}}, or {{else if …}} with a name.", "{{else}}");
+      block.branches.push({ when: undefined, body });
     } else {
       block.branches.push({ when: this.condition(tag, rest.slice(1)), body });
     }
@@ -300,9 +302,9 @@ class Parser {
   private close(tag: Tag, word: string, rest: readonly Token[]): void {
     const block = this.open.at(-1);
     const kind = FOREIGN.get(word);
-    if (kind !== undefined && block?.type === kind) {
+    if (kind !== undefined && this.open.some((one) => one.type === kind)) {
       this.bad(tag, `Write {{/${kind}}}.`, `{{/${kind}}}`);
-      this.finish();
+      this.closeUntil(kind);
       return;
     }
     if (word !== "if" && word !== "each") {
@@ -326,13 +328,8 @@ class Parser {
       const message = `This closes an "${word}", but the open block is ${this.shown(block)} from line ${line}.`;
       const suggestion = `{{/${block.type}}}`;
       this.problems.push(problemAt(this.source, tag, "wrong-close", message, { suggestion }));
-      // If the block that it means is open too, the inner one was forgotten: close both.
-      if (!this.open.some((one) => one.type === word)) {
-        return;
-      }
-      this.finish();
     }
-    this.finish();
+    this.closeUntil(word);
   }
 
   /** Puts the innermost open block into the tree. */

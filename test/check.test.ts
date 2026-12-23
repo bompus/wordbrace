@@ -113,6 +113,47 @@ describe("kinds", () => {
   });
 });
 
+test("one error in a tag is one mistake, wherever it is", () => {
+  let state = 11;
+  const random = (below: number): number => {
+    state = (state * 48_271) % 2_147_483_647;
+    return state % below;
+  };
+  const write = (depth: number, item: boolean): string => {
+    let source = "";
+    for (let count = 1 + random(3); count > 0; count--) {
+      const kind = random(depth > 0 ? 6 : 3);
+      if (kind < 3) {
+        source += ["{{first_name}}", "x", '{{nickname or "y"}}', item ? "{{one.name}}" : " "][
+          random(4)
+        ];
+      } else if (kind < 5) {
+        const more = random(2) === 0 ? `{{else if nickname}}${write(depth - 1, item)}` : "";
+        const last = random(2) === 0 ? `{{else}}${write(depth - 1, item)}` : "";
+        source += `{{if approved}}${write(depth - 1, item)}${more}${last}{{/if}}`;
+      } else if (!item) {
+        const last = random(2) === 0 ? `{{else}}${write(depth - 1, item)}` : "";
+        source += `{{each one in students}}${write(depth - 1, true)}${last}{{/each}}`;
+      }
+    }
+    return source;
+  };
+  for (let turn = 0; turn < 20_000; turn++) {
+    const source = write(3, false);
+    const tags = [...source.matchAll(/\{\{.*?\}\}/g)];
+    const tag = tags[random(tags.length)];
+    if (tag === undefined) {
+      continue;
+    }
+    const inside = tag[0].slice(2, -2);
+    // A sign at the end, a sign at the start, and no end on this line.
+    const broken = [`{{${inside} +}}`, `{{#${inside}}}`, `{{${inside}\n`][random(3)]!;
+    const all = source.slice(0, tag.index) + broken + source.slice(tag.index + tag[0].length);
+    expect(mistakes(source)).toEqual([]);
+    expect([all, mistakes(all).length]).toEqual([all, 1]);
+  }
+});
+
 test("what is in a block is checked when its condition cannot be read", () => {
   const source = "{{#if approved}}{{xyz}}{{else if grade > 1}}{{xyy}}{{else +}}{{xzz}}{{/if}}";
   expect(mistakes(source)).toEqual([

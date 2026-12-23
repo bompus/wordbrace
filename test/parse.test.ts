@@ -150,7 +150,14 @@ describe("a template with a mistake", () => {
     // An end with a mistake also closes what was forgotten in its block.
     ["{{if a}}{{each b in c}}x{{/if +}}{{root}}", "[a: (b in c: x)]<root>", 1],
     ["{{if a}}x{{/each +}}y{{/if}}", "[a: xy]", 1],
+    ["{{if a}}{{each b in c}}x{{/unless}}{{root}}", "[a: (b in c: x)]<root>", 1],
+    ["{{if a}}{{each b in c}}{{each d in e}}x{{/if}}{{r}}", "[a: (b in c: (d in e: x))]<r>", 1],
+    // What stands in a comment means nothing.
+    ["{{if a}}1{{! else}}2{{else}}3{{/if}}", "[a: 12 | else: 3]", 1],
+    ["{{! if a}}hello{{!-- /if --}}", "hello", 2],
     // What is in a branch stays in it.
+    ["{{if a}}1{{else foo}}2{{else}}3{{/if}}", "[a: 1 | ?: 2 | else: 3]", 1],
+    ["{{each a in b}}1{{else if c}}2{{/each}}", "(a in b: 1 | else: 2)", 1],
     ["{{if a}}1{{else +}}2{{/if}}", "[a: 1 | else: 2]", 1],
     ["{{if a}}1{{else if b > c}}2{{else}}3{{/if}}", "[a: 1 | ?: 2 | else: 3]", 1],
     ["{{each a in b}}1{{else +}}2{{/each}}", "(a in b: 1 | else: 2)", 1],

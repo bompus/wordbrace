@@ -196,6 +196,12 @@ function readTag(source: string, start: number, lineEnd: number, problems: Probl
       at = end;
       continue;
     }
+    if (char === "!" && tokens.length === 0) {
+      // A comment of another language. What is in it means nothing.
+      report({ start: at, end: at + 1 }, aboutSign(char, true, false));
+      const after = afterTag(source, at, lineEnd);
+      return { type: "tag", start, end: after, tokens, hasMistake: true, hasEnd: after < lineEnd };
+    }
     if (char.trim() !== "") {
       if (CURLY.test(char)) {
         report({ start: at, end: at + 1 }, `Use straight quotes: ".`, '"');
