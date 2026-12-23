@@ -38,8 +38,6 @@ export interface Place {
   readonly opened: number;
   /** For an address: whether a value is a part of it. */
   readonly filled: boolean;
-  /** For an address: whether it can still be only "/". */
-  readonly isBare: boolean;
   /** For an address: where in the template it has something that a browser reads as something else, or -1. */
   readonly odd: number;
 }
@@ -56,7 +54,6 @@ const NOWHERE: Place = {
   whole: false,
   opened: 0,
   filled: false,
-  isBare: false,
   odd: -1,
 };
 
@@ -177,8 +174,7 @@ export function advance(
       // Only the start decides where an address goes, and no host is this long, however it is written:
       // 2,000 characters and the "/".
       const read = (place.read + text.slice(at)).slice(0, 2001);
-      const isBare = place.read === "" && !place.filled && read === "/";
-      return { place: { ...place, read, isBare }, at: text.length };
+      return { place: { ...place, read }, at: text.length };
     }
     case "tag-name": {
       const name = read(TAG_NAME, text, at);
@@ -390,7 +386,6 @@ export function join(one: Place, other: Place): Place | undefined {
         // Different addresses: nothing more may be added to them.
         whole: isSame ? one.whole : one.whole || other.whole || !isDecided,
         filled: one.filled || other.filled,
-        isBare: one.isBare || other.isBare,
         odd: Math.max(one.odd, other.odd),
       };
     }
@@ -463,7 +458,7 @@ export function afterValue(place: Place, isWhole: boolean): Place {
   }
   if (place.at === "address" && !isWhole) {
     // The start was decided, or no value could have stood here. What follows does not change that.
-    return { ...place, read: DECIDED, filled: true, isBare: false };
+    return { ...place, read: DECIDED, filled: true };
   }
   return isWhole ? { ...place, whole: true } : place;
 }

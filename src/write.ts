@@ -102,6 +102,9 @@ class Writer {
         case "address-start":
           this.say("a = o.length;");
           break;
+        case "slash":
+          this.say("if (o.length - a === 1) loose = true;");
+          break;
         case "loose":
           this.say("loose = true;");
           break;

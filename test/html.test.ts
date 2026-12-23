@@ -208,6 +208,7 @@ test("values change only their own part of an address", () => {
         `${some(1)}{{if i.c}}${one(starts)}${some(1)}{{else}}${some(1)}{{i.n}}{{/if}}${some(1)}`,
       () => `${some(1)}{{i.n}}${some(1)}${again()}${some(2)}`,
       () => `${some(1)}${again()}${some(1)}{{i.n}}${some(1)}`,
+      () => `{{if i.c}}${again()}{{else}}${one(["/", some(2)])}{{/if}}`,
     ])();
   const block = (): string =>
     one([

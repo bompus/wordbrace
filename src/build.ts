@@ -92,6 +92,7 @@ function plain(steps: readonly Step[]): readonly Step[] {
       case "text":
       case "address-start":
       case "loose":
+      case "slash":
       case "address-end":
       default:
         return step;

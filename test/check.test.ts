@@ -229,6 +229,7 @@ describe("places in HTML", () => {
         case "text":
         case "address-start":
         case "loose":
+        case "slash":
         case "address-end":
         default:
           return [];

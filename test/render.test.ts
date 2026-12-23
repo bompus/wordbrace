@@ -268,6 +268,18 @@ describe("HTML and addresses", () => {
     expect(messages(`<a href="${source}">`, values, "html", more)).toEqual([message]);
   });
 
+  test("two items of a list cannot make a link to another site", () => {
+    const list = { links: { list: { open: "yes-no" } }, v: "text" } as const;
+    const page = templates({ ...place, names: list, output: "html" }).compile(
+      '<a href="/safe{{each i in links}}{{if i.open}}"><a href="/{{else}}/{{/if}}{{/each}}{{v}}">',
+    );
+    for (let use = 0; use < 6; use++) {
+      const values = { links: [{ open: true }, { open: false }], v: "school" };
+      expect(page.render(values).ok).toBe(false);
+      expect(page.render({ ...values, links: [{ open: true }] }).ok).toBe(true);
+    }
+  });
+
   test("a long host", () => {
     const start = (length: number): string =>
       `https://school.example:${"443".padStart(length - 23, "0")}/`;

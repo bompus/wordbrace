@@ -208,6 +208,12 @@ function writeAll(run: Run, steps: readonly Step[]): void {
       case "address-start":
         run.addressAt = run.out.length;
         break;
+      case "slash":
+        // Its length says enough. To look at the text, all of it would have to be put together.
+        if (run.out.length - run.addressAt === 1) {
+          run.isLoose = true;
+        }
+        break;
       case "loose":
         run.isLoose = true;
         break;

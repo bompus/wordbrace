@@ -73,6 +73,8 @@ export type Step =
   | { readonly type: "address-start" }
   /** The fixed text of the address can turn a plain value into a step to another path. */
   | { readonly type: "loose" }
+  /** A "/" comes next. When the address is only "/" by then, the two lead to another site. */
+  | { readonly type: "slash" }
   | ({ readonly type: "address-end" } & Span);
 
 export interface Checked {
@@ -290,7 +292,6 @@ class Checker {
       );
     }
     this.lookForOdd(node, 0);
-    let { isBare } = this.place;
     let from = 0;
     for (let at = 0; at < node.text.length;) {
       const { place } = this;
@@ -307,19 +308,18 @@ class Checker {
       if (before !== "address" && this.place.at === "address") {
         steps.push({ type: "text", text: node.text.slice(from, at) }, { type: "address-start" });
         this.addressAt = node.start + at;
-        isBare = false;
         from = at;
         this.lookForOdd(node, at);
       } else if (before === "address" && this.place.at !== "address") {
         // Without the quote that ends it.
-        addAddress(steps, node.text.slice(from, at - 1), isBare);
+        addAddress(steps, node.text.slice(from, at - 1));
         this.ended++;
         steps.push({ type: "address-end", start: this.addressAt, end: node.start + at - 1 });
         from = at - 1;
       }
     }
     if (this.place.at === "address") {
-      addAddress(steps, node.text.slice(from), isBare);
+      addAddress(steps, node.text.slice(from));
     } else if (from < node.text.length) {
       steps.push({ type: "text", text: node.text.slice(from) });
     }
@@ -787,10 +787,13 @@ class Checker {
   }
 }
 
-function addAddress(steps: Step[], text: string, isBare: boolean): void {
+function addAddress(steps: Step[], text: string): void {
   if (text !== "") {
+    if (text.startsWith("/")) {
+      steps.push({ type: "slash" });
+    }
     steps.push({ type: "text", text });
-    if (isLoose(text, isBare)) {
+    if (isLoose(text)) {
       steps.push({ type: "loose" });
     }
   }

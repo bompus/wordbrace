@@ -32,12 +32,8 @@ export const encodePart = (text: string): string =>
 /** Whether a value is written into an address as it is, and can change nothing but its own part. */
 export const isPlainPart = (text: string): boolean => /^[\w-]+$/.test(text);
 
-/**
- * Whether fixed text can lead an address elsewhere together with plain parts: it can become "." or "..", or be one by
- * itself. When the address can still be only "/" (`isBare`), another "/" makes it lead to another site.
- */
-export const isLoose = (piece: string, isBare: boolean): boolean =>
-  /%|(?:^|\/)\./.test(piece) || (isBare && piece.startsWith("/"));
+/** Whether fixed text in an address can become "." or ".." together with a plain part, or is one by itself. */
+export const isLoose = (piece: string): boolean => /%|(?:^|\/)\./.test(piece);
 
 /**
  * Whether an address that was put together stays where its fixed start says. An empty value can leave "//" at
