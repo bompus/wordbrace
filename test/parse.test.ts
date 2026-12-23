@@ -62,6 +62,49 @@ describe("a template that is right", () => {
     expect(read(source)).toEqual({ tree: "a\n[x:   b\n | else: c\n]d [y: \ne]\n", problems: [] });
   });
 
+  test("lines with only block tags can follow each other", () => {
+    const source =
+      "{{if a}}\nq\n{{/if}}\n  {{each b in c}}\n- {{b}}\n{{/each}}\r\n\t{{if d}}\r{{/if}}\n\nz";
+    expect(read(source)).toEqual({ tree: "[a: q\n](b in c: - <b>\n)[d: ]\nz", problems: [] });
+  });
+
+  test("a line with only block tags goes, whatever is around it", () => {
+    let state = 7;
+    const random = (below: number): number => {
+      state = (state * 48_271) % 2_147_483_647;
+      return state % below;
+    };
+    const pieces = [
+      "{{if a}}",
+      "{{/if}}",
+      "{{else}}",
+      "{{each b in c}}",
+      "{{/each}}",
+      "{{v}}",
+      "x",
+      " ",
+      "\t",
+    ];
+    const ends = ["\n", "\n", "\n", "\r\n", "\r"];
+    for (let turn = 0; turn < 20_000; turn++) {
+      const parts = Array.from({ length: 1 + random(12) }, () =>
+        random(2) === 0 ? ends[random(ends.length)]! : pieces[random(pieces.length)]!,
+      );
+      const source = parts.join("");
+      // The same in the plainest way: line by line.
+      const lines = source.split(/(?<=\n|\r(?!\n))/);
+      const plain = lines.map((line) => {
+        const tags =
+          /^[ \t]*(?:\{\{(?:if a|\/if|else|each b in c|\/each)\}\}[ \t]*)+(?:\r\n|\r|\n)?$/.test(
+            line,
+          );
+        return tags ? line.replaceAll(/[ \t\r\n]+(?![^{]*\}\})/g, "") : line;
+      });
+      const [one, other] = [read(source), read(plain.join("\0"))];
+      expect([source, one.tree]).toEqual([source, other.tree.replaceAll("\0", "")]);
+    }
+  });
+
   test("several block tags on one line count as one", () => {
     const source = "{{each a in b}} {{if a}}\nx\n{{/if}} {{/each}}\ny";
     expect(read(source)).toEqual({ tree: "(a in b: [a: x\n])y", problems: [] });

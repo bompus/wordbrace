@@ -74,13 +74,13 @@ function spacesAt(text: string): number {
   return at;
 }
 
-/** Where the last line of a text starts when it has only spaces, or -1. A template starts with a line. */
-function lineStart(text: string, isFirst: boolean): number {
+/** Where the last line of a text starts when it has only spaces, or -1. `isLine` is whether the text starts a line. */
+function lineStart(text: string, isLine: boolean): number {
   let at = text.length;
   while (text[at - 1] === " " || text[at - 1] === "\t") {
     at--;
   }
-  const isStart = at === 0 ? isFirst : text[at - 1] === "\n" || text[at - 1] === "\r";
+  const isStart = at === 0 ? isLine : text[at - 1] === "\n" || text[at - 1] === "\r";
   return isStart ? at : -1;
 }
 
@@ -100,6 +100,8 @@ function lineEnd(text: string, isLast: boolean): number {
 function trimBlockLines(parts: (Text | Tag)[]): void {
   const isBlank = (part: Text | Tag | undefined): boolean =>
     part?.type === "text" && spacesAt(part.text) === part.text.length;
+  // The text that starts a line because the tags before it had a line of their own, which is gone.
+  let cut: Text | undefined;
   for (let first = 0; first < parts.length; first++) {
     if (!isBlockTag(parts[first])) {
       continue;
@@ -117,7 +119,8 @@ function trimBlockLines(parts: (Text | Tag)[]): void {
     const before = parts[first - 1];
     const after = parts[last + 1];
     // How much of the text before it, and of the text after it, is not on this line.
-    const kept = before?.type === "text" ? lineStart(before.text, first === 1) : -1;
+    const kept =
+      before?.type === "text" ? lineStart(before.text, first === 1 || before === cut) : -1;
     const left = after?.type === "text" ? lineEnd(after.text, last + 2 === parts.length) : -1;
     if ((before === undefined || kept !== -1) && (after === undefined || left !== -1)) {
       if (before?.type === "text") {
@@ -131,6 +134,7 @@ function trimBlockLines(parts: (Text | Tag)[]): void {
       if (after?.type === "text") {
         after.text = after.text.slice(left);
         after.start += left;
+        cut = after;
       }
     }
     first = last;
