@@ -236,6 +236,9 @@ describe("places in HTML", () => {
     ['<p constructor="hello">{{grade}}', ["html"]],
     ["<svg><style>a{}</style><title>x</title></svg>{{grade}}", ["html"]],
     ["<style>a<b</style>{{grade}}", ["html"]],
+    ["{{grade}}<svg></svg>{{if approved}}<script>if(a < b) run()</script>{{/if}}", ["html"]],
+    ["<svg-icon></svg-icon><math-field></math-field><style>a<b</style>{{grade}}", ["html"]],
+    ["<style>a<b</style>{{grade}}<svg></svg>", ["html"]],
     ["<!doctype html><P>{{grade}}", ["html"]],
   ])("allowed: %s", (source, expected) => {
     const checked = check(source, rules("html"));
@@ -273,6 +276,10 @@ describe("places in HTML", () => {
     "<svg><script><!</script>{{first_name}}",
     "<math><title><style></title>{{first_name}}",
     "{{if approved}}<svg>{{/if}}<style>a<b</style>{{first_name}}",
+    "<svg><style>{{each s in students}}</style>{{s.name}}<style>/<?{{/each}}</style></svg>",
+    "{{each s in students}}<style>/<?</style>{{s.name}}<svg>{{/each}}",
+    "<{{if approved}}svg>{{else}}math>{{/if}}<style>/<?</style>{{first_name}}",
+    "<svg></svg>{{if approved}}<script>if(a < b) run()</script>{{/if}}{{first_name}}",
     "<svg><title><a>{{first_name}}",
     '<p title="{{body}}">',
     "<title>{{body}}</title>",

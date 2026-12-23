@@ -29,6 +29,20 @@ const PIECES = [
   ..."{{/if}}|{{/if}}|{{each i in s}}|{{i}}|{{/each}}".split("|"),
 ];
 
+/** Every second template has only these: SVG and MathML change how a browser reads the elements in them. */
+const FOREIGN = [
+  ..."<svg>|<svg>|</svg>|<math>|</math>|<|svg>|<style>|<style>|</style>|</style>|<script>|</script>".split(
+    "|",
+  ),
+  ..."<title>|</title>|<desc>|</desc>|<foreignObject>|</foreignObject>|<mi>|<textarea>|</textarea>".split(
+    "|",
+  ),
+  ...'<?|<!|<!--|-->|<![CDATA[|]]>|>|/|<p>|<p title="|">|a < b|x'.split("|"),
+  ..."{{v}}|{{v}}|{{v}}|{{if b}}|{{else}}|{{/if}}|{{/if}}|{{each i in s}}|{{each i in s}}|{{i}}|{{/each}}|{{/each}}".split(
+    "|",
+  ),
+];
+
 const engine = templates({
   names: { v: "text", l: "link", h: "html", b: "yes-no", s: { list: "text" } },
   output: "html",
@@ -106,9 +120,10 @@ test("values land only where they may, and change nothing else", () => {
   const random = randomFrom(Number(process.env.SEED ?? 20_261_223));
   let accepted = 0;
   for (let round = 0; round < 60_000; round++) {
+    const pieces = round % 2 === 0 ? PIECES : FOREIGN;
     const source = Array.from(
-      { length: 2 + random(9) },
-      () => PIECES[random(PIECES.length)] ?? "",
+      { length: 2 + random(9) + (round % 2) * 3 },
+      () => pieces[random(pieces.length)] ?? "",
     ).join("");
     const checked = engine.check(source);
     if (!checked.ok || checked.template.uses.every((name) => name === "b" || name === "s")) {

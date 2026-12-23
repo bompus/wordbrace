@@ -10,8 +10,8 @@ import {
   asGap,
   join,
   refusal,
-  LOST,
   isDoubtfulEnd,
+  startsForeign,
 } from "./place.ts";
 import type { Problem, ProblemCode, Span } from "./problem.ts";
 import { problemAt } from "./problem.ts";
@@ -144,8 +144,14 @@ class Checker {
   private place: Place;
   /** Whether tags are wrong or missing, so that nobody can say where the blocks end in the HTML. */
   private readonly isBroken: boolean;
-  /** Whether SVG or MathML can be anywhere in the template. */
-  private readonly hasForeign: boolean;
+  /** Where the outermost list around this place starts. What stands in it can also come before its start. */
+  private loopStart: number | undefined;
+  /** From where on SVG or MathML can be open. */
+  private foreignFrom = Number.POSITIVE_INFINITY;
+  /** Where an element ends that ends somewhere else if it is in SVG or MathML, and what comes after it. */
+  private readonly doubts: { readonly at: number; readonly from: number }[] = [];
+  /** The values that were written into the HTML. */
+  private readonly placed: Span[] = [];
   /** Where in the template the address starts that is being read. */
   private addressAt = 0;
 
@@ -154,13 +160,13 @@ class Checker {
     this.rules = rules;
     this.mistakes = mistakes;
     this.isBroken = mistakes.length > 0;
-    this.hasForeign = /<(?:svg|math)/i.test(source);
     this.place = rules.output === "url" ? ADDRESS : TEXT;
   }
 
   check(nodes: readonly Node[]): Checked {
     this.collectItems(nodes);
     const steps = this.steps(nodes);
+    this.refuseDoubtful();
     const inOrder = (problems: readonly Problem[]): readonly Problem[] =>
       problems.length < 2
         ? problems
@@ -173,6 +179,19 @@ class Checker {
       mistakes: inOrder(this.mistakes),
       warnings: inOrder(this.warnings),
     };
+  }
+
+  /** Refuses the values that can be in another place than it seems, because of SVG or MathML before them. */
+  private refuseDoubtful(): void {
+    const doubts = this.doubts.filter(({ at }) => at >= this.foreignFrom);
+    const from = Math.min(...doubts.map((doubt) => doubt.from));
+    for (const value of this.placed) {
+      if (value.start >= from) {
+        const message =
+          'It is not certain where in the HTML this is, because of a "<" in a script, style or title after an <svg> or <math>.';
+        this.wrong(value, "wrong-place", message);
+      }
+    }
   }
 
   private collectItems(nodes: readonly Node[]): void {
@@ -261,9 +280,14 @@ class Checker {
       const { place } = this;
       const before = place.at;
       const next = advance(place, node.text, at);
-      const isLost = this.hasForeign && isDoubtfulEnd(place, next.place);
-      this.place = isLost ? LOST : next.place;
+      this.place = next.place;
       ({ at } = next);
+      const here = node.start + at;
+      if (startsForeign(place, next.place)) {
+        this.foreignFrom = Math.min(this.foreignFrom, this.loopStart ?? here);
+      } else if (isDoubtfulEnd(place, next.place)) {
+        this.doubts.push({ at: here, from: this.loopStart ?? here });
+      }
       if (before !== "address" && this.place.at === "address") {
         steps.push({ type: "text", text: node.text.slice(from, at) }, { type: "address-start" });
         this.addressAt = node.start + at;
@@ -297,6 +321,7 @@ class Checker {
       return "text";
     }
     const { place } = this;
+    this.placed.push(node);
     const refused = refusal(place);
     if (refused !== undefined) {
       return this.wrong(node, "wrong-place", refused);
@@ -619,11 +644,15 @@ class Checker {
       this.place = start;
       return;
     }
-    const { items } = this;
+    const { items, loopStart } = this;
+    this.loopStart ??= node.start;
     this.items = [...items, { name, shape: access.shape.item }];
-    this.place = asGap(start);
+    // Inside such an element, the item before this one can have left a "<".
+    const isText = start.at === "raw" || start.at === "plain";
+    this.place = isText ? { ...start, opened: start.opened + 1 } : asGap(start);
     const body = this.steps(node.body);
     this.items = items;
+    this.loopStart = loopStart;
     const again = join(asGap(start), this.place);
     if (again === undefined && !this.isBroken) {
       const message = `Each item of ${this.shown(node)} must end in the place in the HTML where it starts.`;

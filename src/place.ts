@@ -51,15 +51,16 @@ const NOWHERE: Place = {
   opened: 0,
 };
 
-/** Where nobody can say what a browser makes of the text. */
-export const LOST: Place = { ...NOWHERE, at: "lost" };
-
 /**
  * In SVG and MathML, a browser reads the text of elements such as style and title as HTML. When there was a "<" in it
  * besides the closing tag, the element can end somewhere else than it seems.
  */
 export const isDoubtfulEnd = (before: Place, now: Place): boolean =>
   (before.at === "raw" || before.at === "plain") && now.at !== before.at && before.opened > 1;
+
+/** Whether this step was the end of a tag that starts SVG or MathML. */
+export const startsForeign = (before: Place, now: Place): boolean =>
+  (before.tag === "svg" || before.tag === "math") && now.at === "text" && now.tag === "";
 
 export const TEXT = NOWHERE;
 export const ADDRESS: Place = { ...NOWHERE, at: "address" };
@@ -89,7 +90,8 @@ const lower = (text: string): string => text.replaceAll(/[A-Z]+/g, (part) => par
 const isSpace = (char: string): boolean => /[\t\n\f\r ]/.test(char);
 const isSpaceOrSlash = (char: string): boolean => char === "/" || isSpace(char);
 
-const SIMPLE_TAG = /<(\/?[a-zA-Z][a-zA-Z0-9]*)>/y;
+/** Not for the two that start SVG and MathML, which `startsForeign` has to see. */
+const SIMPLE_TAG = /<(?!svg|math)(\/?[a-zA-Z][a-zA-Z0-9]*)>/iy;
 const TAG_NAME = /[^\t\n\f\r />]*/y;
 const ATTRIBUTE_NAME = /[^\t\n\f\r />=]*/y;
 
