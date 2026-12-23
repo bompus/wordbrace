@@ -9,8 +9,9 @@ const { version, private: isPrivate } = JSON.parse(await read("package.json")) a
   readonly version: string;
   readonly private?: boolean;
 };
-const { source } = JSON.parse(await read("bench/results/latest.json")) as {
+const { source, isClean } = JSON.parse(await read("bench/results/latest.json")) as {
   readonly source: string;
+  readonly isClean: boolean;
 };
 const tree = Bun.spawnSync(["git", "rev-parse", "HEAD:src"], { cwd: root });
 const newest = /^## .*$/m.exec(await read("CHANGELOG.md"))?.[0] ?? "";
@@ -21,7 +22,7 @@ const problems = [
   isPrivate === true && 'package.json has "private": true.',
   !new RegExp(`^## ${RegExp.escape(version)} - \\d{4}-\\d{2}-\\d{2}$`).test(newest) &&
     `The newest entry of CHANGELOG.md is "${newest}", and not "## ${version} - <date>".`,
-  source !== tree.stdout.toString().trim() &&
+  (source !== tree.stdout.toString().trim() || !isClean) &&
     "bench/results/latest.json was not measured with this src/.",
   // npm shows the README too, and does not know where a relative address in `srcset` leads.
   /srcset="(?!https:)/.test(readme) && "README.md has a relative address in srcset.",
