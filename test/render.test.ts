@@ -254,6 +254,8 @@ describe("HTML and addresses", () => {
     ["/{{first_name}}/{{status}}", { first_name: "", status: "open" }],
     ["/{{first_name}}/open", {}],
     ["/{{if nickname}}x{{/if}}/{{first_name}}", { first_name: "x" }],
+    ["/{{if nickname}}x{{/if}}{{if waiting}}y{{/if}}/{{first_name}}", { first_name: "x" }],
+    ["/{{if approved}}x{{else}}{{/if}}/{{first_name}}", { first_name: "x", approved: false }],
     ["/s/../{{first_name}}", { first_name: "x" }],
     ["/s/{{first_name}}/{{if nickname}}x{{/if}}..", { first_name: "x" }],
     ["/s/{{first_name}} ", { first_name: ".." }],

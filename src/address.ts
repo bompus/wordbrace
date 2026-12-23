@@ -34,10 +34,10 @@ export const isPlainPart = (text: string): boolean => /^[\w-]+$/.test(text);
 
 /**
  * Whether fixed text can lead an address elsewhere together with plain parts: it can become "." or "..", or be one by
- * itself, and a "/" can come right behind the one at the start, when nothing is written between them.
+ * itself. When the address can still be only "/" (`isBare`), another "/" makes it lead to another site.
  */
-export const isLoose = (piece: string, isStart: boolean): boolean =>
-  /%|(?:^|\/)\./.test(piece) || (!isStart && piece.startsWith("/"));
+export const isLoose = (piece: string, isBare: boolean): boolean =>
+  /%|(?:^|\/)\./.test(piece) || (isBare && piece.startsWith("/"));
 
 /**
  * Whether an address that was put together stays where its fixed start says. An empty value can leave "//" at

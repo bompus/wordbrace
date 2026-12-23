@@ -290,8 +290,7 @@ class Checker {
       );
     }
     this.lookForOdd(node, 0);
-    // Whether the text is at the start of an address.
-    let isStart = this.place.read === "" && !this.place.filled;
+    let { isBare } = this.place;
     let from = 0;
     for (let at = 0; at < node.text.length;) {
       const { place } = this;
@@ -308,19 +307,19 @@ class Checker {
       if (before !== "address" && this.place.at === "address") {
         steps.push({ type: "text", text: node.text.slice(from, at) }, { type: "address-start" });
         this.addressAt = node.start + at;
-        isStart = true;
+        isBare = false;
         from = at;
         this.lookForOdd(node, at);
       } else if (before === "address" && this.place.at !== "address") {
         // Without the quote that ends it.
-        addAddress(steps, node.text.slice(from, at - 1), isStart);
+        addAddress(steps, node.text.slice(from, at - 1), isBare);
         this.ended++;
         steps.push({ type: "address-end", start: this.addressAt, end: node.start + at - 1 });
         from = at - 1;
       }
     }
     if (this.place.at === "address") {
-      addAddress(steps, node.text.slice(from), isStart);
+      addAddress(steps, node.text.slice(from), isBare);
     } else if (from < node.text.length) {
       steps.push({ type: "text", text: node.text.slice(from) });
     }
@@ -788,10 +787,10 @@ class Checker {
   }
 }
 
-function addAddress(steps: Step[], text: string, isStart: boolean): void {
+function addAddress(steps: Step[], text: string, isBare: boolean): void {
   if (text !== "") {
     steps.push({ type: "text", text });
-    if (isLoose(text, isStart)) {
+    if (isLoose(text, isBare)) {
       steps.push({ type: "loose" });
     }
   }
