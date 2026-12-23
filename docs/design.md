@@ -266,10 +266,10 @@ What it shows:
 - Without `new Function` there is room to be faster than the engines that also work without it: here about
   1.7 times as fast as Mustache and 4.6 times as fast as LiquidJS for the repeated list.
 - At repeated use, generated code stays ahead: Tempura was 1.4 times as fast as the throwaway for the list,
-  and Eta was about equal. Our build step could close that gap.
+  and Eta was about equal. [The build step](#templates-that-are-known-when-the-program-is-built) closes that gap.
 - At first use, the throwaway was the fastest in both templates.
 - A speed goal that we can state honestly is "the fastest for stored templates, where no code can be
-  generated", and "close to Tempura" for the build step.
+  generated", and "as fast as Tempura" for templates that are built.
 
 ### Ideas from Rust engines
 
@@ -304,6 +304,35 @@ The largest find is not from Rust. For a text of about 1,000 characters, `Bun.es
 fast as the best JavaScript function tried when nothing needed escaping, and about 2.5 times when much did.
 Wordbrace can use it in Bun and its own function elsewhere. Both must write `'` as `&#x27;`, so that the result
 is the same everywhere.
+
+### Templates that are known when the program is built
+
+A template in a config or in code does not change until the next build. Then the build can turn each one into
+its own JavaScript function, with only the checks, escaping and formats that this template needs. No template
+is read while running, and `new Function` is not used. A template that staff change in a database is not known
+at that time and is read while running. Both ways use the same syntax, the same checker and the same tests, and
+must give the same text.
+
+This was tried with a throwaway that writes such functions. They keep the check for own properties and the
+limits. Repeated use, per second, the middle of 3 runs. The compiled program was made with
+`bun build --compile --aot` and does not allow code from text.
+
+|                                     | Title, Bun ↑ | List of 10, Bun ↑ | Title, compiled program ↑ | List of 10, compiled program ↑ |
+| ----------------------------------- | ------------ | ----------------- | ------------------------- | ------------------------------ |
+| **Function from the build**         | 9,690,000    | 1,230,000         | 8,860,000                 | 1,330,000                      |
+| Read while running, with the ideas  | 8,740,000    | 957,000           | 9,460,000                 | 1,070,000                      |
+| Read while running, first throwaway | 6,730,000    | 807,000           | 7,800,000                 | 898,000                        |
+| Mustache                            | 3,350,000    | 452,000           | 4,850,000                 | 497,000                        |
+| LiquidJS                            | 1,940,000    | 165,000           | 1,120,000                 | 123,000                        |
+
+- For the list, the built function was 1.2 to 1.3 times as fast as the better throwaway that reads while
+  running. For the title in the compiled program it was 6% slower than that one.
+- In a separate run in Bun, it was about as fast as Tempura for the list, and 1.1 times as fast for the title.
+- The other gains are not in the table: nothing is read at first use, and a program with only built templates
+  does not contain the reader and the checker.
+
+Cloudflare can also load new code while a Worker runs, with Dynamic Workers. That starts another Worker for the
+template and is billed apart, which is too much for a short text. It is not part of this design.
 
 ## 4. The programming interface
 
@@ -381,6 +410,7 @@ interface Limits {
 
 interface Engine<N extends Names> {
   check(source: string): Checked<N>;
+  compile(source: string): Template<N>; // throws; for templates in code
 }
 
 type Checked<N extends Names> =
@@ -443,8 +473,23 @@ interface Problem {
   such as `2027-01-05`, never moves to another day because of a time zone.
 - **Stored templates** are kept as text and checked again when loaded, which also finds names that no longer
   exist. The host keeps the checked template in memory. There is no second stored form.
-- **The build step** comes later and is separate: `wordbrace/build` turns a checked template into a
-  JavaScript module with the same `render`.
+- **The build step** is `wordbrace/build`, for templates that are known at build time:
+
+  ```ts
+  // templates.ts: checked templates, exported by name
+  export const studentTitle = titles.compile("{{last_name}}, {{first_name}}");
+
+  // build.ts
+  import { wordbrace } from "wordbrace/build";
+  await Bun.build({ entrypoints: ["main.ts"], plugins: [wordbrace("templates.ts")] });
+  ```
+
+  `compile` is `check` for templates in code: it returns the template, and throws with all mistakes if there is
+  one. The plugin runs `templates.ts` during the build and puts functions with the same `render` in its place,
+  so the code that uses `studentTitle` stays as it is, and it works without the build step too. A mistake in a
+  template stops the build. The text of a template gets into the code only as quoted text. A host that makes its
+  templates from other data, such as a config, calls `toModule(templates)` and gets the module as text. Formats
+  from the host are given to the module when it is loaded, because functions cannot be written into it.
 
 ### Safety
 
@@ -475,6 +520,6 @@ interface Problem {
 1. Reading and checking templates, with every message above as a test.
 2. Rendering: text, line, URL and HTML, with formats and limits.
 3. The benchmark, following its rules, and work on speed until the numbers are good.
-4. The build step.
+4. The build step, for templates in a config or in code.
 
 The CMS can start using it after step 2.
