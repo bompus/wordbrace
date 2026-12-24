@@ -1,5 +1,6 @@
 // The templates of Wordbrace for the build step: `run.ts` puts functions in their place.
 import { templates } from "../src/index.ts";
+import { designed as write } from "./cases.ts";
 import { names } from "./names.ts";
 
 const place = { locale: "en-US", timeZone: "UTC" };
@@ -16,3 +17,4 @@ export const condition = html.compile(
 );
 export const list10 = html.compile(list);
 export const list1000 = html.compile(list);
+export const designed = html.compile(write((name) => `{{${name}}}`, "{{id}}"));

@@ -127,7 +127,7 @@ export const isComparable = (
   test: string,
 ): boolean =>
   group !== "reference" &&
-  (escapes || !/^(?:title|condition|list)/.test(test)) &&
+  (escapes || !/^(?:title|condition|list|designed)/.test(test)) &&
   !(remembers && test.endsWith(" first"));
 
 /** Whether any comparison is still open, so that the rules ask for more runs. */

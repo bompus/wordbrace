@@ -1,6 +1,6 @@
 // Every engine is loaded only when it is used, so that memory and start are those of one engine.
 import type { CaseName, Data } from "./cases.ts";
-import { DATA, expected } from "./cases.ts";
+import { DATA, designed, expected } from "./cases.ts";
 import { escapeHtml } from "../src/escape.ts";
 import { names } from "./names.ts";
 
@@ -49,6 +49,7 @@ function write(style: Style): Record<CaseName, string> {
     condition: `<p>Hello ${style.fallback},</p>${style.ifApproved}<p>Your place is confirmed. School starts on ${value("start_date")}.</p>${style.otherwise}<p>We still wait for your papers.</p>${style.endIf}<p>See you soon at ${value("school")}!</p>`,
     list10: list,
     list1000: list,
+    designed: designed(value, address("id")),
   };
 }
 
@@ -163,6 +164,7 @@ const byHand: Readonly<Record<CaseName, Render>> = {
   },
   list10: listByHand,
   list1000: listByHand,
+  designed: (data) => designed((name) => escapeHtml(data[name]), encodeURIComponent(data.id)),
 };
 
 export const ENGINES: readonly Engine[] = [
@@ -174,8 +176,7 @@ export const ENGINES: readonly Engine[] = [
     escapes: true,
     encodes: true,
     load: async () => {
-      const { title, link, condition, list10, list1000 } = await import("./templates.ts");
-      const built = { title, link, condition, list10, list1000 };
+      const built = await import("./templates.ts");
       return (_source, name) => (data) => text(built[name].render(data));
     },
     templates: wordbrace.templates,

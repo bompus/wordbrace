@@ -23,6 +23,11 @@ a group is not allowed. An engine that cannot do a template is listed as "not su
 2. A link: a fixed address and one name.
 3. An HTML e-mail with a condition and a fallback.
 4. An HTML e-mail with a list of 10 items, and the same one with 1,000 items.
+5. A designed HTML e-mail of about 4,200 characters, as design tools write them: a style block, a comment for Outlook, tables
+   with styles in their tags, a link with a value in it, and four other values. It was added on 2026-12-24, because the
+   others have only tags without attributes. That had hidden how slowly Wordbrace read styles, comments and
+   attributes for the first time: slower than Mustache for an e-mail like this one. It was added together with the
+   change that made this faster, and with trial runs that showed Eta, Tempura and @huggingface/jinja ahead at first use.
 
 - Each engine gets the template in its own usual style, written as its documentation shows.
 - Dates are formatted before the timed part, except in two separate tests of formats: the same day every time, and

@@ -18,6 +18,7 @@ const TITLES: Readonly<Record<string, string>> = {
   condition: "E-mail with a condition",
   list10: "E-mail with 10 items",
   list1000: "E-mail with 1,000 items",
+  designed: "Designed e-mail",
 };
 const GROUPS = {
   stored: "no",
@@ -317,7 +318,7 @@ bun run.ts
 bun report.ts
 \`\`\`
 
-It needs \`oha\` and \`hyperfine\`, and takes about 7 minutes.
+It needs \`oha\` and \`hyperfine\`, and takes about 9 minutes.
 `;
 
 /** The e-mail with a condition, used again in Bun, for all engines that escape HTML. */
