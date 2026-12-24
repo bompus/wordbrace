@@ -77,8 +77,10 @@ if (result.ok) {
 
 You can give the engine the text from your database each time: it remembers the 500 templates that are used most.
 Templates in your own code can become functions [when you build](docs/guide.md#templates-that-are-known-when-you-build).
-Then the program needs only 4.1 kB of Wordbrace. [The guide](docs/guide.md) shows all of it, and
-[the design](docs/design.md) says why it works as it does.
+Then the program needs only 4.1 kB of Wordbrace.
+
+[Make a first template](docs/first-template.md) goes through this step by step. If you get a message that you do not
+understand, see [Troubleshooting](docs/troubleshooting.md).
 
 ## Speed
 
@@ -107,6 +109,11 @@ Where it loses:
   difference in `workerd`.
 
 [All results](docs/benchmarks.md) have every test, the versions, the computer and how to repeat them.
+
+## Documentation
+
+[The documentation overview](docs/README.md) lists every page: a first template, the guide, troubleshooting, the
+benchmarks and the design.
 
 ## Development
 

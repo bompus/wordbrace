@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- The documentation has an overview, a first-template page and a troubleshooting page.
+
 ## 0.1.0 - 2026-12-24
 
 The first release.

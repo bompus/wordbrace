@@ -1,6 +1,6 @@
 # Wordbrace: design
 
-Status: approved by the owner on 2026-12-23, and being built. [The brief](brief.md) has the goals, and the
+Status: approved by the owner on 2026-12-23, and released as 0.1.0. [The brief](brief.md) has the goals, and the
 name, which is settled.
 
 ## Summary
