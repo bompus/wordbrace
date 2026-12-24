@@ -16,7 +16,7 @@ The maintainer lands pull requests; contributors' commits keep their author (see
 land for the maintainer, open a pull request for the record, then fast-forward `main` to the branch head with
 `git push origin <branch>:main` and delete the branch; a script that runs that fast-forward push is fine.
 GitHub's merge buttons and any command that merges through GitHub (`gh pr merge`, the merge API) are off
-limits, because they write the account's profile name into a history that may become public.
+limits, because they write the account's profile name into a public history.
 
 Commits you write on `main` carry `bompus <bompus@users.noreply.github.com>` as author and committer, set per
 commit with `git -c user.name=bompus -c user.email=bompus@users.noreply.github.com commit`. To land an outside
@@ -26,8 +26,7 @@ branch. If you cannot push there, close the pull request with a comment naming t
 ## Releases
 
 A change users will notice gets a `CHANGELOG.md` entry under `Unreleased` in the same commit. Changelog entries
-describe completed changes. Publishing, tagging, making the repository public and announcing wait for the
-maintainer's go.
+describe completed changes. Publishing, tagging and announcing wait for the maintainer's go.
 
 A release is one commit: the version in `package.json`, a dated `## <version> - <YYYY-MM-DD>` section in `CHANGELOG.md`
 in place of `Unreleased`, and a README whose figures and addresses are right. The benchmark was measured with the `src/`
@@ -37,5 +36,5 @@ the tests compare the text of the chart with the chart. Compare the other figure
 
 ## Public repository
 
-The repository is private now and may become public with its history. Write nothing that names a private
-project, private repository, local path, home directory, customer data or credential.
+The repository is public, with its history. Write nothing that names a private project, private repository, local
+path, home directory, customer data or credential.
