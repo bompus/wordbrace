@@ -386,6 +386,11 @@ describe("places in HTML", () => {
     ],
     ["<script>{{if approved}}a < b</scr{{else}}a + b</scr{{/if}}ipt>{{grade}}", ["html"]],
     ["<!doctype html><P>{{grade}}", ["html"]],
+    ["<!--x--!>{{grade}}<!--x>y-->{{grade}}", ["html", "html"]],
+    [
+      `<P DIR='x' CLASS="{{first_name}}"><A CLASS="x" HREF="/x{{grade}}">`,
+      ["html", "address-part"],
+    ],
   ])("allowed: %s", (source, expected) => {
     const checked = check(source, rules("html"));
     expect(checked.mistakes).toEqual([]);
@@ -419,6 +424,8 @@ describe("places in HTML", () => {
     "<plaintext></plaintext>{{first_name}}",
     "<script></script\u00a0>{{first_name}}",
     "<svg><style>/<?</style>{{first_name}}",
+    '<svg a="1"><style>a<b</style>{{first_name}}',
+    '<math a="1"><style>a<b</style>{{first_name}}',
     "<svg><script><!</script>{{first_name}}",
     "<math><title><style></title>{{first_name}}",
     "{{if approved}}<svg>{{/if}}<style>a<b</style>{{first_name}}",
@@ -500,6 +507,11 @@ test("a long template with nothing right in it is checked quickly", () => {
     "\n ".repeat(50_000),
     "{{if approved}}{{/if}}".repeat(4500),
     '{{"'.repeat(33_000),
+    `<p${" ".repeat(99_000)}{{first_name}}`,
+    `<p ${"a".repeat(99_000)}>`,
+    `<p${' a="b"'.repeat(16_000)}>`,
+    `<style>${"<".repeat(99_000)}`,
+    `<!--x${">".repeat(99_000)}`,
   ];
   const start = performance.now();
   for (const source of long) {

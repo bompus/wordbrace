@@ -123,6 +123,8 @@ const isLetter = (code: number): boolean => {
   const small = code | 32;
   return small >= 97 && small <= 122;
 };
+/** The name of an opening tag that has more than a name. */
+const OPENING = /[A-Za-z][A-Za-z0-9]*(?=[\t\n\f\r ])/y;
 const TAG_NAME = /[^\t\n\f\r />]*/y;
 const ATTRIBUTE_NAME = /[^\t\n\f\r />=]*/y;
 
@@ -144,7 +146,18 @@ export function advance(
         }
         const end = simpleTagEnd(text, start);
         if (end === -1) {
-          return { place: step(place, "<"), at: start + 1 };
+          const name = lower(read(OPENING, text, start + 1));
+          // `startsForeign` has to see the end of these.
+          if (name === "" || name.startsWith("svg") || name.startsWith("math")) {
+            return { place: step(place, "<"), at: start + 1 };
+          }
+          const tag: Place = { ...NOWHERE, at: "tag", tag: name };
+          const next = insideTag(tag, text, start + 1 + name.length);
+          if (next.place !== NOWHERE) {
+            return next;
+          }
+          from = next.at;
+          continue;
         }
         from = end + 1;
         // Most tags have nothing but a name, and behind them is text again: a closing tag, or a name of one or two
@@ -191,19 +204,105 @@ export function advance(
     }
     case "lost":
       return { place, at: text.length };
-    case "plain":
-    case "gap":
+    case "raw":
+    case "plain": {
+      // Only a "<" can start what ends the element or changes how it is read.
+      if (!place.read.includes("<")) {
+        const end = nextOf(text, "<", at);
+        if (end > at) {
+          const most = place.tag.length + 3;
+          const last = lower(text.slice(Math.max(at, end - most), end));
+          return { place: { ...place, read: (place.read + last).slice(-most) }, at: end };
+        }
+      }
+      return { place: step(place, text[at] ?? ""), at: at + 1 };
+    }
+    case "comment": {
+      if (place.read.startsWith("start")) {
+        return { place: step(place, text[at] ?? ""), at: at + 1 };
+      }
+      // Only a ">" behind "--" or "--!" ends it.
+      for (let end = at; ; end++) {
+        end = nextOf(text, ">", end);
+        const last = (place.read + text.slice(Math.max(at, end - 3), end)).slice(-3);
+        if (end === text.length) {
+          return { place: { ...place, read: last }, at: end };
+        }
+        if (last.endsWith("--") || last === "--!") {
+          return { place: NOWHERE, at: end + 1 };
+        }
+      }
+    }
     case "tag":
+    case "after-value":
+      return insideTag(place, text, at);
+    case "gap":
     case "after-name":
     case "before-value":
     case "bare-value":
-    case "after-value":
     case "open":
-    case "comment":
     case "declaration":
-    case "raw":
       return { place: step(place, text[at] ?? ""), at: at + 1 };
   }
+}
+
+/**
+ * Goes on in a tag, in one step past all attributes that are written as name="value", such as the styles of an e-mail.
+ * It stops behind the tag, in an address, in a value that goes on behind this text, or before anything else.
+ */
+function insideTag(
+  place: Place,
+  text: string,
+  start: number,
+): { readonly place: Place; readonly at: number } {
+  const { tag } = place;
+  let { attribute } = place;
+  for (let from = start; ;) {
+    let at = from;
+    while (isSpaceCode(text.charCodeAt(at))) {
+      at++;
+    }
+    const code = text.charCodeAt(at);
+    if (code === 62) {
+      return { place: inside(tag), at: at + 1 };
+    }
+    let end = at;
+    if (isLetter(code)) {
+      do {
+        end++;
+      } while (isInAttribute(text.charCodeAt(end)));
+    }
+    const quote = text[end + 1];
+    if (end === at || text.charCodeAt(end) !== 61 || (quote !== '"' && quote !== "'")) {
+      const now: Place = { ...NOWHERE, at: "tag", tag, attribute };
+      return at > from ? { place: now, at } : { place: step(now, text[at] ?? ""), at: at + 1 };
+    }
+    attribute = lower(text.slice(at, end));
+    const now = holdsAddress(tag, attribute) ? "address" : "attribute";
+    const close = now === "address" ? -1 : text.indexOf(quote, end + 2);
+    if (close === -1) {
+      return {
+        place: { ...NOWHERE, at: now, tag, attribute, quote },
+        at: now === "address" ? end + 2 : text.length,
+      };
+    }
+    from = close + 1;
+    if (from === text.length) {
+      return { place: { ...NOWHERE, at: "after-value", tag, attribute }, at: from };
+    }
+  }
+}
+
+const isSpaceCode = (code: number): boolean =>
+  code === 32 || code === 10 || code === 9 || code === 13 || code === 12;
+/** Letters, digits, "_", "-" and ":". */
+const isInAttribute = (code: number): boolean =>
+  isLetter(code) || (code >= 48 && code <= 58) || code === 45 || code === 95;
+
+/** Where the next one is, or the end of the text. */
+function nextOf(text: string, char: string, at: number): number {
+  const next = text.indexOf(char, at);
+  return next === -1 ? text.length : next;
 }
 
 function read(pattern: RegExp, text: string, at: number): string {
@@ -246,16 +345,14 @@ function step(now: Place, char: string): Place {
       }
       return { ...now, read: now.read === "!" && char === "-" ? "!-" : "…" };
     case "comment": {
-      // "<!-->" and "<!--->" are whole comments, and "<!--!>" is not.
-      const isStart = now.read === "start" || now.read === "start-";
-      if (char === ">" && (isStart || now.read.endsWith("--") || now.read.endsWith("--!"))) {
+      // Only its first two characters: "<!-->" and "<!--->" are whole comments, and "<!--!>" is not.
+      if (char === ">") {
         return NOWHERE;
       }
-      if (now.read === "start" && char === "-") {
-        return { ...now, read: "start-" };
+      if (now.read === "start-") {
+        return { ...now, read: `-${char}` };
       }
-      const read = now.read === "start" ? "" : now.read.replace("start", "");
-      return { ...now, read: (read + char).slice(-3) };
+      return { ...now, read: char === "-" ? "start-" : char };
     }
     case "raw":
     case "plain": {

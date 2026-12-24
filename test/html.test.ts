@@ -25,6 +25,11 @@ const PIECES = [
   ..."https://h.example/|https://|//|?q=|#|mailto:|javascript:|\u00a0|\u212a|a|../| |\n|\f|&".split(
     "|",
   ),
+  // Attributes as people write them, a few at once and next to each other.
+  ...`<td align="left" CLASS='x'>|<td width="1"title="|<p title="a" title='|<img alt="" src="|<a class="x" href="/`.split(
+    "|",
+  ),
+  ..."<!--x>y-->|<!--x--!>|<style type='x'>a>b|<title lang=\"x\">".split("|"),
   ..."{{v}}|{{v}}|{{v}}|{{v}}|{{v}}|{{v}}|{{l}}|{{l}}|{{h}}|{{if b}}|{{if b}}|{{else}}".split("|"),
   ..."{{/if}}|{{/if}}|{{each i in s}}|{{i}}|{{/each}}".split("|"),
 ];
