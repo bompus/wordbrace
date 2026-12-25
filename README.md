@@ -86,8 +86,8 @@ understand, see [Troubleshooting](docs/troubleshooting.md).
 ## Speed
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bompus/wordbrace/HEAD/docs/assets/speed-dark.svg?v=8">
-  <img src="docs/assets/speed-light.svg?v=8" alt="E-mails per second for an e-mail with a condition, used again and again, in Bun: Wordbrace 7,030,000, Tempura 6,490,000, Pug 5,510,000, Eta 4,470,000, EJS 4,350,000, Nunjucks 2,940,000, Handlebars 1,870,000, Mustache 1,750,000, LiquidJS 936,000 and Goatee 170,000. Tempura, Pug, Eta, EJS, Nunjucks and Handlebars generate code." width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bompus/wordbrace/HEAD/docs/assets/speed-dark.svg?v=9">
+  <img src="docs/assets/speed-light.svg?v=9" alt="E-mails per second for an e-mail with a condition, used again and again, in Bun: Wordbrace 6,970,000, Tempura 6,510,000, Pug 5,500,000, Eta 4,500,000, EJS 4,380,000, Nunjucks 3,030,000, Handlebars 1,880,000, Mustache 1,740,000, LiquidJS 937,000 and Goatee 171,000. Tempura, Pug, Eta, EJS, Nunjucks and Handlebars generate code." width="100%">
 </picture>
 
 This is one of 36 tests: six templates, each used again and also read and used once, in Bun, in a compiled Bun program
@@ -113,17 +113,17 @@ order of the size:
 Where it loses:
 
 - **Long e-mails with much HTML, above all when they are read and used once.** Wordbrace looks at all of the HTML, to
-  know where a value is safe. For an e-mail with a style block and styles in its tags, it does that 123,000 times a
+  know where a value is safe. For an e-mail with a style block and styles in its tags, it does that 122,000 times a
   second in Bun, where Eta does 212,000 and Tempura 313,000. When the e-mail is used again, only Tempura is faster, 1.1
   times.
 - **Size and start.** Wordbrace brings its checker, its safety rules and its messages, so Mustache, Eta, EJS, Tempura and
-  Goatee are smaller. A process that loads Wordbrace and renders one title takes 4.9 ms. With Mustache it takes 3.3 ms,
-  and Tempura and Goatee start sooner too. With LiquidJS it takes 10.5 ms.
+  Goatee are smaller. A process that loads Wordbrace and renders one title takes 5.0 ms. With Mustache it takes 3.4 ms,
+  and Tempura and Goatee start sooner too. With LiquidJS it takes 10.4 ms.
 - **Memory of templates that are kept.** 1,000 different templates take 1.6 MB, and 0.6 MB with Goatee.
 - **Titles, and some links that are read and used once.** micromustache has higher numbers there. It does not escape HTML
   and remembers names from one template to the next, so our rules do not compare it in these tests. For a
-  link that is used again they do: Wordbrace is faster in Bun and in a compiled program, and there is no clear
-  difference in `workerd`.
+  link that is used again they do: Wordbrace is faster in Bun, and there is no clear difference in a compiled program
+  and in `workerd`.
 
 [All results](docs/benchmarks.md) have every test, the versions, the computer and how to repeat them.
 
