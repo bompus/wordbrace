@@ -483,6 +483,10 @@ interface Problem {
   `{{students.name as "list"}}` is the list of their names. Elsewhere, such a path is a mistake that names `each`.
   An item without the name is left out when the name, or a group around it, is `optional`. Otherwise it is a missing
   value, so that a sentence never leaves somebody out in silence.
+- **The number of items.** `{{students.count}}` is a number, for a list of any kind, and stands wherever a number can. An
+  `optional` list that is missing has 0 items; another list that is missing, or one in a missing group, makes it a missing
+  value. `{{if students.count}}`
+  is a mistake, because 0 is a number too. In `uses` it is its list. A name `count` that the items declare comes first.
 - **Stored templates** are kept as text and checked again when loaded, which also finds names that no longer
   exist. The engine remembers the templates that are used most by their text, up to 500 of them and 2,000,000
   characters, so a host can give it the same text each time. A text is

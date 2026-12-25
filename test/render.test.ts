@@ -120,6 +120,71 @@ describe("conditions", () => {
   });
 });
 
+describe("the number of items", () => {
+  const students = [
+    { name: "Ann", papers: ["a", "b"] },
+    { name: "Bo", papers: [] },
+  ];
+
+  test("is a number", () => {
+    const source = "{{students.count}} student{{if students.count is not 1}}s{{/if}}";
+    expect(text(source, { students })).toBe("2 students");
+    expect(text(source, { students: students.slice(1) })).toBe("1 student");
+    expect(text(source, { students: [] })).toBe("0 students");
+    expect(text('{{students.count as "number"}}', { students: Array(1234) })).toBe("1,234");
+    const inEach =
+      "{{each student in students}}{{student.name}} {{student.papers.count}} {{/each}}";
+    expect(text(inEach, { students })).toBe("Ann 2 Bo 0 ");
+    expect(text("https://x.example/{{papers.count}}", { papers: ["a"] }, "url")).toBe(
+      "https://x.example/1",
+    );
+  });
+
+  test("is 0 for an optional list that is missing, and missing for another", () => {
+    expect(text("{{guests.count}}{{if guests.count is 0}} nobody{{/if}}", {})).toBe("0 nobody");
+    expect(text('{{guests.count or "x"}}', { guests: null })).toBe("0");
+    expect(messages("{{papers.count}}", {})).toEqual(['There is no value for "papers.count".']);
+    expect(text('{{papers.count or "none"}}', {})).toBe("none");
+    expect(text("[{{papers.count}}]", {}, "text", { missing: "empty" })).toBe("[]");
+  });
+
+  test("is missing when what is around the list is", () => {
+    const made = templates({
+      names: {
+        school: { group: { classes: { list: "text", optional: true } }, optional: true },
+        rooms: { list: { group: { seats: { list: "text", optional: true } }, optional: true } },
+        rows: { list: { list: "text", optional: true } },
+      },
+      output: "text",
+      ...place,
+    });
+    const say = (source: string, values: any): unknown => {
+      const result = made.compile(source).render(values);
+      return result.ok ? result.text : result.problems.map((one) => one.message);
+    };
+    const all = { rooms: [], rows: [] };
+    const source = '{{school.classes.count or "none"}}{{if school.classes.count is 0}} yes{{/if}}';
+    expect(say(source, all)).toBe("none");
+    expect(say(source, { ...all, school: {} })).toBe("0 yes");
+    expect(say("{{school.classes.count}}", { ...all, school: null })).toEqual([
+      'There is no value for "school.classes.count".',
+    ]);
+    const rooms = '{{each room in rooms}}{{room.seats.count or "-"}}{{/each}}';
+    expect(say(rooms, { ...all, rooms: [null, {}, { seats: ["a"] }] })).toBe("-01");
+    expect(
+      say("{{each row in rows}}{{row.count}}{{/each}}", { rooms: [], rows: [null, ["a"]] }),
+    ).toBe("01");
+  });
+
+  test("is only for lists", () => {
+    const wrong = ['"papers.count" counts a value that is not a list.'];
+    for (const papers of [3, "ab", { length: 2 }, true]) {
+      expect(messages("{{papers.count}}", { papers })).toEqual(wrong);
+      expect(messages("{{if papers.count is 3}}x{{/if}}", { papers })).toEqual(wrong);
+    }
+  });
+});
+
 describe("one name of each item", () => {
   const named = (values: object, tag = '{{students.name as "list"}}', more = {}): any => {
     const made = templates({

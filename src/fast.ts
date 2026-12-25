@@ -3,7 +3,7 @@ import type { Access, Step } from "./check.ts";
 import { breakLines, escapeHtml } from "./escape.ts";
 import type { MakeList, Setup } from "./render.ts";
 import { NOT_IN_A_LINE, writesList } from "./render.ts";
-import { isMet, readOne, stateOf, textOf } from "./values.ts";
+import { countAt, isMet, readOne, stateOf, textOf } from "./values.ts";
 
 /** What one render knows, besides its text. Like `ListState` in `render.ts`. */
 interface State {
@@ -411,7 +411,14 @@ function inOrder(parts: readonly Part[]): Part {
     : (state, item, out) => three(state, item, two(state, item, one(state, item, out)));
 }
 
-function reader({ slot, path }: Access, depth: number): (state: State, item: unknown) => unknown {
+function reader(
+  { slot, path, counted }: Pick<Access, "slot" | "path" | "counted">,
+  depth: number,
+): (state: State, item: unknown) => unknown {
+  if (counted !== undefined) {
+    const read = reader({ slot, path: [] }, depth);
+    return (state, item) => countAt(read(state, item), path, counted.optional);
+  }
   const [name] = path;
   if (path.length === 1 && name !== undefined) {
     if (slot === 0) {

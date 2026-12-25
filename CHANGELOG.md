@@ -11,6 +11,7 @@
   its own with that name must rename it.
 - `{{students.name as "list"}}` writes one name of each item: "Ann, Bo, and Cy". Formats of your own for lists get these
   names too.
+- `{{students.count}}` is the number of items of a list, also in a condition: `{{if students.count is 1}}`.
 
 ## 0.1.0 - 2026-12-24
 

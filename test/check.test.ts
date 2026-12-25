@@ -165,6 +165,90 @@ describe("kinds", () => {
     expect(check(source, rules("text")).warnings).toHaveLength(count);
   });
 
+  test.each([
+    [
+      "{{students.length}}",
+      '"students" is a list, and has no "length". Did you mean "students.count"?',
+    ],
+    ["{{papers.size}}", '"papers" is a list, and has no "size". Did you mean "papers.count"?'],
+    ["{{students.count.x}}", '"students" is a list. Use {{each student in students}} … {{/each}}.'],
+    [
+      '{{students.count as "list"}}',
+      '"list" is for lists of text or numbers, and "students.count" is a number.',
+    ],
+    [
+      '{{if papers.count is "1"}}{{/if}}',
+      '"papers.count" is a number. Write one without quotes, such as {{if papers.count is 1}}.',
+    ],
+    ["{{each x in papers.count}}{{/each}}", '"papers.count" is a number, not a list.'],
+    ["{{first_name.count}}", '"first_name" is text, and has no "count".'],
+    [
+      "{{if students.count}}{{/if}}",
+      '"students.count" is always a number, and 0 is one too. Write {{if students}}, or compare it with "is".',
+    ],
+    [
+      "{{if not papers.count}}{{/if}}",
+      '"papers.count" is always a number, and 0 is one too. Write {{if not papers}}, or compare it with "is".',
+    ],
+  ])("the number of items: %s", (source, message) => {
+    expect(mistakes(source)).toEqual([message]);
+  });
+
+  test("the number of items uses the list", () => {
+    const source =
+      "{{students.count}}{{each student in students}}{{student.papers.count}}{{/each}}";
+    expect(check(source, rules("text")).uses).toEqual(["students", "students.papers"]);
+  });
+
+  test.each([
+    "{{if papers.length}}{{/if}}",
+    "{{each x in papers.length}}{{/each}}",
+    '{{papers.length as "list"}}',
+  ])("nothing is suggested that is a mistake too: %s", (source) => {
+    const [mistake] = check(source, rules("text")).mistakes;
+    expect(mistake?.message).toStartWith('"papers" is a list. Use');
+    expect(mistake?.suggestion).toBeUndefined();
+  });
+
+  test("a name of the items comes before the number of items", () => {
+    const own = readNames({ bags: { list: { count: "number", size: "text" } } });
+    const say = (source: string): string[] =>
+      check(source, rules("text", { names: own })).mistakes.map((one) => one.message);
+    expect(say('{{bags.count as "list"}}{{bags.size as "list"}}')).toEqual([]);
+    for (const source of ["{{bags.count}}", "{{bags.length}}"]) {
+      expect(say(source)).toEqual(['"bags" is a list. Use {{each bag in bags}} … {{/each}}.']);
+    }
+  });
+
+  test("the number of items can be missing only with a group around the list", () => {
+    const optional = readNames({
+      guests: { list: "text", optional: true },
+      school: {
+        group: {
+          name: "text",
+          pupils: { list: "text" },
+          classes: { list: "text", optional: true },
+        },
+        optional: true,
+      },
+    });
+    const warned = (source: string): number =>
+      check(source, rules("text", { names: optional })).warnings.length;
+    expect(warned("{{guests.count}}")).toBe(0);
+    expect(warned("{{school.classes.count}}")).toBe(1);
+    expect(warned("{{if school}}{{school.classes.count}}{{/if}}")).toBe(0);
+    // With 0 items, the list can be missing, but not what is around it. With others, it is there.
+    expect(warned('{{if guests.count is 0}}{{guests as "list"}}{{/if}}')).toBe(1);
+    expect(warned('{{if guests.count is 1}}{{guests as "list"}}{{/if}}')).toBe(0);
+    expect(warned('{{if guests.count is not 0}}{{guests as "list"}}{{/if}}')).toBe(0);
+    expect(warned('{{if guests.count is not 1}}{{guests as "list"}}{{/if}}')).toBe(1);
+    expect(warned('{{if guests.count is 0}}{{else}}{{guests as "list"}}{{/if}}')).toBe(0);
+    expect(warned("{{if school.classes.count is 0}}{{school.name}}{{/if}}")).toBe(0);
+    expect(warned("{{if school.classes.count is not 0}}{{school.name}}{{/if}}")).toBe(1);
+    expect(warned("{{if school.classes.count is 0}}{{else}}{{school.name}}{{/if}}")).toBe(1);
+    expect(warned("{{if school.pupils.count is 0}}{{school.pupils.count}}{{/if}}")).toBe(0);
+  });
+
   test("one name of each item uses the list and the name", () => {
     expect(check('{{students.teacher.name as "list"}}', rules("text")).uses).toEqual([
       "students",

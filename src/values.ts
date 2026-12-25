@@ -47,6 +47,30 @@ export function readOne(from: unknown, name: string): unknown {
   return Object.hasOwn(from, name) ? (from as Readonly<Record<string, unknown>>)[name] : undefined;
 }
 
+/** Stands for the number of items of something that is no list. */
+export const NOT_A_LIST = Symbol("not a list");
+
+const isNothing = (value: unknown): boolean =>
+  value === undefined || value === null || value === "";
+
+/** How many items the list at this path has. An optional one that is missing has none, but only where its group is. */
+export function countAt(from: unknown, path: readonly string[], isOptional: boolean): unknown {
+  let value = from;
+  for (const name of path) {
+    if (isNothing(value)) {
+      return undefined;
+    }
+    value = readOne(value, name);
+  }
+  if (Array.isArray(value)) {
+    return value.length;
+  }
+  if (isNothing(value)) {
+    return isOptional ? 0 : undefined;
+  }
+  return value === NOT_A_GROUP ? value : NOT_A_LIST;
+}
+
 /** Whether a condition is true, or undefined when its value is wrong or not there and nobody can say. */
 export function isMet(shape: Shape, value: unknown, is?: string | number): boolean | undefined {
   if (shape.kind === "yes-no" && typeof value === "boolean") {

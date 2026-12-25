@@ -39,6 +39,8 @@ export interface Access extends Span {
   readonly shape: Shape;
   /** For one name of each item, as in `{{students.name as "list"}}`: its path in the item. `path` leads to the list. */
   readonly inner?: readonly string[];
+  /** For the number of items, as in `{{students.count}}`: what is known about the list. `path` leads to it. */
+  readonly counted?: { readonly optional: boolean };
 }
 
 /** How a value is written: as it is, escaped for HTML, or as a part of an address. */
@@ -129,6 +131,9 @@ const itemOf = (list: string): string => {
   const word = list.split(".").at(-1) ?? "";
   return word.length > 3 && word.endsWith("s") ? word.slice(0, -1) : "item";
 };
+
+/** What other languages call the number of items. */
+const LIKE_COUNT: ReadonlySet<string> = new Set(["length", "size"]);
 
 const WITH_BREAKS = '"lines" writes <br> for each line break, and that';
 
@@ -447,8 +452,11 @@ class Checker {
   // Values
 
   private value(node: Node & { readonly type: "value" }, steps: Step[]): void {
-    const isNamed = node.format !== undefined && node.first.type === "name";
-    const first = isNamed ? this.find(node.first, true) : this.operand(node.first);
+    const { format } = node;
+    const first =
+      format !== undefined && node.first.type === "name"
+        ? this.find(node.first, this.rules.formats().get(format.text)?.for === "number", true)
+        : this.operand(node.first);
     if (node.format !== undefined && !this.formatFits(node.first, first, node.format)) {
       return;
     }
@@ -486,7 +494,7 @@ class Checker {
   }
 
   private operand(operand: Operand): Access | string | undefined {
-    return operand.type === "quoted" ? operand.text : this.find(operand);
+    return operand.type === "quoted" ? operand.text : this.find(operand, true);
   }
 
   private isPrintable(part: Access | string, isFormatted: boolean): boolean {
@@ -606,6 +614,10 @@ class Checker {
     return access.path.some((part, index) => {
       const shape = names?.get(part);
       names = namesIn(shape);
+      if (access.counted !== undefined && index === access.path.length - 1) {
+        // A list that may be missing has 0 items then.
+        return false;
+      }
       return (
         shape?.optional === true && !isFilled(this.filled, access.slot, access.path, index + 1)
       );
@@ -616,9 +628,9 @@ class Checker {
 
   /**
    * Looks a name up, and reports it when it is not there. With `ofItems`, it can also be a name of each item of a list,
-   * such as `students.name`: together they are a list too.
+   * such as `students.name`: together they are a list too. `takesNumber` is whether a number can stand here.
    */
-  private find(ref: NameRef, ofItems = false): Access | undefined {
+  private find(ref: NameRef, takesNumber: boolean, ofItems = false): Access | undefined {
     const { path } = ref;
     const head = path[0] ?? "";
     let slot = this.items.length;
@@ -636,6 +648,29 @@ class Checker {
     let isOptional = false;
     for (let index = 1; index < path.length; index++) {
       const part = path[index] ?? "";
+      if (
+        shape.kind === "list" &&
+        list === undefined &&
+        index === path.length - 1 &&
+        !namesIn(shape.item)?.has("count")
+      ) {
+        if (part === "count") {
+          this.use(shape.name);
+          return {
+            slot,
+            path: path.slice(item === undefined ? 0 : 1, -1),
+            shape: { kind: "number", name: shape.name, optional: false },
+            counted: { optional: shape.optional },
+            start: ref.start,
+            end: ref.end,
+          };
+        }
+        if (takesNumber && LIKE_COUNT.has(part) && !namesIn(shape.item)?.has(part)) {
+          const message = `"${shown}" is a list, and has no "${part}".`;
+          const suggestion = `${shown}.count`;
+          return this.wrong(ref, "unknown-name", message, { name: this.shown(ref), suggestion });
+        }
+      }
       if (ofItems && list === undefined && shape.kind === "list" && shape.item.kind === "group") {
         list = shape;
         listEnd = index;
@@ -737,9 +772,14 @@ class Checker {
     const branches: Extract<Step, { readonly type: "if" }>["branches"][number][] = [];
     for (const { when, body } of node.branches) {
       const access = when && this.condition(when);
-      this.filled = access !== undefined && !when?.not ? withFilled(known, access) : known;
-      if (access !== undefined && when?.is === undefined && when?.not) {
-        known = withFilled(known, access);
+      this.filled = known;
+      if (access !== undefined && when !== undefined) {
+        const [met, unmet] = [
+          this.filledWhen(true, when, access),
+          this.filledWhen(false, when, access),
+        ];
+        this.filled = met === undefined ? known : withFilled(known, met);
+        known = unmet === undefined ? known : withFilled(known, unmet);
       }
       this.place = start;
       const inner = this.steps(body);
@@ -766,6 +806,23 @@ class Checker {
     steps.push({ type: "if", branches, otherwise });
   }
 
+  /** What is filled in when a condition is true, or when it is not. */
+  private filledWhen(isTrue: boolean, { is, not }: Condition, access: Access): Access | undefined {
+    const { counted, path, slot } = access;
+    const canBeNone = counted !== undefined && is?.type === "number" && is.value === 0;
+    if (isTrue !== not) {
+      if (!canBeNone || !counted.optional) {
+        return access;
+      }
+      // The list can be missing, and what is around it is there.
+      return path.length === 0 ? undefined : { ...access, path: path.slice(0, -1) };
+    }
+    // It has some items, or it cannot be counted, because what is around it is missing.
+    const hasItems =
+      canBeNone && !this.items[slot - 1]?.shape.optional && !this.mayBeMissing(access);
+    return hasItems ? access : undefined;
+  }
+
   /** Goes on where all ways through a block end, or reports that they do not end in the same place. */
   private meet(node: Span, ends: readonly Place[], start: Place): void {
     let place: Place | undefined = ends[0];
@@ -781,7 +838,13 @@ class Checker {
   }
 
   private condition(when: Condition): Access | undefined {
-    const access = this.find(when.name);
+    const access = this.find(when.name, when.is !== undefined);
+    if (access?.counted !== undefined && when.is === undefined) {
+      const list = when.name.path.slice(0, -1).join(".");
+      const instead = `{{if ${when.not ? "not " : ""}${list}}}`;
+      const message = `"${this.shown(when.name)}" is always a number, and 0 is one too. Write ${instead}, or compare it with "is".`;
+      return this.wrong(when.name, "wrong-kind", message);
+    }
     if (access === undefined || when.is === undefined) {
       return access;
     }
@@ -835,7 +898,7 @@ class Checker {
   }
 
   private repeat(node: Node & { readonly type: "each" }, steps: Step[]): void {
-    const access = this.find(node.list);
+    const access = this.find(node.list, false);
     const start = this.place;
     const name = node.item.path[0] ?? "";
     const isTaken = this.rules.names.has(name) || this.items.some((item) => item.name === name);

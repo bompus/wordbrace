@@ -70,6 +70,7 @@ there is a mistake.
 | Choose a format            | `{{start_date as "long date"}}`                              |
 | Keep line breaks           | `{{comment as "lines"}}`                                     |
 | Write a list in a sentence | `{{papers as "list"}}` or `{{students.name as "list"}}`      |
+| Say how many there are     | `{{students.count}}`                                         |
 | Ask if something is there  | `{{if approved}} … {{else if waiting}} … {{else}} … {{/if}}` |
 | Ask the opposite           | `{{if not approved}} … {{/if}}`                              |
 | Compare with a text        | `{{if status is "paid"}}` or `{{if status is not "paid"}}`   |
@@ -79,6 +80,10 @@ there is a mistake.
 
 The check also knows what people bring from other template languages, such as `{{#if approved}}`, `{{name | upper}}` or
 `{{unless approved}}`, and says what to write instead.
+
+`{{students.count}}` is the number of items of a list, and works like any other number:
+`{{if students.count is 1}} … {{/if}}`. A list that is `optional` and missing has 0 items. To ask whether there are any,
+write `{{if students}}`. When the items have a name `count` of their own, `students.count` means that one.
 
 ## Codes of mistakes
 

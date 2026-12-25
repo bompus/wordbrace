@@ -196,8 +196,12 @@ class Writer {
    * The values and the items of a list were looked at before: they are objects. So the first name is read here, which an
    * engine does much faster than in a helper that reads all names.
    */
-  private read({ slot, path: [first, ...others] }: Access): string {
+  private read({ slot, path, counted }: Access): string {
     const from = `s${slot}`;
+    if (counted !== undefined) {
+      return `t.count(${from}, ${JSON.stringify(path)}, ${counted.optional})`;
+    }
+    const [first, ...others] = path;
     if (first === undefined) {
       return from;
     }

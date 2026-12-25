@@ -7,7 +7,7 @@ import { readFormats } from "./formats.ts";
 import type { Shape } from "./names.ts";
 import type { Rendered, Setup } from "./render.ts";
 import { render } from "./render.ts";
-import { isMet, readOne, stateOf, textOf } from "./values.ts";
+import { countAt, isMet, readOne, stateOf, textOf } from "./values.ts";
 
 /** What a module holds about one template. */
 export interface Built {
@@ -30,6 +30,8 @@ export type Fast = (values: unknown, tools: Tools) => string | undefined;
 export interface Tools {
   /** Reads what the object itself holds. */
   readonly get: (from: unknown, name: string) => unknown;
+  /** How many items the list at a path has. */
+  readonly count: (from: unknown, path: readonly string[], isOptional: boolean) => unknown;
   readonly html: (text: string) => string;
   /** Puts `<br>` into escaped text. */
   readonly lines: (escaped: string) => string;
@@ -52,6 +54,7 @@ export function built(
   const setup: Setup = { ...rest, context, formats: readFormats(added, context).formats };
   const tools: Tools = {
     get: readOne,
+    count: countAt,
     html: escapeHtml,
     lines: breakLines,
     part: encodePart,

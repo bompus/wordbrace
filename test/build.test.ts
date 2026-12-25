@@ -24,7 +24,10 @@ const names = {
   c: { kind: "choice", of: ["x", "y z"] },
   l: "link",
   h: "html",
-  g: { group: { a: "text", s: { list: "number" } }, optional: true },
+  g: {
+    group: { a: "text", s: { list: "number" }, t: { list: "text", optional: true } },
+    optional: true,
+  },
   s: { list: "text" },
   p: { list: { a: "text", n: "number", s: { list: "text", optional: true } }, optional: true },
 } as const;
@@ -70,6 +73,10 @@ const TEXTS = [
 ];
 function makeTemplate(depth: number, items: readonly string[]): string {
   const paths = ["a", "a", "o", "n", "d", "c", "l", "h", "g.a", ...items, ...items];
+  // Of the items that have a list of their own.
+  const counts = items
+    .filter((item) => item.endsWith(".a"))
+    .map((item) => `{{${item.slice(0, -1)}s.count}}`);
   let source = "";
   for (let count = 1 + random(4); count > 0; count--) {
     const kind = random(depth > 0 ? 9 : 6);
@@ -83,6 +90,12 @@ function makeTemplate(depth: number, items: readonly string[]): string {
         '{{s as "list"}}',
         '{{p.a as "list" or o}}',
         '{{p.n as "list"}}',
+        "{{p.count}}",
+        "{{s.count or o}}",
+        "{{g.t.count or a}}",
+        '{{g.s.count as "number"}}',
+        '<a href="/{{p.count}}/{{s.count}}">',
+        ...counts,
         '{{a as "lines"}}',
         '{{o as "lines" or a}}',
         '{{d as "time" or o}}',
@@ -106,6 +119,10 @@ function makeTemplate(depth: number, items: readonly string[]): string {
         "n is 3",
         "n is not 0",
         "n is -1.5",
+        "p.count is 0",
+        "s.count is not 2",
+        "g.s.count is 1",
+        "g.t.count is 0",
         ...items,
       ]);
       const more = random(2)
@@ -141,7 +158,7 @@ function makeValues(): Record<string, unknown> {
     c: pick(["x", "y z"]),
     l: "https://h.example/?a=1&b=2",
     h: "<b>1</b>",
-    g: pick([undefined, { a: text(), s: list(() => random(9)) }]),
+    g: pick([undefined, { a: text(), s: list(() => random(9)), t: pick([null, list(text)]) }]),
     s: list(text),
     p: pick([undefined, list(() => ({ a: text(), n: random(9), s: list(text) }))]),
   };

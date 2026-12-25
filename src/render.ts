@@ -7,7 +7,7 @@ import type { Shape } from "./names.ts";
 import type { Problem, ProblemCode, Span } from "./problem.ts";
 import { problemAt } from "./problem.ts";
 import { MOST_PROBLEMS } from "./scan.ts";
-import { NOT_A_GROUP, isMet, readOne, stateOf } from "./values.ts";
+import { NOT_A_GROUP, NOT_A_LIST, countAt, isMet, readOne, stateOf } from "./values.ts";
 
 export interface Setup {
   readonly output: Output;
@@ -150,7 +150,9 @@ class Run implements ListState {
     const message =
       value === NOT_A_GROUP
         ? `A part of "${this.shown(access)}" is not an object.`
-        : `The value of "${this.shown(access)}" is not ${WANTED[access.shape.kind]}.`;
+        : value === NOT_A_LIST
+          ? `"${this.shown(access)}" counts a value that is not a list.`
+          : `The value of "${this.shown(access)}" is not ${WANTED[access.shape.kind]}.`;
     this.report(access, "wrong-value", message);
   }
 
@@ -295,8 +297,11 @@ function writeAll(run: Run, steps: readonly Step[]): void {
 }
 
 /** Reads a value, and only what the objects themselves hold. */
-function read(run: Run, { slot, path }: Access): unknown {
+function read(run: Run, { slot, path, counted }: Access): unknown {
   let value = run.slots[slot];
+  if (counted !== undefined) {
+    return countAt(value, path, counted.optional);
+  }
   for (let index = 0; index < path.length; index++) {
     value = readOne(value, path[index]!);
   }
