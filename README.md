@@ -12,6 +12,7 @@
 </p>
 
 <p align="center">
+  <a href="https://docs.bompus.com/wordbrace/">Documentation</a>&nbsp;·
   <a href="#quick-start">Check your first template</a>&nbsp;·
   <a href="docs/guide.md#what-people-can-write">Write a template</a>&nbsp;·
   <a href="#speed">Compare speed</a>&nbsp;·
@@ -112,7 +113,7 @@ Where it loses:
 
 ## Documentation
 
-[The documentation overview](docs/README.md) lists every page: a first template, the guide, troubleshooting, the
+Read it on [docs.bompus.com](https://docs.bompus.com/wordbrace/), with search, or here: the [overview](docs/README.md) lists every page: a first template, the guide, troubleshooting, the
 benchmarks and the design.
 
 ## Development

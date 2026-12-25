@@ -5,6 +5,7 @@
 ### Added
 
 - The documentation has an overview, a first-template page and a troubleshooting page.
+- The documentation is also a website: [docs.bompus.com/wordbrace](https://docs.bompus.com/wordbrace/).
 
 ## 0.1.0 - 2026-12-24
 
