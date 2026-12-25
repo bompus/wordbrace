@@ -87,16 +87,17 @@ const HOSTILE = [
   "//evil.example",
   "\\\\evil.example",
   "`<!--",
+  "a\n</p>\r<svg>\nb",
 ];
 
 /** The parts of a document that a value must not change. Texts and most attributes are only named. */
-function skeleton(node: any): unknown {
+function skeleton(node: any, hasBreaks: boolean): unknown {
   const attributes = (node.attrs ?? []).map(({ name, value }: any) =>
     name === "href" || name === "src" ? [name, hostOf(value)] : name,
   );
   const children = [...(node.childNodes ?? []), ...(node.content ? [node.content] : [])]
-    .filter((child: any) => child.nodeName !== "#text")
-    .map(skeleton);
+    .filter((child: any) => child.nodeName !== "#text" && !(hasBreaks && child.nodeName === "br"))
+    .map((child: any) => skeleton(child, hasBreaks));
   return [node.nodeName, attributes, children];
 }
 
@@ -151,9 +152,13 @@ test("values land only where they may, and change nothing else", () => {
       { length: 2 + random(9) + (round % 3) * 3 },
       () => pieces[random(pieces.length)] ?? "",
     ).join("");
-    const source = round % 3 === 2 ? splitTemplate(random) : mixed;
+    const plain = round % 3 === 2 ? splitTemplate(random) : mixed;
+    // With "lines", a value may add <br>, and nothing else.
+    const source = plain.replaceAll(/\{\{([vi])\}\}/g, (tag, name) =>
+      random(4) === 0 ? `{{${name} as "lines"}}` : tag,
+    );
     const checked = engine.check(source);
-    if (!checked.ok || !/\{\{[vli]\}\}/.test(source)) {
+    if (!checked.ok || !/\{\{[vli][ }]/.test(source)) {
       continue;
     }
     accepted++;
@@ -167,7 +172,9 @@ test("values land only where they may, and change nothing else", () => {
       const hostile = HOSTILE[random(HOSTILE.length)] ?? "";
       const wild = checked.template.render({ ...values, v: hostile, s: [hostile, hostile] });
       if (calm.ok && wild.ok && calm.text !== wild.text) {
-        const [one, other] = [calm.text, wild.text].map((html) => skeleton(parse(html)));
+        const [one, other] = [calm.text, wild.text].map((html) =>
+          skeleton(parse(html), source.includes('"lines"')),
+        );
         expect({ source, hostile, tree: other }).toEqual({ source, hostile, tree: one });
       }
     }

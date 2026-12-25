@@ -7,6 +7,8 @@
 - The documentation has an overview, a first-template page and a troubleshooting page.
 - The documentation is also a website: [docs.bompus.com/wordbrace](https://docs.bompus.com/wordbrace/).
 - The benchmarks also compare EJS, Nunjucks and Pug.
+- The format `"lines"` keeps the line breaks of a text in HTML: `{{comment as "lines"}}`. An engine that has a format of
+  its own with that name must rename it.
 - `{{students.name as "list"}}` writes one name of each item: "Ann, Bo, and Cy". Formats of your own for lists get these
   names too.
 

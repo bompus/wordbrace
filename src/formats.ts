@@ -95,6 +95,7 @@ const OWN: ReadonlySet<string> = new Set([
   "date and time",
   "number",
   "list",
+  "lines",
 ]);
 
 /** The formats of an engine. They are made when a template first uses one. */
@@ -145,6 +146,8 @@ function ownFormats({ locale, timeZone }: FormatContext): Map<string, KnownForma
         write: (value) => (Array.isArray(value) ? list().format(value.map(String)) : ""),
       },
     ],
+    // Between tags, whoever writes the value puts <br> into it after it is escaped.
+    ["lines", { for: "text", write: String }],
   ]);
 }
 

@@ -261,6 +261,8 @@ class Writer {
       } else {
         const format = index === 0 && step.format !== undefined ? step.format : undefined;
         const rest = format === undefined ? "" : `, ${JSON.stringify(format)}`;
+        const wrapped = this.wrap("text", step, part.shape);
+        const hasBreaks = format === "lines" && writing === "html";
         const asked = `t.text(${this.shape(part.shape)}, value${rest})`;
         this.say(
           `const value = ${this.read(part)};`,
@@ -268,7 +270,7 @@ class Writer {
             ? `const text = typeof value === 'string' ? value || null : ${asked};`
             : `const text = ${asked};`,
           `if (text === undefined || (text !== null && ${this.isTooLong("text")})) return;`,
-          `if (text !== null) ${result} = ${this.wrap("text", step, part.shape)};`,
+          `if (text !== null) ${result} = ${hasBreaks ? `t.lines(${wrapped})` : wrapped};`,
         );
       }
       this.say("}");

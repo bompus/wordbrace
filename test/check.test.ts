@@ -35,6 +35,7 @@ const rules = (output: Output, more: Partial<Rules> = {}): Rules => ({
       ["long date", { for: "date", write: String }],
       ["list", { for: "list", write: String }],
       ["loud", { for: "text", write: String }],
+      ["lines", { for: "text", write: String }],
     ]),
   maxSource: 100_000,
   maxDepth: 10,
@@ -169,6 +170,27 @@ describe("kinds", () => {
       "students",
       "students.teacher.name",
     ]);
+  });
+
+  const between = '"lines" writes <br> for each line break, and that can only stand between tags.';
+  const drawing =
+    '"lines" writes <br> for each line break, and that cannot stand after an <svg> or <math>.';
+  test.each([
+    ['<p title="{{first_name as "lines"}}">', between],
+    ['<title>{{first_name as "lines"}}</title>', between],
+    ['<a href="/{{first_name as "lines"}}">x</a>', between],
+    ['<svg><text>{{first_name as "lines"}}</text></svg>', drawing],
+    ['{{each p in papers}}{{p as "lines"}}<math>{{/each}}', drawing],
+  ])("line breaks in HTML: %s", (source, message) => {
+    expect(mistakes(source, "html")).toEqual([message]);
+  });
+
+  test("line breaks are for text", () => {
+    expect(mistakes('{{grade as "lines"}}')).toEqual([
+      '"lines" is for text, and "grade" is a number.',
+    ]);
+    expect(mistakes('<p>{{first_name as "lines"}}</p><svg></svg>', "html")).toEqual([]);
+    expect(mistakes('/search?q={{first_name as "lines"}}', "url")).toEqual([]);
   });
 
   test("what fits is accepted", () => {

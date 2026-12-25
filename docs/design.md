@@ -475,9 +475,10 @@ interface Problem {
 - **Outputs.** `line` is for titles and subjects: in the finished text, every line break and control
   character becomes a space, wherever it came from, so nothing can add a header to an e-mail. `url` makes one
   web address, by the rules below.
-- **Formats that are there:** `"date"`, `"long date"`, `"time"`, `"date and time"`, `"number"` and `"list"`.
+- **Formats that are there:** `"date"`, `"long date"`, `"time"`, `"date and time"`, `"number"`, `"list"` and `"lines"`.
   A date without a format uses `"date"`. The host adds others, such as for money. A date without a time,
   such as `2027-01-05`, never moves to another day because of a time zone.
+  `"lines"` keeps the line breaks of a text: in HTML each of them becomes `<br>`, and other outputs change nothing.
 - **One name of each item.** Before a format for lists, a path may go through one list of groups:
   `{{students.name as "list"}}` is the list of their names. Elsewhere, such a path is a mistake that names `each`.
   An item without the name is left out when the name, or a group around it, is `optional`. Otherwise it is a missing
@@ -514,6 +515,9 @@ interface Problem {
   whole attributes, as in `<option{{if chosen}} selected{{/if}}>`.
 - **Finished HTML.** Only the host can say that a value is finished HTML, with the kind `html`, and it may stand
   only between tags. A template cannot switch escaping off.
+- **Line breaks.** The format `"lines"` puts `<br>` into a value after it is escaped, so nothing in the value can be a
+  tag. It may stand only between tags. After an `<svg>` or `<math>` it is refused, because a browser ends those at a
+  `<br>`, and a value would change what stands around it.
 - **Web addresses**, in those attributes and in the output `url`, have two forms. Either one value of the kind `link` is
   the whole address; it must be a valid `http`, `https`, `mailto` or `tel` address when it is used, and it stays
   as it is. Or the template itself writes the start, up to and including the first `/`, `?` or `#` after the host, or

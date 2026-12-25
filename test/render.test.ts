@@ -238,6 +238,31 @@ describe("one name of each item", () => {
   });
 });
 
+describe("line breaks", () => {
+  const first_name = "<b>\r\n&\rx\ny";
+  test("are <br> in HTML, and stay in text", () => {
+    const tag = '{{first_name as "lines"}}';
+    expect(text(tag, { first_name }, "html")).toBe("&lt;b&gt;<br>\n&amp;<br>\nx<br>\ny");
+    expect(text(tag, { first_name })).toBe(first_name);
+    expect(text(tag, { first_name }, "line")).toBe("<b> & x y");
+    expect(text(`/?q=${tag}`, { first_name: "a\nb" }, "url")).toBe("/?q=a%0Ab");
+    expect(text("{{first_name}}", { first_name: "a\nb" }, "html")).toBe("a\nb");
+  });
+
+  test("a fallback has no format", () => {
+    const tag = '{{nickname as "lines" or first_name}}';
+    expect(text(tag, { first_name: "a\nb" }, "html")).toBe("a\nb");
+    expect(text(tag, { nickname: "c\nd", first_name }, "html")).toBe("c<br>\nd");
+  });
+
+  test("count for the length of the result", () => {
+    const more = { limits: { output: 8 } };
+    const tag = '{{first_name as "lines"}}';
+    expect(text(tag, { first_name: "ab\nc" }, "html", more)).toBe("ab<br>\nc");
+    expect(messages(tag, { first_name: "ab\ncd" }, "html", more)).toHaveLength(1);
+  });
+});
+
 describe("missing and wrong values", () => {
   test("a missing value holds the text back, with its place", () => {
     const result = render("Hi {{first_name}}\n{{grade}}", {});

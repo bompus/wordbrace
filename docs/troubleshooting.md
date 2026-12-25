@@ -38,6 +38,11 @@ Write `<a href="{{site}}">`, not `<a href={{site}}>`. Without quotes, a value wi
 This is a warning, so the template still works. If the value is missing, the render fails. Write what should be there
 instead, `{{teacher or "your teacher"}}`, or put the sentence into `{{if teacher}} … {{/if}}`.
 
+### `"lines" writes <br> …`
+
+The format `"lines"` can only stand between tags, such as in `<p>{{comment as "lines"}}</p>`. In an attribute or a
+`<title>`, write the name without the format. After an `<svg>` or `<math>` it is refused too. Put the text before it.
+
 ## Problems with the values
 
 ### `There is no value for "…"`

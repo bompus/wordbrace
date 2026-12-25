@@ -1,7 +1,7 @@
 // What the functions of the build step need while running. It has no reader and no checker in it.
 import { encodePart, isPlainPart, staysInPlace } from "./address.ts";
 import type { Step } from "./check.ts";
-import { escapeHtml } from "./escape.ts";
+import { breakLines, escapeHtml } from "./escape.ts";
 import type { Format } from "./formats.ts";
 import { readFormats } from "./formats.ts";
 import type { Shape } from "./names.ts";
@@ -31,6 +31,8 @@ export interface Tools {
   /** Reads what the object itself holds. */
   readonly get: (from: unknown, name: string) => unknown;
   readonly html: (text: string) => string;
+  /** Puts `<br>` into escaped text. */
+  readonly lines: (escaped: string) => string;
   readonly part: (text: string) => string;
   readonly plain: (text: string) => boolean;
   readonly stays: (address: string) => boolean;
@@ -51,6 +53,7 @@ export function built(
   const tools: Tools = {
     get: readOne,
     html: escapeHtml,
+    lines: breakLines,
     part: encodePart,
     plain: isPlainPart,
     stays: staysInPlace,

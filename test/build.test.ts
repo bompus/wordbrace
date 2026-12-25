@@ -83,6 +83,8 @@ function makeTemplate(depth: number, items: readonly string[]): string {
         '{{s as "list"}}',
         '{{p.a as "list" or o}}',
         '{{p.n as "list"}}',
+        '{{a as "lines"}}',
+        '{{o as "lines" or a}}',
         '{{d as "time" or o}}',
         '{{n as "number"}}',
         '<a href="{{l}}">',
@@ -124,7 +126,7 @@ function makeTemplate(depth: number, items: readonly string[]): string {
   return source;
 }
 
-const text = (): unknown => pick(["Ann & Bo", "x", "..", "a/b'\"<", "", "y z", "é\n"]);
+const text = (): unknown => pick(["Ann & Bo", "x", "..", "a/b'\"<", "", "y z", "é\n", "a\r\n<\nb"]);
 const odd = (): unknown =>
   pick([undefined, null, "", 3, true, {}, [], "x", Number.NaN, [3], ["x"], [null], [[]], [{}]]);
 function makeValues(): Record<string, unknown> {

@@ -1,6 +1,6 @@
 import { encodePart, isPlainPart, staysInPlace } from "./address.ts";
 import type { Access, Output, Step } from "./check.ts";
-import { escapeHtml } from "./escape.ts";
+import { breakLines, escapeHtml } from "./escape.ts";
 import type { FormatContext, Formats } from "./formats.ts";
 import { isDay, needsTime } from "./formats.ts";
 import type { Shape } from "./names.ts";
@@ -392,6 +392,9 @@ function writePart(
   }
   if (shape.kind === "html" && step.writing === "html") {
     run.add(text);
+  } else if (format === "lines" && step.writing === "html") {
+    run.fit(text.length);
+    run.add(breakLines(escapeHtml(text)));
   } else {
     write(run, step, text);
   }

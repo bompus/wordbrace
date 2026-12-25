@@ -1,6 +1,6 @@
 import { encodePart, isPlainPart, staysInPlace } from "./address.ts";
 import type { Access, Step } from "./check.ts";
-import { escapeHtml } from "./escape.ts";
+import { breakLines, escapeHtml } from "./escape.ts";
 import type { MakeList, Setup } from "./render.ts";
 import { NOT_IN_A_LINE, writesList } from "./render.ts";
 import { isMet, readOne, stateOf, textOf } from "./values.ts";
@@ -220,6 +220,7 @@ class Maker {
     );
     const wrap = this.wrapper(step);
     const isLeft = this.setup.missing === "empty";
+    const hasBreaks = format === "lines" && writing === "html";
     return (state, item, out) => {
       leaveOver(room, out);
       if (writing === "address-part") {
@@ -231,7 +232,9 @@ class Maker {
           if (out.length + text.length > room) {
             throw LEAVE;
           }
-          return `${out}${before}${wrap(state, text, parts[index])}`;
+          const written = wrap(state, text, parts[index]);
+          // Only the first name has the format.
+          return `${out}${before}${hasBreaks && index === 0 ? breakLines(written) : written}`;
         }
       }
       if (!isLeft) {

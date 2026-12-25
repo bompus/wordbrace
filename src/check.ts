@@ -130,6 +130,8 @@ const itemOf = (list: string): string => {
   return word.length > 3 && word.endsWith("s") ? word.slice(0, -1) : "item";
 };
 
+const WITH_BREAKS = '"lines" writes <br> for each line break, and that';
+
 interface Item {
   readonly name: string;
   readonly shape: Shape;
@@ -161,6 +163,8 @@ class Checker {
   private readonly doubts: { readonly at: number; readonly from: number }[] = [];
   /** The values that were written into the HTML. */
   private readonly placed: (Span & { readonly at: Place["at"] })[] = [];
+  /** The formats in the HTML that write `<br>`. */
+  private readonly withBreaks: Span[] = [];
   /** Where in the template the address starts that is being read. */
   private addressAt = 0;
   /** The address that was refused last for what is odd in it. */
@@ -196,6 +200,12 @@ class Checker {
 
   /** Refuses the values that can be in another place than it seems, because of SVG or MathML before them. */
   private refuseDoubtful(): void {
+    for (const format of this.withBreaks) {
+      // There, a browser ends the SVG at a <br>, so a value would change what stands around it.
+      if (format.start >= this.foreignFrom) {
+        this.wrong(format, "wrong-place", `${WITH_BREAKS} cannot stand after an <svg> or <math>.`);
+      }
+    }
     if (this.doubts.length === 0) {
       return;
     }
@@ -456,9 +466,17 @@ class Checker {
     if (parts.length <= node.fallbacks.length) {
       return;
     }
+    const isBetweenTags = this.rules.output === "html" && this.place.at === "text";
     const writing = this.writing(node, parts);
     if (writing === undefined) {
       return;
+    }
+    if (node.format?.text === "lines" && this.rules.output === "html") {
+      if (!isBetweenTags) {
+        this.wrong(node.format, "wrong-place", `${WITH_BREAKS} can only stand between tags.`);
+        return;
+      }
+      this.withBreaks.push(node.format);
     }
     if (this.rules.missing === "report") {
       this.warnMissing(node, parts);

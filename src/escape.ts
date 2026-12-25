@@ -35,6 +35,9 @@ export function escapeInJs(text: string): string {
   return from === 0 ? text : out + text.slice(from);
 }
 
+/** Escaped text with its line breaks as HTML writes them. */
+export const breakLines = (escaped: string): string => escaped.replaceAll(/\r\n?|\n/g, "<br>\n");
+
 const runtime: { readonly Bun?: { readonly escapeHTML?: (text: string) => string } } = globalThis;
 
 export const escapeHtml: (text: string) => string = runtime.Bun?.escapeHTML ?? escapeInJs;
