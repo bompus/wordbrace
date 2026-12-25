@@ -187,7 +187,8 @@ fallback, once each, in alphabetical order. An item counts as its list. For exam
 {{each paper in child.papers}}{{paper}}{{/each}}{{/each}}
 ```
 
-uses `["children", "children.name", "children.papers", "family_name"]`.
+uses `["children", "children.name", "children.papers", "family_name"]`. `{{children.name as "list"}}` uses
+`["children", "children.name"]`.
 
 ## 2. Existing engines
 
@@ -477,6 +478,10 @@ interface Problem {
 - **Formats that are there:** `"date"`, `"long date"`, `"time"`, `"date and time"`, `"number"` and `"list"`.
   A date without a format uses `"date"`. The host adds others, such as for money. A date without a time,
   such as `2027-01-05`, never moves to another day because of a time zone.
+- **One name of each item.** Before a format for lists, a path may go through one list of groups:
+  `{{students.name as "list"}}` is the list of their names. Elsewhere, such a path is a mistake that names `each`.
+  An item without the name is left out when the name, or a group around it, is `optional`. Otherwise it is a missing
+  value, so that a sentence never leaves somebody out in silence.
 - **Stored templates** are kept as text and checked again when loaded, which also finds names that no longer
   exist. The engine remembers the templates that are used most by their text, up to 500 of them and 2,000,000
   characters, so a host can give it the same text each time. A text is

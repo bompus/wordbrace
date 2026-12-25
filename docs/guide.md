@@ -68,6 +68,7 @@ there is a mistake.
 | Print a value              | `{{first_name}}` or `{{family.teacher.name}}`                |
 | Use something else instead | `{{nickname or first_name or "there"}}`                      |
 | Choose a format            | `{{start_date as "long date"}}`                              |
+| Write a list in a sentence | `{{papers as "list"}}` or `{{students.name as "list"}}`      |
 | Ask if something is there  | `{{if approved}} … {{else if waiting}} … {{else}} … {{/if}}` |
 | Ask the opposite           | `{{if not approved}} … {{/if}}`                              |
 | Compare with a text        | `{{if status is "paid"}}` or `{{if status is not "paid"}}`   |
@@ -128,7 +129,13 @@ A value is missing when it is absent, `null` or empty text. Without a fallback, 
 
 ## Formats
 
-There are `"date"`, `"long date"`, `"time"`, `"date and time"`, `"number"` and `"list"`. Add your own:
+There are `"date"`, `"long date"`, `"time"`, `"date and time"`, `"number"` and `"list"`.
+
+`"list"` writes "Ann, Bo, and Cy", in the way of your `locale`. It takes a list of texts, numbers or choices, or one
+name of each item: `{{students.name as "list"}}`. An item without that name is left out when the name is `optional`, and
+is a missing value when it is not.
+
+Add your own formats:
 
 ```ts
 const invoice = templates({

@@ -16,7 +16,13 @@ const names: Names = {
   papers: { list: "text" },
   family: { teacher: { name: "text" }, doctor: { group: { name: "text" }, optional: true } },
   students: {
-    list: { name: "text", nick: { kind: "text", optional: true }, papers: { list: "text" } },
+    list: {
+      name: "text",
+      nick: { kind: "text", optional: true },
+      papers: { list: "text" },
+      born: "date",
+      teacher: { group: { name: "text" }, optional: true },
+    },
   },
 };
 
@@ -111,6 +117,46 @@ describe("kinds", () => {
     ],
   ])("%s", (source, message) => {
     expect(mistakes(source)).toEqual([message]);
+  });
+
+  test.each([
+    ['{{students.nmae as "list"}}', '"students" has no "nmae". Did you mean "students.name"?'],
+    [
+      '{{students.born as "list"}}',
+      '"list" is for lists of text or numbers, and "students.born" is a list of dates.',
+    ],
+    [
+      '{{students.teacher as "list"}}',
+      '"list" is for lists of text or numbers, and "students.teacher" is a list of groups.',
+    ],
+    [
+      '{{students.papers as "list"}}',
+      '"list" is for lists of text or numbers, and "students.papers" is a list of lists.',
+    ],
+    ['{{students.name as "loud"}}', '"loud" is for text, and "students.name" is a list.'],
+    ['{{papers.name as "list"}}', '"papers" is a list. Use {{each paper in papers}} … {{/each}}.'],
+    [
+      '{{students.papers.x as "list"}}',
+      '"students.papers" is a list in the list "students". Use {{each student in students}} … {{/each}} around it.',
+    ],
+    ["{{students.name}}", '"students" is a list. Use {{each student in students}} … {{/each}}.'],
+    [
+      "{{if students.name}}{{/if}}",
+      '"students" is a list. Use {{each student in students}} … {{/each}}.',
+    ],
+    [
+      '{{first_name as "loud" or students.name}}',
+      '"students" is a list. Use {{each student in students}} … {{/each}}.',
+    ],
+  ])("one name of each item: %s", (source, message) => {
+    expect(mistakes(source)[0]).toBe(message);
+  });
+
+  test("one name of each item uses the list and the name", () => {
+    expect(check('{{students.teacher.name as "list"}}', rules("text")).uses).toEqual([
+      "students",
+      "students.teacher.name",
+    ]);
   });
 
   test("what fits is accepted", () => {

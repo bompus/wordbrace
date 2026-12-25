@@ -37,6 +37,8 @@ export interface Access extends Span {
   readonly slot: number;
   readonly path: readonly string[];
   readonly shape: Shape;
+  /** For one name of each item, as in `{{students.name as "list"}}`: its path in the item. `path` leads to the list. */
+  readonly inner?: readonly string[];
 }
 
 /** How a value is written: as it is, escaped for HTML, or as a part of an address. */
@@ -435,7 +437,8 @@ class Checker {
   // Values
 
   private value(node: Node & { readonly type: "value" }, steps: Step[]): void {
-    const first = this.operand(node.first);
+    const isNamed = node.format !== undefined && node.first.type === "name";
+    const first = isNamed ? this.find(node.first, true) : this.operand(node.first);
     if (node.format !== undefined && !this.formatFits(node.first, first, node.format)) {
       return;
     }
@@ -543,7 +546,7 @@ class Checker {
     }
     const what =
       shape.kind === "list" && kind === "list"
-        ? `a list of ${shape.item.kind === "group" ? "groups" : `${FORMAT_WORDS[shape.item.kind === "choice" ? "text" : shape.item.kind]}`}`
+        ? `a list of ${shape.item.kind === "group" || shape.item.kind === "list" ? `${shape.item.kind}s` : `${FORMAT_WORDS[shape.item.kind === "choice" ? "text" : shape.item.kind]}`}`
         : KIND_WORDS[shape.kind];
     const message = `"${format.text}" is for ${FORMAT_WORDS[kind]}, and "${this.shown(first)}" is ${what}.`;
     return this.no(format, "wrong-kind", message);
@@ -590,8 +593,11 @@ class Checker {
 
   // Names
 
-  /** Looks a name up, and reports it when it is not there. */
-  private find(ref: NameRef): Access | undefined {
+  /**
+   * Looks a name up, and reports it when it is not there. With `ofItems`, it can also be a name of each item of a list,
+   * such as `students.name`: together they are a list too.
+   */
+  private find(ref: NameRef, ofItems = false): Access | undefined {
     const { path } = ref;
     const head = path[0] ?? "";
     let slot = this.items.length;
@@ -604,10 +610,23 @@ class Checker {
       return this.unknown(ref, head);
     }
     let shown = head;
+    let list: Shape | undefined;
+    let listEnd = path.length;
+    let isOptional = false;
     for (let index = 1; index < path.length; index++) {
       const part = path[index] ?? "";
+      if (ofItems && list === undefined && shape.kind === "list" && shape.item.kind === "group") {
+        list = shape;
+        listEnd = index;
+        shape = shape.item;
+        // What is around the list says nothing about its items.
+        isOptional = shape.optional;
+      }
       if (shape.kind === "list") {
-        const message = `"${shown}" is a list. Use {{each ${itemOf(shown)} in ${shown}}} … {{/each}}.`;
+        const outer = list === undefined ? shown : path.slice(0, listEnd).join(".");
+        const [what, where] =
+          list === undefined ? ["a list", ""] : [`a list in the list "${outer}"`, " around it"];
+        const message = `"${shown}" is ${what}. Use {{each ${itemOf(outer)} in ${outer}}} … {{/each}}${where}.`;
         return this.wrong(ref, "wrong-kind", message);
       }
       if (shape.kind !== "group") {
@@ -624,11 +643,26 @@ class Checker {
         return this.wrong(ref, "unknown-name", message, { name: this.shown(ref), suggestion });
       }
       shape = next;
+      isOptional ||= shape.optional;
       shown += `.${part}`;
     }
     this.use(shape.name);
     const { start, end } = ref;
-    return { slot, path: item === undefined ? path : path.slice(1), shape, start, end };
+    const from = item === undefined ? 0 : 1;
+    if (list === undefined) {
+      return { slot, path: from === 0 ? path : path.slice(from), shape, start, end };
+    }
+    this.use(list.name);
+    // A name in a group that can be missing can be missing too.
+    const each: Shape = { ...shape, optional: isOptional };
+    return {
+      slot,
+      path: path.slice(from, listEnd),
+      shape: { kind: "list", item: each, name: shape.name, optional: list.optional },
+      inner: path.slice(listEnd),
+      start,
+      end,
+    };
   }
 
   /** Puts a name in its place in the alphabet, once. For the few names of most templates, a `Set` takes longer. */

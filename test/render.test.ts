@@ -120,6 +120,100 @@ describe("conditions", () => {
   });
 });
 
+describe("one name of each item", () => {
+  const named = (values: object, tag = '{{students.name as "list"}}', more = {}): any => {
+    const made = templates({
+      names: {
+        students: {
+          list: {
+            name: "text",
+            nick: { kind: "text", optional: true },
+            grade: "number",
+            teacher: { group: { name: "text" }, optional: true },
+          },
+        },
+        classes: { list: { students: { list: { name: "text" }, optional: true } } },
+        district: { school: { group: { students: { list: { name: "text" } } }, optional: true } },
+        guests: { list: { group: { name: "text" }, optional: true } },
+        nobody: { kind: "text", optional: true },
+      },
+      output: "html",
+      formats: { count: { for: "list", write: (value) => `${value.length}` } },
+      ...place,
+      ...more,
+    });
+    return made.compile(tag).render(values as any);
+  };
+  const students = [
+    { name: "Ann", nick: "A", grade: 1, teacher: { name: "T" } },
+    { name: "<Bo>", grade: 2 },
+    { name: "Cy", nick: "", grade: 3, teacher: null },
+  ];
+
+  test("is written like a list", () => {
+    expect(named({ students }).text).toBe("Ann, &lt;Bo&gt;, and Cy");
+    expect(named({ students }, '{{students.grade as "list"}}').text).toBe("1, 2, and 3");
+    expect(named({ students }, '{{students.name as "count"}}').text).toBe("3");
+    const inEach = '{{each c in classes}}[{{c.students.name as "list"}}]{{/each}}';
+    expect(named({ classes: [{ students }, { students: [students[0]] }] }, inEach).text).toBe(
+      "[Ann, &lt;Bo&gt;, and Cy][Ann]",
+    );
+  });
+
+  test("leaves out what may be missing, and reports what may not", () => {
+    expect(named({ students }, '{{students.nick as "list"}}').text).toBe("A");
+    expect(named({ students }, '{{students.teacher.name as "list"}}').text).toBe("T");
+    expect(named({ students: [] }, '{{students.nick as "list" or "nobody"}}').text).toBe("nobody");
+    const gap = { students: [{ name: "Ann" }, { name: "" }, null] };
+    expect(named(gap).problems.map((one: any) => one.message)).toEqual([
+      'There is no value for "students.name".',
+    ]);
+    expect(named(gap, undefined, { missing: "empty" }).text).toBe("Ann");
+  });
+
+  test("only what is optional in the item counts, not what is around the list", () => {
+    const gap = [{ name: "Ann" }, { name: "" }];
+    const inEach = '{{each c in classes}}{{c.students.name as "list"}}{{/each}}';
+    expect(named({ classes: [{ students: gap }] }, inEach).problems).toHaveLength(1);
+    const inGroup = '{{district.school.students.name as "list"}}';
+    expect(named({ district: { school: { students: gap } } }, inGroup).problems).toHaveLength(1);
+    const guests = [{ name: "Ann" }, null];
+    expect(named({ guests }, '{{guests.name as "list"}}').text).toBe("Ann");
+    // An empty place in an array is an item without anything.
+    expect(named({ students: Array.from(gap).concat(Array(2)) }).problems).toHaveLength(1);
+    const holes = [{ name: "Ann" }];
+    holes[2] = { name: "Cy" };
+    expect(named({ students: holes }).problems).toHaveLength(1);
+  });
+
+  test("reports what is wrong, and reads only what an item itself holds", () => {
+    const say = (item: unknown): string => {
+      const { problems } = named({ students: [item] }, '{{students.name as "list" or nobody}}');
+      expect(problems).toHaveLength(1);
+      return problems[0].message;
+    };
+    expect(say({ name: 3 })).toBe('A value in "students.name" is not text.');
+    expect(say("x")).toBe('A part of "students.name" is not an object.');
+    const inherited = named({ students: [Object.create({ name: "x" })] });
+    expect(inherited.problems.map((one: any) => one.message)).toEqual([
+      'There is no value for "students.name".',
+    ]);
+  });
+
+  test("counts every item before it is read", () => {
+    let reads = 0;
+    const item = {
+      get name() {
+        reads++;
+        return "x";
+      },
+    };
+    const many = { students: Array.from({ length: 20 }, () => item) };
+    expect(named(many, undefined, { limits: { steps: 10 } }).problems[0].code).toBe("too-much");
+    expect(reads).toBe(0);
+  });
+});
+
 describe("missing and wrong values", () => {
   test("a missing value holds the text back, with its place", () => {
     const result = render("Hi {{first_name}}\n{{grade}}", {});

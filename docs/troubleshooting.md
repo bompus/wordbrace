@@ -22,7 +22,7 @@ Use it in a condition: `{{if approved}} … {{/if}}`.
 ### `… is a list`
 
 Repeat something for each item: `{{each paper in papers}} … {{/each}}`. To write the items in one sentence, use
-`{{papers as "list"}}`.
+`{{papers as "list"}}`, or `{{students.name as "list"}}` for one name of each item.
 
 ### `Names cannot be used inside <script>`
 

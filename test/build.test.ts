@@ -81,6 +81,8 @@ function makeTemplate(depth: number, items: readonly string[]): string {
       source += pick([
         '{{a as "loud"}}',
         '{{s as "list"}}',
+        '{{p.a as "list" or o}}',
+        '{{p.n as "list"}}',
         '{{d as "time" or o}}',
         '{{n as "number"}}',
         '<a href="{{l}}">',
