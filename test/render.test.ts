@@ -200,6 +200,30 @@ describe("one name of each item", () => {
     ]);
   });
 
+  test("a missing name ends the tag: no format and no fallback runs", () => {
+    let runs = 0;
+    const formats = { count: { for: "list", write: () => `${++runs}` } };
+    for (const tag of ['{{students.name as "count"}}', '{{students.name as "list" or nobody}}']) {
+      for (const students of [[{ name: "Ann" }, {}], [{}]]) {
+        const all = {
+          students,
+          get nobody() {
+            return `${++runs}`;
+          },
+        };
+        expect(named(all, tag, { formats }).problems).toHaveLength(1);
+        expect(runs).toBe(0);
+      }
+    }
+    const tag = '{{students.name as "list" or "nobody"}}';
+    expect(named({ students: [{}] }, tag, { missing: "empty" }).text).toBe("nobody");
+    const wrongFirst = { students: [{ name: 3 }, {}] };
+    runs = 0;
+    const counted = '{{students.name as "count"}}';
+    expect(named(wrongFirst, counted, { formats, missing: "empty" }).problems).toHaveLength(1);
+    expect(runs).toBe(0);
+  });
+
   test("counts every item before it is read", () => {
     let reads = 0;
     const item = {

@@ -152,6 +152,18 @@ describe("kinds", () => {
     expect(mistakes(source)[0]).toBe(message);
   });
 
+  test.each([
+    ['{{students.nick as "list"}}', 1],
+    ['{{students.teacher.name as "list"}}', 1],
+    ['{{students.nick as "list" or nickname}}', 1],
+    // That there are students does not say that one of them has the name.
+    ['{{if students}}{{students.nick as "list"}}{{/if}}', 1],
+    ['{{students.nick as "list" or "nobody"}}', 0],
+    ['{{students.name as "list"}}', 0],
+  ])("warns when no item may have the name: %s", (source, count) => {
+    expect(check(source, rules("text")).warnings).toHaveLength(count);
+  });
+
   test("one name of each item uses the list and the name", () => {
     expect(check('{{students.teacher.name as "list"}}', rules("text")).uses).toEqual([
       "students",

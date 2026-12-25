@@ -572,6 +572,9 @@ class Checker {
   }
 
   private mayBeMissing(access: Access): boolean {
+    if (access.shape.kind === "list" && access.inner !== undefined && access.shape.item.optional) {
+      return true;
+    }
     if (!access.shape.optional && access.path.length < 2) {
       return false;
     }

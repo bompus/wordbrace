@@ -398,7 +398,7 @@ function writePart(
   return true;
 }
 
-/** The items of a list for a format, without those that are missing, or `undefined` when one of them is wrong. */
+/** The items of a list for a format, without those that are missing, or `undefined` when a problem was reported. */
 function itemsOf(
   run: Run,
   access: Access,
@@ -408,7 +408,7 @@ function itemsOf(
   run.count(list.length);
   const { inner } = access;
   const there: unknown[] = [];
-  let isWrong = false;
+  let hasProblem = false;
   // A loop, because the methods of an array pass over its empty places, and `each` does not.
   for (let index = 0; index < list.length; index++) {
     const one = inner === undefined ? list[index] : inner.reduce<unknown>(readOne, list[index]);
@@ -416,7 +416,7 @@ function itemsOf(
     if (state === "there") {
       there.push(one);
     } else if (state === "wrong") {
-      isWrong = true;
+      hasProblem = true;
       if (one === NOT_A_GROUP) {
         run.wrong(access, one);
       } else {
@@ -425,9 +425,10 @@ function itemsOf(
     } else if (inner !== undefined && !item.optional) {
       // A name that every item must have: without it, one of them would be left out and nobody would know.
       run.missing(access);
+      hasProblem ||= run.setup.missing === "report";
     }
   }
-  return isWrong ? undefined : there;
+  return hasProblem ? undefined : there;
 }
 
 function write(run: Run, { writing }: StepOf<"value">, text: string): void {
