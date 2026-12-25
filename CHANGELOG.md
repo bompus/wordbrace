@@ -6,6 +6,7 @@
 
 - `check` warns when a condition or an `each` needs a name in an `optional` group or item, as in `{{if trip.paid}}`.
 - `check` warns when a list can leave nothing because all of its items are `optional`, as in `{{guests as "list"}}`.
+- `check` no longer warns inside an `each` for names of the group that its list is in: with an item, the group is there.
 
 ## 0.2.0 - 2026-12-25
 

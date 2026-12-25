@@ -506,7 +506,12 @@ describe("what can be missing", () => {
 
   test("is warned about in conditions and lists that need a value", () => {
     const trip = {
-      group: { paid: "yes-no", stops: { list: "text" }, late: { kind: "yes-no", optional: true } },
+      group: {
+        paid: "yes-no",
+        stops: { list: "text" },
+        more: { list: "text", optional: true },
+        late: { kind: "yes-no", optional: true },
+      },
       optional: true,
     } as const;
     const names = readNames({
@@ -531,6 +536,10 @@ describe("what can be missing", () => {
     expect(
       say("{{if trip}}{{if trip.paid}}{{/if}}{{each s in trip.stops}}{{/each}}{{/if}}"),
     ).toEqual([]);
+    // A list has items only when what is around it is there.
+    expect(say("{{each s in trip.more}}{{if trip.paid}}{{/if}}{{/each}}")).toEqual([]);
+    expect(say("{{each s in trip.more}}{{else}}{{if trip.paid}}{{/if}}{{/each}}")).toHaveLength(1);
+    expect(say("{{each s in trip.more}}{{/each}}{{if trip.paid}}{{/if}}")).toHaveLength(1);
     // These are not reported when a template is rendered: they count as no, or as a list without items.
     expect(
       say("{{if trip.late}}{{/if}}{{if trip.stops}}{{/if}}{{if trip.stops.count is 1}}{{/if}}"),

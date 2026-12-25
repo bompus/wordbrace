@@ -944,9 +944,11 @@ class Checker {
       this.place = start;
       return;
     }
-    const { items, loopStart } = this;
+    const { filled, items, loopStart } = this;
     this.loopStart ??= node.start;
     this.items = [...items, { name, shape: access.shape.item }];
+    // With an item, the list is there.
+    this.filled = withFilled(filled, access);
     this.place = asGap(start);
     const placedBefore = this.placed.length;
     const { ended } = this;
@@ -954,6 +956,7 @@ class Checker {
     const placed = this.placed.slice(placedBefore);
     this.leftBehind(start, placed);
     this.refuseRestart(node, start, ended, placed);
+    this.filled = filled;
     this.items = items;
     this.loopStart = loopStart;
     const again = join(asGap(start), this.place);
