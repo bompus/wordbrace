@@ -1,8 +1,9 @@
 import { decidesPlace, isLink, isLoose, oddIn } from "./address.ts";
 import type { Filled } from "./filled.ts";
-import { isFilled, withFilled } from "./filled.ts";
+import { isFilled, optionalAround, withFilled } from "./filled.ts";
 import type { Formats } from "./formats.ts";
 import type { Kind, Shape } from "./names.ts";
+import { namesIn } from "./names.ts";
 import { parse } from "./parse.ts";
 import type { Place } from "./place.ts";
 import {
@@ -588,7 +589,7 @@ class Checker {
     const last = parts.at(-1);
     if (
       this.warnings.length >= MOST_PROBLEMS ||
-      !parts.every((part) => typeof part !== "string" && this.mayBeMissing(part)) ||
+      !parts.every((part) => typeof part !== "string" && this.mayWriteNothing(part)) ||
       last === undefined ||
       typeof last === "string"
     ) {
@@ -600,37 +601,40 @@ class Checker {
     this.warnings.push(problemAt(this.source, last, "may-be-missing", message, { name }));
   }
 
+  /** Warns for a name that a condition or an `each` needs, when a group or an item around it can be missing. */
+  private warnNeeded(access: Access): void {
+    const { shape, slot, path } = access;
+    if (shape.optional || this.rules.missing !== "report") {
+      return;
+    }
+    const around = this.optionalAround(access);
+    if (around === undefined || this.warnings.length >= MOST_PROBLEMS) {
+      return;
+    }
+    const item = this.items[slot - 1];
+    const outer = [...(item === undefined ? [] : [item.name]), ...path.slice(0, around)].join(".");
+    const message = `"${this.shown(access)}" can be missing. Put {{if ${outer}}} … {{/if}} around it.`;
+    const { name } = shape;
+    this.warnings.push(problemAt(this.source, access, "may-be-missing", message, { name }));
+  }
+
+  /** Whether a name that is printed can leave nothing. A list does too when every item is missing. */
+  private mayWriteNothing(access: Access): boolean {
+    const { shape } = access;
+    return (shape.kind === "list" && shape.item.optional) || this.mayBeMissing(access);
+  }
+
   private mayBeMissing(access: Access): boolean {
-    if (access.shape.kind === "list" && access.inner !== undefined && access.shape.item.optional) {
-      return true;
-    }
-    const { slot, path } = access;
-    const isOfItem = slot > 0 && path.length > 0;
-    if (isOfItem && this.items[slot - 1]?.shape.optional && !isFilled(this.filled, slot, path, 0)) {
-      // Without the item, none of its names is there.
-      return true;
-    }
-    if (!access.shape.optional && access.path.length < 2) {
-      return false;
-    }
-    if (isFilled(this.filled, access.slot, access.path, access.path.length)) {
-      return false;
-    }
-    let names = access.slot === 0 ? this.rules.names : namesIn(this.items[access.slot - 1]?.shape);
-    if (access.shape.optional) {
-      return true;
-    }
-    return access.path.some((part, index) => {
-      const shape = names?.get(part);
-      names = namesIn(shape);
-      if (access.counted !== undefined && index === access.path.length - 1) {
-        // A list that may be missing has 0 items then.
-        return false;
-      }
-      return (
-        shape?.optional === true && !isFilled(this.filled, access.slot, access.path, index + 1)
-      );
-    });
+    const { shape, slot, path } = access;
+    return (
+      (shape.optional && !isFilled(this.filled, slot, path, path.length)) ||
+      this.optionalAround(access) !== undefined
+    );
+  }
+
+  private optionalAround(access: Access): number | undefined {
+    const item = this.items[access.slot - 1]?.shape;
+    return optionalAround(this.filled, access, item, this.rules.names);
   }
 
   // Names
@@ -783,6 +787,9 @@ class Checker {
       const access = when && this.condition(when);
       this.filled = known;
       if (access !== undefined && when !== undefined) {
+        if (access.shape.kind === "yes-no") {
+          this.warnNeeded(access);
+        }
         const [met, unmet] = [
           this.filledWhen(true, when, access),
           this.filledWhen(false, when, access),
@@ -927,6 +934,8 @@ class Checker {
     if (access !== undefined && access.shape.kind !== "list") {
       const message = `"${this.shown(node.list)}" is ${KIND_WORDS[access.shape.kind]}, not a list.`;
       this.wrong(node.list, "wrong-kind", message);
+    } else if (access !== undefined) {
+      this.warnNeeded(access);
     }
     const otherwise = this.steps(node.otherwise ?? []);
     const emptyEnd = this.place;
@@ -978,6 +987,3 @@ function comparedWith(all: readonly (Quoted | NumberRef)[]): Compared | undefine
   const values = all.map((one) => (one.type === "number" ? one.value : one.text));
   return values.length === 1 ? values[0] : values;
 }
-
-const namesIn = (shape: Shape | undefined): ReadonlyMap<string, Shape> | undefined =>
-  shape?.kind === "group" ? shape.names : undefined;

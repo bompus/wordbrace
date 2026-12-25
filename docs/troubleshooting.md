@@ -34,10 +34,13 @@ read it from there.
 
 Write `<a href="{{site}}">`, not `<a href={{site}}>`. Without quotes, a value with a space would change the HTML.
 
-### `… can be missing. Add a fallback`
+### `… can be missing`
 
 This is a warning, so the template still works. If the value is missing, the render fails. Write what should be there
 instead, `{{teacher or "your teacher"}}`, or put the sentence into `{{if teacher}} … {{/if}}`.
+
+`{{if trip.paid}}` and `{{each stop in trip.stops}}` need a value too. When there may be no trip at all, put
+`{{if trip}} … {{/if}}` around them.
 
 ### `"lines" writes <br> …`
 

@@ -1,4 +1,6 @@
 import type { Access } from "./check.ts";
+import type { Shape } from "./names.ts";
+import { namesIn } from "./names.ts";
 
 /** Names that are filled in: this one, and those before it. */
 export interface Filled {
@@ -35,4 +37,29 @@ export function isFilled(
     }
   }
   return false;
+}
+
+/**
+ * The innermost group around a name that can be missing, as the length of its path, with 0 for the item of a list.
+ * Without it, the name is missing too.
+ */
+export function optionalAround(
+  filled: Filled | undefined,
+  { slot, path }: Access,
+  item: Shape | undefined,
+  given: ReadonlyMap<string, Shape>,
+): number | undefined {
+  let around: number | undefined;
+  if (item?.optional && path.length > 0 && !isFilled(filled, slot, path, 0)) {
+    around = 0;
+  }
+  let names = slot === 0 ? given : namesIn(item);
+  for (let length = 1; length < path.length; length++) {
+    const shape = names?.get(path[length - 1] ?? "");
+    if (shape?.optional && !isFilled(filled, slot, path, length)) {
+      around = length;
+    }
+    names = namesIn(shape);
+  }
+  return around;
 }

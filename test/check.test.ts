@@ -495,6 +495,49 @@ describe("what can be missing", () => {
     expect(warnings('{{if nickname is not "x"}}{{nickname}}{{/if}}')).toHaveLength(1);
   });
 
+  test("is warned about where all items of a list can be missing", () => {
+    const names = readNames({ guests: { list: { kind: "text", optional: true } } });
+    const message = '"guests" can be missing. Add a fallback, such as {{guests as "list" or "…"}}.';
+    expect(warnings('{{guests as "list"}}', { names })).toEqual([message]);
+    expect(warnings('{{if guests}}{{guests as "list"}}{{/if}}', { names })).toEqual([message]);
+    expect(warnings('{{guests as "list" or "-"}}', { names })).toEqual([]);
+    expect(warnings("{{if guests}}{{each g in guests}}{{/each}}{{/if}}", { names })).toEqual([]);
+  });
+
+  test("is warned about in conditions and lists that need a value", () => {
+    const trip = {
+      group: { paid: "yes-no", stops: { list: "text" }, late: { kind: "yes-no", optional: true } },
+      optional: true,
+    } as const;
+    const names = readNames({
+      trip,
+      trips: { list: trip },
+      day: { group: { trip }, optional: true },
+    });
+    const say = (source: string): string[] => warnings(source, { names });
+    const message = (name: string, around: string): string =>
+      `"${name}" can be missing. Put {{if ${around}}} … {{/if}} around it.`;
+    expect(say("{{if trip.paid}}{{/if}}")).toEqual([message("trip.paid", "trip")]);
+    expect(say("{{if not trip.paid}}{{/if}}")).toEqual([message("trip.paid", "trip")]);
+    expect(say("{{each s in trip.stops}}{{s}}{{/each}}")).toEqual([message("trip.stops", "trip")]);
+    expect(say("{{each t in trips}}{{if t.paid}}{{/if}}{{/each}}")).toEqual([
+      message("t.paid", "t"),
+    ]);
+    expect(say("{{if day.trip.paid}}{{/if}}")).toEqual([message("day.trip.paid", "day.trip")]);
+    expect(say("{{if day}}{{each s in day.trip.stops}}{{/each}}{{/if}}")).toHaveLength(1);
+    // Only when the conditions before it say that the group is there.
+    expect(say("{{if trip}}{{else if trip.paid}}{{/if}}")).toHaveLength(1);
+    expect(say("{{if not trip}}{{else if trip.paid}}{{/if}}")).toEqual([]);
+    expect(
+      say("{{if trip}}{{if trip.paid}}{{/if}}{{each s in trip.stops}}{{/each}}{{/if}}"),
+    ).toEqual([]);
+    // These are not reported when a template is rendered: they count as no, or as a list without items.
+    expect(
+      say("{{if trip.late}}{{/if}}{{if trip.stops}}{{/if}}{{if trip.stops.count is 1}}{{/if}}"),
+    ).toEqual([]);
+    expect(warnings("{{if trip.paid}}{{/if}}", { names, missing: "empty" })).toEqual([]);
+  });
+
   test.each([
     '{{nickname or "you"}}',
     "{{nickname or first_name}}",

@@ -60,6 +60,9 @@ export type Shape = {
   | { readonly kind: "group"; readonly names: ReadonlyMap<string, Shape> }
 );
 
+export const namesIn = (shape: Shape | undefined): ReadonlyMap<string, Shape> | undefined =>
+  shape?.kind === "group" ? shape.names : undefined;
+
 const KINDS: ReadonlySet<string> = new Set(["text", "number", "yes-no", "date", "link", "html"]);
 
 /** Reads the names that a host declares. Throws when the host made a mistake. */
