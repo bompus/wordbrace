@@ -2,7 +2,7 @@ import type { Problem, Span } from "./problem.ts";
 import { problemAt } from "./problem.ts";
 import type { Tag, Text, Token } from "./scan.ts";
 import { MOST_PROBLEMS, scan } from "./scan.ts";
-import type { Condition, NameRef, Node, Operand, Quoted } from "./tree.ts";
+import type { Condition, NameRef, Node, NumberRef, Operand, Quoted } from "./tree.ts";
 
 const WORDS: ReadonlySet<string> = new Set(["if", "else", "each", "in", "as", "or", "is", "not"]);
 
@@ -18,6 +18,8 @@ const FOREIGN: ReadonlyMap<string, "if" | "each"> = new Map([
 const ELSE_IF: ReadonlySet<string> = new Set(["elseif", "elsif", "elif"]);
 
 const LIST = "Write a list as {{each student in students}}.";
+
+const NO_AND = 'A condition asks one thing. Put one {{if …}} inside the other in place of "and".';
 
 interface OpenBlock extends Span {
   readonly type: "if" | "each";
@@ -383,24 +385,58 @@ class Parser {
       return this.bad(is, 'A condition asks one thing. Use {{else if …}} in place of "or".');
     }
     if (word === "and") {
-      return this.bad(
-        is,
-        'A condition asks one thing. Put one {{if …}} inside the other in place of "and".',
-      );
+      return this.bad(is, NO_AND);
     }
     if (word !== "is") {
       return this.bad(is, 'After the name comes nothing, or is "…", or is not "…".');
     }
     const isNot = wordOf(right[0]) === "not";
-    const [text, extra] = isNot ? right.slice(1) : right;
-    if ((text?.type !== "quoted" && text?.type !== "number") || extra !== undefined) {
-      const message = `Write a number, or one text in quotes, after "is", such as {{if ${this.shown(name)} is "paid"}}.`;
-      return this.bad(tag, message);
+    const all = this.compared(tag, name, isNot ? right.slice(1) : right);
+    const [first] = all ?? [];
+    const last = all?.at(-1);
+    if (all === undefined || first === undefined || last === undefined) {
+      return undefined;
     }
     if (not) {
-      return this.bad(tag, `Write {{if ${this.shown(name)} is not ${this.shown(text)}}}.`);
+      const texts = this.source.slice(first.start, last.end);
+      return this.bad(tag, `Write {{if ${this.shown(name)} is not ${texts}}}.`);
     }
-    return { name, not: isNot, is: text, start: tag.start, end: tag.end };
+    return { name, not: isNot, is: all, start: tag.start, end: tag.end };
+  }
+
+  /** The texts and numbers after `is`, with "or" between them. */
+  private compared(
+    tag: Tag,
+    name: NameRef,
+    tokens: readonly Token[],
+  ): (Quoted | NumberRef)[] | undefined {
+    const all: (Quoted | NumberRef)[] = [];
+    for (let at = 0; ; at += 2) {
+      const one = tokens[at];
+      const word = tokens[at + 1];
+      const first = all[0];
+      if (one?.type === "quoted" || one?.type === "number") {
+        all.push(one);
+      } else if (first === undefined) {
+        const message = `Write a number, or text in quotes, after "is", such as {{if ${this.shown(name)} is "paid"}}.`;
+        return this.bad(tag, message);
+      } else {
+        const other = first.type === "number" ? "…" : '"…"';
+        const instead = `{{if ${this.shown(name)} is ${this.shown(first)} or ${other}}}`;
+        const message = `After this "or" comes only another text or number, such as ${instead}. To ask about another name, use {{else if …}}.`;
+        return this.bad(one ?? tokens[at - 1] ?? tag, message);
+      }
+      if (word === undefined) {
+        return all;
+      }
+      if (wordOf(word) === "and") {
+        return this.bad(word, NO_AND);
+      }
+      if (wordOf(word) !== "or") {
+        const message = `After ${this.shown(one)} comes nothing, or "or" with another text or number, such as {{if status is "open" or "paid"}}.`;
+        return this.bad(word, message);
+      }
+    }
   }
 
   private value(tag: Tag): void {
@@ -488,20 +524,24 @@ class Parser {
   /** The opposite of a condition, as `if` asks it, or undefined when these words are none. */
   private turned(rest: readonly Token[]): string | undefined {
     const words = rest.map((one) => this.shown(one));
-    const [first, second, third, fourth] = words;
+    const [first, second, third] = words;
     if (words.length === 1) {
       return `not ${first}`;
     }
     if (words.length === 2 && first === "not") {
       return second;
     }
-    if (second !== "is" || rest.at(-1)?.type === "name") {
+    const isNot = third === "not";
+    const texts = rest.slice(isNot ? 3 : 2);
+    const isRight = texts.every((one, index) =>
+      index % 2 === 1
+        ? wordOf(one) === "or"
+        : one.type === texts[0]?.type && (one.type === "quoted" || one.type === "number"),
+    );
+    if (second !== "is" || texts.length % 2 === 0 || !isRight) {
       return undefined;
     }
-    if (words.length === 3) {
-      return `${first} is not ${third}`;
-    }
-    return words.length === 4 && third === "not" ? `${first} is ${fourth}` : undefined;
+    return `${first} is ${isNot ? "" : "not "}${texts.map((one) => this.shown(one)).join(" ")}`;
   }
 
   private operand(near: Span, token: Token | undefined): Operand | undefined {

@@ -71,14 +71,24 @@ export function countAt(from: unknown, path: readonly string[], isOptional: bool
   return value === NOT_A_GROUP ? value : NOT_A_LIST;
 }
 
+/** What a condition compares with: one text or number, or some of them. */
+export type Compared = string | number | readonly (string | number)[];
+
+/** How many steps a condition is: one for each text or number that it can compare with. */
+export const weightOf = (is: Compared | undefined): number =>
+  typeof is === "object" ? is.length : 1;
+
 /** Whether a condition is true, or undefined when its value is wrong or not there and nobody can say. */
-export function isMet(shape: Shape, value: unknown, is?: string | number): boolean | undefined {
+export function isMet(shape: Shape, value: unknown, is?: Compared): boolean | undefined {
   if (shape.kind === "yes-no" && typeof value === "boolean") {
     return value;
   }
   const state = stateOf(shape, value);
   if (state === "there") {
-    return is === undefined ? !Array.isArray(value) || value.length > 0 : value === is;
+    if (is === undefined) {
+      return !Array.isArray(value) || value.length > 0;
+    }
+    return typeof is === "object" ? is.some((one) => one === value) : value === is;
   }
   return state === "wrong" || (shape.kind === "yes-no" && !shape.optional) ? undefined : false;
 }

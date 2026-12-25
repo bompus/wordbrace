@@ -3,7 +3,7 @@ import type { Access, Step } from "./check.ts";
 import { breakLines, escapeHtml } from "./escape.ts";
 import type { MakeList, Setup } from "./render.ts";
 import { NOT_IN_A_LINE, writesList } from "./render.ts";
-import { countAt, isMet, readOne, stateOf, textOf } from "./values.ts";
+import { countAt, isMet, readOne, stateOf, textOf, weightOf } from "./values.ts";
 
 /** What one render knows, besides its text. Like `ListState` in `render.ts`. */
 interface State {
@@ -297,6 +297,7 @@ class Maker {
     const branches = step.branches.map(({ access, not, is, body }) => ({
       not,
       is,
+      weight: weightOf(is),
       shape: access.shape,
       read: reader(access, depth),
       write: this.block(body, depth),
@@ -306,7 +307,8 @@ class Maker {
       leaveOver(room, out);
       for (let index = 0; index < branches.length; index++) {
         const branch = branches[index]!;
-        if (++state.steps > maxSteps) {
+        state.steps += branch.weight;
+        if (state.steps > maxSteps) {
           throw LEAVE;
         }
         const met = isMet(branch.shape, branch.read(state, item), branch.is);

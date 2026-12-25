@@ -20,7 +20,8 @@ import type { Problem, ProblemCode, Span } from "./problem.ts";
 import { problemAt } from "./problem.ts";
 import { MOST_PROBLEMS } from "./scan.ts";
 import { closest } from "./suggest.ts";
-import type { Condition, NameRef, Node, Operand } from "./tree.ts";
+import type { Condition, NameRef, Node, NumberRef, Operand, Quoted } from "./tree.ts";
+import type { Compared } from "./values.ts";
 
 export type Output = "text" | "line" | "html" | "url";
 
@@ -63,7 +64,7 @@ export type Step =
       readonly branches: readonly {
         readonly access: Access;
         readonly not: boolean;
-        readonly is: string | number | undefined;
+        readonly is: Compared | undefined;
         readonly body: readonly Step[];
       }[];
       readonly otherwise: readonly Step[];
@@ -790,7 +791,7 @@ class Checker {
         branches.push({
           access,
           not: when.not,
-          is: when.is?.type === "number" ? when.is.value : when.is?.text,
+          is: when.is && comparedWith(when.is),
           body: inner,
         });
       }
@@ -811,7 +812,8 @@ class Checker {
   /** What is filled in when a condition is true, or when it is not. */
   private filledWhen(isTrue: boolean, { is, not }: Condition, access: Access): Access | undefined {
     const { counted, path, slot } = access;
-    const canBeNone = counted !== undefined && is?.type === "number" && is.value === 0;
+    const canBeNone =
+      counted !== undefined && is?.some((one) => one.type === "number" && one.value === 0) === true;
     if (isTrue !== not) {
       if (!canBeNone || !counted.optional) {
         return access;
@@ -850,30 +852,39 @@ class Checker {
     if (access === undefined || when.is === undefined) {
       return access;
     }
-    const { is } = when;
-    const { shape } = access;
-    const name = this.shown(when.name);
-    if (shape.kind !== "choice" && shape.kind !== "text" && shape.kind !== "number") {
-      const message = `"is" compares text and numbers, and "${name}" is ${KIND_WORDS[shape.kind]}.`;
-      return this.wrong(is, "wrong-kind", message);
+    const { kind } = access.shape;
+    const [first] = when.is;
+    if (first !== undefined && kind !== "choice" && kind !== "text" && kind !== "number") {
+      const message = `"is" compares text and numbers, and "${this.shown(when.name)}" is ${KIND_WORDS[kind]}.`;
+      return this.wrong(first, "wrong-kind", message);
     }
+    let isRight = true;
+    for (const is of when.is) {
+      isRight = this.canBe(when.name, access, is) && isRight;
+    }
+    return isRight ? access : undefined;
+  }
+
+  /** Whether a text or a number can be this one. */
+  private canBe(ref: NameRef, { shape }: Access, is: Quoted | NumberRef): boolean {
+    const name = this.shown(ref);
     if (is.type === "number") {
       if (shape.kind === "number") {
-        return access;
+        return true;
       }
       const message = `"${name}" is ${KIND_WORDS[shape.kind]}. Write "${this.shown(is)}", in quotes.`;
-      return this.wrong(is, "wrong-kind", message);
+      return this.no(is, "wrong-kind", message);
     }
     if (shape.kind === "number") {
       const message = `"${name}" is a number. Write one without quotes, such as {{if ${name} is 1}}.`;
-      return this.wrong(is, "wrong-kind", message);
+      return this.no(is, "wrong-kind", message);
     }
     if (shape.kind === "choice" && !shape.of.includes(is.text)) {
       const suggestion = this.closest(is.text, () => shape.of);
       const message = `"${name}" is never "${is.text}". It can be ${quoted(shape.of)}.`;
-      return this.wrong(inQuotes(is), "wrong-choice", message, { suggestion });
+      return this.no(inQuotes(is), "wrong-choice", message, { suggestion });
     }
-    return access;
+    return true;
   }
 
   /**
@@ -955,6 +966,12 @@ function addAddress(steps: Step[], text: string): void {
       steps.push({ type: "loose" });
     }
   }
+}
+
+/** The texts or numbers of a condition. Most have one, which stands alone. */
+function comparedWith(all: readonly (Quoted | NumberRef)[]): Compared | undefined {
+  const values = all.map((one) => (one.type === "number" ? one.value : one.text));
+  return values.length === 1 ? values[0] : values;
 }
 
 const namesIn = (shape: Shape | undefined): ReadonlyMap<string, Shape> | undefined =>

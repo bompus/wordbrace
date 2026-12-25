@@ -194,6 +194,21 @@ describe("kinds", () => {
     expect(mistakes(source)).toEqual([message]);
   });
 
+  test("each text of a condition is looked at", () => {
+    expect(mistakes('{{if status is "payed" or "open" or "opne" or 3}}{{/if}}')).toEqual([
+      '"status" is never "payed". It can be "open" or "paid". Did you mean "paid"?',
+      '"status" is never "opne". It can be "open" or "paid". Did you mean "open"?',
+      '"status" is a choice. Write "3", in quotes.',
+    ]);
+    expect(mistakes('{{if grade is 1 or "2"}}{{/if}}')).toEqual([
+      '"grade" is a number. Write one without quotes, such as {{if grade is 1}}.',
+    ]);
+    expect(mistakes('{{if approved is "a" or "b"}}{{/if}}')).toEqual([
+      '"is" compares text and numbers, and "approved" is yes or no.',
+    ]);
+    expect(mistakes('{{if first_name is not "a" or "b"}}{{/if}}')).toEqual([]);
+  });
+
   test("the number of items uses the list", () => {
     const source =
       "{{students.count}}{{each student in students}}{{student.papers.count}}{{/each}}";
@@ -239,7 +254,9 @@ describe("kinds", () => {
     expect(warned("{{if school}}{{school.classes.count}}{{/if}}")).toBe(0);
     // With 0 items, the list can be missing, but not what is around it. With others, it is there.
     expect(warned('{{if guests.count is 0}}{{guests as "list"}}{{/if}}')).toBe(1);
+    expect(warned('{{if guests.count is 2 or 0}}{{guests as "list"}}{{/if}}')).toBe(1);
     expect(warned('{{if guests.count is 1}}{{guests as "list"}}{{/if}}')).toBe(0);
+    expect(warned('{{if guests.count is not 1 or 0}}{{guests as "list"}}{{/if}}')).toBe(0);
     expect(warned('{{if guests.count is not 0}}{{guests as "list"}}{{/if}}')).toBe(0);
     expect(warned('{{if guests.count is not 1}}{{guests as "list"}}{{/if}}')).toBe(1);
     expect(warned('{{if guests.count is 0}}{{else}}{{guests as "list"}}{{/if}}')).toBe(0);

@@ -25,7 +25,7 @@ function short(nodes: readonly Node[]): string {
             if (when === undefined) {
               return `?: ${short(body)}`;
             }
-            const is = when.is ? ` is ${one(when.is)}` : "";
+            const is = when.is ? ` is ${when.is.map(one).join(" or ")}` : "";
             return `${when.not ? "not " : ""}${one(when.name)}${is}: ${short(body)}`;
           });
           return `[${branches.join(" | ")}${node.otherwise ? ` | else: ${short(node.otherwise)}` : ""}]`;
@@ -169,8 +169,33 @@ describe("a template with a mistake", () => {
     ['{{if not a is "b"}}x{{/if}}', 'Write {{if a is not "b"}}.'],
     [
       "{{if a is b}}x{{/if}}",
-      'Write a number, or one text in quotes, after "is", such as {{if a is "paid"}}.',
+      'Write a number, or text in quotes, after "is", such as {{if a is "paid"}}.',
     ],
+    [
+      '{{if a is "x" or b}}x{{/if}}',
+      'After this "or" comes only another text or number, such as {{if a is "x" or "…"}}. To ask about another name, use {{else if …}}.',
+    ],
+    [
+      '{{if a is "x" or a is "y"}}x{{/if}}',
+      'After this "or" comes only another text or number, such as {{if a is "x" or "…"}}. To ask about another name, use {{else if …}}.',
+    ],
+    [
+      "{{if a is 1 or}}x{{/if}}",
+      'After this "or" comes only another text or number, such as {{if a is 1 or …}}. To ask about another name, use {{else if …}}.',
+    ],
+    [
+      '{{if a is "x" and b}}x{{/if}}',
+      'A condition asks one thing. Put one {{if …}} inside the other in place of "and".',
+    ],
+    [
+      '{{if a is "x" "y"}}x{{/if}}',
+      'After "x" comes nothing, or "or" with another text or number, such as {{if status is "open" or "paid"}}.',
+    ],
+    [
+      "{{if a is 1 b}}x{{/if}}",
+      'After 1 comes nothing, or "or" with another text or number, such as {{if status is "open" or "paid"}}.',
+    ],
+    ['{{if not a is "b" or "c"}}x{{/if}}', 'Write {{if a is not "b" or "c"}}.'],
     ["{{if not a is 1}}x{{/if}}", "Write {{if a is not 1}}."],
     [
       "{{if a > 1}}x{{/if}}",
@@ -237,6 +262,10 @@ describe("a template with a mistake", () => {
     expect(suggested('{{unless a.b is "x y"}}{{/unless}}')).toBe('{{if a.b is not "x y"}}');
     expect(suggested('{{unless a is not "x"}}{{/unless}}')).toBe('{{if a is "x"}}');
     expect(suggested("{{unless a is 2}}{{/unless}}")).toBe("{{if a is not 2}}");
+    expect(suggested("{{unless a is 1 or 2}}{{/unless}}")).toBe("{{if a is not 1 or 2}}");
+    expect(suggested('{{unless a is "x" or 2}}{{/unless}}')).toBeUndefined();
+    expect(suggested('{{unless a is not "x" or "y"}}{{/unless}}')).toBe('{{if a is "x" or "y"}}');
+    expect(suggested('{{unless a is "x" or}}{{/unless}}')).toBeUndefined();
     expect(suggested("{{unless a b c}}{{/unless}}")).toBeUndefined();
     expect(suggested("{{if a}}{{elseif not b.c}}{{/if}}")).toBe("{{else if not b.c}}");
     expect(suggested('{{if a}}{{elif b is "x"}}{{/if}}')).toBe('{{else if b is "x"}}');

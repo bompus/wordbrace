@@ -75,11 +75,15 @@ there is a mistake.
 | Ask the opposite           | `{{if not approved}} … {{/if}}`                              |
 | Compare with a text        | `{{if status is "paid"}}` or `{{if status is not "paid"}}`   |
 | Compare with a number      | `{{if count is 1}} … {{else}} … {{/if}}`                     |
+| Compare with some texts    | `{{if status is "paid" or "free"}}`                          |
 | Repeat for a list          | `{{each student in students}} … {{else}} none {{/each}}`     |
 | Print braces               | `{{"{{"}}`                                                   |
 
 The check also knows what people bring from other template languages, such as `{{#if approved}}`, `{{name | upper}}` or
 `{{unless approved}}`, and says what to write instead.
+
+`{{if status is "paid" or "free"}}` is true for each of the two, and `{{if status is not "paid" or "free"}}` for neither.
+Numbers work the same way: `{{if grade is 1 or 2}}`.
 
 `{{students.count}}` is the number of items of a list, and works like any other number:
 `{{if students.count is 1}} … {{/if}}`. A list that is `optional` and missing has 0 items. To ask whether there are any,

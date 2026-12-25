@@ -3,6 +3,7 @@ import type { Access, Step } from "./check.ts";
 import { escapeInJs } from "./escape.ts";
 import type { Shape } from "./names.ts";
 import type { Parts } from "./parts.ts";
+import { weightOf } from "./values.ts";
 
 type StepOf<T extends Step["type"]> = Extract<Step, { readonly type: T }>;
 
@@ -92,8 +93,8 @@ const IN_A_LINE = ".replace(/\\r\\n|[\\p{Cc}\\u2028\\u2029]/gu, ' ')";
 
 class Writer {
   private readonly setup: Parts["setup"];
-  /** Kinds that the function needs while running, each once. */
-  private readonly shapes: string[] = [];
+  /** Kinds and lists of texts that the function needs while running, each once. */
+  private readonly constants: string[] = [];
   private lines: string[] = [];
   /** Fixed text and values that are added to the result together. */
   private pending: string[] = [];
@@ -117,7 +118,7 @@ class Writer {
     }
     return [
       "(s0, t) => {",
-      ...this.shapes.map((shape, index) => `const k${index} = ${shape};`),
+      ...this.constants.map((one, index) => `const k${index} = ${one};`),
       leaveUnlessObject("s0"),
       "let o = '', n = 0, a = 0, hasPart = false, loose = false;",
       ...this.lines,
@@ -127,9 +128,13 @@ class Writer {
   }
 
   private shape(shape: Shape): string {
-    const text = JSON.stringify(plainShape(shape));
-    const known = this.shapes.indexOf(text);
-    return `k${known === -1 ? this.shapes.push(text) - 1 : known}`;
+    return this.constant(plainShape(shape));
+  }
+
+  private constant(value: unknown): string {
+    const text = JSON.stringify(value);
+    const known = this.constants.indexOf(text);
+    return `k${known === -1 ? this.constants.push(text) - 1 : known}`;
   }
 
   /** All that is counted here would run, so a count over the limit is one for the ordinary renderer too. */
@@ -324,9 +329,10 @@ class Writer {
     const end = `b${this.variables++}`;
     this.say(`${end}: {`);
     for (const { access, not, is, body } of step.branches) {
-      this.say("n++;", this.leaveAtLimit());
+      this.say(`n += ${weightOf(is)};`, this.leaveAtLimit());
       const value = this.variable(this.read(access));
-      const rest = is === undefined ? "" : `, ${JSON.stringify(is)}`;
+      const compared = typeof is === "object" ? this.constant(is) : JSON.stringify(is);
+      const rest = is === undefined ? "" : `, ${compared}`;
       const asked = `t.yes(${this.shape(access.shape)}, ${value}${rest})`;
       const isMet = this.variable(
         access.shape.kind === "yes-no"

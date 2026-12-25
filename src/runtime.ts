@@ -7,6 +7,7 @@ import { readFormats } from "./formats.ts";
 import type { Shape } from "./names.ts";
 import type { Rendered, Setup } from "./render.ts";
 import { render } from "./render.ts";
+import type { Compared } from "./values.ts";
 import { countAt, isMet, readOne, stateOf, textOf } from "./values.ts";
 
 /** What a module holds about one template. */
@@ -41,7 +42,7 @@ export interface Tools {
   /** The text of a value, `null` when it is missing, and `undefined` when it is wrong. */
   readonly text: (shape: Shape, value: unknown, format?: string) => string | null | undefined;
   /** Whether a condition is true, and `undefined` when nobody can say. */
-  readonly yes: (shape: Shape, value: unknown, is?: string | number) => boolean | undefined;
+  readonly yes: (shape: Shape, value: unknown, is?: Compared) => boolean | undefined;
   readonly wrong: (shape: Shape, value: unknown) => boolean;
 }
 

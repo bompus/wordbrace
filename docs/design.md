@@ -29,8 +29,10 @@ Rules:
 
 - `if` asks one question: is this yes, or is it filled in? `{{if not approved}}` turns it around.
 - `{{if status is "paid"}}` and `{{if status is not "paid"}}` compare with one fixed text, and `{{if count is 1}}` with
-  one fixed number, so that a text can say "1 student" and "2 students". There is no "and", no "or" between conditions and
-  no greater-than: the host gives such an answer a name.
+  one fixed number, so that a text can say "1 student" and "2 students".
+- `{{if status is "paid" or "free"}}` compares with some texts or numbers, and one of them is enough. With `is not`, it is
+  true when the value is none of them. There is no "and", no "or" between conditions and no greater-than: the host gives
+  such an answer a name.
 - `as` comes before `or`: `{{start_date as "long date" or "a date we will send you"}}`. After `or` comes
   text in quotes or another name, and more can follow: `{{nickname or first_name or "there"}}`.
 - `{{else}}` in a list is used when the list is empty.
@@ -152,7 +154,7 @@ the English alphabet. Capitals matter. These words cannot be names: `if`, `else`
 `is`, `not`. A host that declares one gets an error when it makes the engine.
 
 **Conditions.** `is` works only for text and choice, with a text in quotes, and for a number, with a number such as `2`,
-`-1` or `0.5`. For other kinds it is a mistake.
+`-1` or `0.5`. For other kinds it is a mistake. More texts or numbers can follow, each after `or`, and each is checked.
 
 | Kind             | `{{if name}}` is true when                                 | `is` |
 | ---------------- | ---------------------------------------------------------- | ---- |
@@ -531,7 +533,7 @@ interface Problem {
   number other than `&amp;`, because a browser reads them as something else. A
   list with values inside an address stands between its decided start and its end. In HTML, the address is then escaped.
 - **Limits.** Every tag and every list item counts, also items with nothing in them and items that a format
-  visits. The size of the output is watched while a value is escaped, not afterwards. Formats from the host are
+  visits. A condition counts once for each text or number after its `is`. The size of the output is watched while a value is escaped, not afterwards. Formats from the host are
   trusted code: the engine checks how long their result is, and cannot stop them while they run.
 - **What it does not do:** it does not clean the template's own HTML. Someone who may write an HTML template
   can write a `<script>` in it. A host that does not trust its authors that far must clean the template or

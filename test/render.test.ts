@@ -120,6 +120,27 @@ describe("conditions", () => {
   });
 });
 
+describe("a condition with some texts", () => {
+  const source = '{{if first_name is "a" or "b" or "c"}}yes{{else}}no{{/if}}';
+  const opposite = '{{if first_name is not "a" or "b"}}yes{{else}}no{{/if}}';
+
+  test("is true for each of them, and with not for none of them", () => {
+    const all = ["a", "b", "c", "d", ""].map((first_name) => text(source, { first_name }));
+    expect(all).toEqual(["yes", "yes", "yes", "no", "no"]);
+    const none = ["a", "b", "c", ""].map((first_name) => text(opposite, { first_name }));
+    expect(none).toEqual(["no", "no", "yes", "yes"]);
+    const grades = [1, 2, 3].map((grade) => text("{{if grade is 1 or 3}}x{{/if}}", { grade }));
+    expect(grades).toEqual(["x", "", "x"]);
+    expect(messages(source, { first_name: 1 })).toEqual(['The value of "first_name" is not text.']);
+  });
+
+  test("counts as one step for each text", () => {
+    const run = (steps: number): boolean =>
+      render(source, { first_name: "x" }, "text", { limits: { steps } }).ok;
+    expect([run(3), run(2)]).toEqual([true, false]);
+  });
+});
+
 describe("the number of items", () => {
   const students = [
     { name: "Ann", papers: ["a", "b"] },

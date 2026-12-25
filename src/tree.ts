@@ -22,8 +22,8 @@ export type Operand = NameRef | Quoted;
 export interface Condition extends Span {
   readonly name: NameRef;
   readonly not: boolean;
-  /** The text or the number after `is`. */
-  readonly is?: Quoted | NumberRef;
+  /** The texts or the numbers after `is`. One of them is enough. */
+  readonly is?: readonly (Quoted | NumberRef)[];
 }
 
 export type Node =

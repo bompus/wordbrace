@@ -7,7 +7,7 @@ import type { Shape } from "./names.ts";
 import type { Problem, ProblemCode, Span } from "./problem.ts";
 import { problemAt } from "./problem.ts";
 import { MOST_PROBLEMS } from "./scan.ts";
-import { NOT_A_GROUP, NOT_A_LIST, countAt, isMet, readOne, stateOf } from "./values.ts";
+import { NOT_A_GROUP, NOT_A_LIST, countAt, isMet, readOne, stateOf, weightOf } from "./values.ts";
 
 export interface Setup {
   readonly output: Output;
@@ -459,7 +459,7 @@ function write(run: Run, { writing }: StepOf<"value">, text: string): void {
 
 function choose(run: Run, step: StepOf<"if">): void {
   for (const { access, not, is, body } of step.branches) {
-    run.count(1);
+    run.count(weightOf(is));
     const value = read(run, access);
     const met = isMet(access.shape, value, is);
     if (met === undefined) {
