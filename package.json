@@ -1,6 +1,6 @@
 {
   "name": "wordbrace",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A small, safe template engine for text that people write: names are checked, HTML is escaped, and there are no dependencies.",
   "keywords": [
     "bun",
