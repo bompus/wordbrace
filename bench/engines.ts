@@ -110,6 +110,13 @@ const liquidStyle: Style = {
   each: "{% for student in students %}",
   endEach: "{% endfor %}",
 };
+/** Also the style of Nunjucks. */
+const jinjaStyle: Style = {
+  ...liquidStyle,
+  value: (name) => `{{ ${name} }}`,
+  item: (name) => `{{ student.${name} }}`,
+  fallback: "{{ nickname or first_name }}",
+};
 const handlebarsStyle: Style = {
   value: braces,
   item: braces,
@@ -132,6 +139,16 @@ const mustacheTemplates = (): Record<CaseName, string> =>
     endEach: "{{/students}}",
   });
 const encoded = (name: string): string => `{{%${name}}}`;
+/** Text that Pug takes as it is, line by line. In tags of its own it would leave out the spaces between them. */
+const piped = (html: string): string =>
+  html
+    .split("\n")
+    .map((line) => `| ${line}`)
+    .join("\n");
+const pugValue = (name: string): string => `#{${name}}`;
+const pugList =
+  "p Hello #{first_name},\nul\n  each student in students\n    li #{student.name}: grade #{student.grade}";
+const ejsValue = (name: string): string => `<%= locals.${name} %>`;
 const etaValue = (name: string): string => `<%= it.${name} %>`;
 const tempuraTemplates = (): Record<CaseName, string> =>
   write({
@@ -192,13 +209,7 @@ export const ENGINES: readonly Engine[] = [
         return (data) => template.render(data);
       };
     },
-    templates: () =>
-      write({
-        ...liquidStyle,
-        value: (name) => `{{ ${name} }}`,
-        item: (name) => `{{ student.${name} }}`,
-        fallback: "{{ nickname or first_name }}",
-      }),
+    templates: () => write(jinjaStyle),
   },
   {
     name: "Goatee",
@@ -291,6 +302,27 @@ export const ENGINES: readonly Engine[] = [
     templates: mustacheTemplates,
   },
   {
+    name: "EJS",
+    group: "generated",
+    escapes: true,
+    load: async () => {
+      const { default: ejs } = await import("ejs");
+      // Without `with`, which its documentation offers too, and which is faster.
+      return (source) => ejs.compile(source, { strict: true });
+    },
+    templates: () =>
+      write({
+        value: ejsValue,
+        item: (name) => `<%= student.${name} %>`,
+        fallback: "<%= locals.nickname || locals.first_name %>",
+        ifApproved: "<% if (locals.approved) { %>",
+        otherwise: "<% } else { %>",
+        endIf: "<% } %>",
+        each: "<% for (const student of locals.students) { %>",
+        endEach: "<% } %>",
+      }),
+  },
+  {
     name: "Eta",
     group: "generated",
     escapes: true,
@@ -326,6 +358,43 @@ export const ENGINES: readonly Engine[] = [
       };
     },
     templates: () => write(handlebarsStyle),
+  },
+  {
+    name: "Nunjucks",
+    group: "generated",
+    escapes: true,
+    encodes: true,
+    load: async () => {
+      const { default: nunjucks } = await import("nunjucks");
+      const environment = new nunjucks.Environment(null, { autoescape: true });
+      return (source) => {
+        const template = nunjucks.compile(source, environment);
+        return (data) => template.render(data);
+      };
+    },
+    templates: () =>
+      write({
+        ...jinjaStyle,
+        address: (name) => `{{ ${name} | urlencode }}`,
+      }),
+  },
+  {
+    name: "Pug",
+    group: "generated",
+    escapes: true,
+    load: async () => {
+      const { default: pug } = await import("pug");
+      return (source) => pug.compile(source);
+    },
+    templates: () => ({
+      title: "| #{first_name} at #{school}, #{start_date}",
+      link: "| https://school.example/s/#{id}/edit",
+      condition:
+        "p Hello #{nickname || first_name},\nif approved\n  p Your place is confirmed. School starts on #{start_date}.\nelse\n  p We still wait for your papers.\np See you soon at #{school}!",
+      list10: pugList,
+      list1000: pugList,
+      designed: piped(designed(pugValue, pugValue("id"))),
+    }),
   },
   {
     name: "Tempura",
@@ -378,6 +447,14 @@ function mayMakeCode(): boolean {
     return false;
   }
 }
+
+/** Loads an engine. EJS makes code already when it is loaded, so one that cannot run here is not loaded. */
+export const readerOf = ({ name, group, load }: Engine): Promise<Reader> =>
+  group === "generated" && !mayMakeCode()
+    ? Promise.resolve(() => {
+        throw new Error(`${name} does not run`);
+      })
+    : load();
 
 /** Reads a template and checks what it writes. Anything that goes wrong is a fault of the benchmark and stops it. */
 export function prepare(

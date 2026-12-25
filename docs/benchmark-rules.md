@@ -11,7 +11,7 @@ Every engine is the newest stable release on the day of the run, with its versio
 | Group            | What it means                                                                           | Engines                                                                                                                                             |
 | ---------------- | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Stored templates | The template is text from a database, and no code is generated while running            | Wordbrace, @huggingface/jinja, Goatee (templates without function calls), LiquidJS, micromustache (titles and links only), model-language, Mustache |
-| Generated code   | The template becomes JavaScript, by `new Function` while running or by an earlier build | Wordbrace's build step, Eta, Handlebars, Tempura                                                                                                    |
+| Generated code   | The template becomes JavaScript, by `new Function` while running or by an earlier build | Wordbrace's build step, EJS, Eta, Handlebars, Nunjucks, Pug, Tempura                                                                                |
 | Reference        | Not an engine: a JavaScript function written by hand for each template                  | shows how much time is left to win                                                                                                                  |
 
 The groups answer different questions, so a claim names its group. "The fastest template engine" without
@@ -30,6 +30,10 @@ a group is not allowed. An engine that cannot do a template is listed as "not su
    change that made this faster, and with trial runs that showed Eta, Tempura and @huggingface/jinja ahead at first use.
 
 - Each engine gets the template in its own usual style, written as its documentation shows.
+- EJS, Nunjucks and Pug were added on 2026-12-24, because many programs use them. An exploratory run had shown Wordbrace
+  ahead of them. EJS has `strict` on, which its documentation offers: in a trial it was about five times as fast as
+  with the `with` that it uses otherwise. The designed e-mail is piped text in Pug, because tags of its own leave out
+  the spaces between them.
 - Dates are formatted before the timed part, except in two separate tests of formats: the same day every time, and
   20,000 times in turn. The second was added when Wordbrace began to remember the days that it wrote, because the
   first then no longer shows what it costs to write a new one.

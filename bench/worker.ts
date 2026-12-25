@@ -2,7 +2,7 @@
 // one request renders many times; "none" shows what a request costs.
 import { CASES, DATA } from "./cases.ts";
 import type { Reader, Render } from "./engines.ts";
-import { absence, engineOf, prepare } from "./engines.ts";
+import { absence, engineOf, prepare, readerOf } from "./engines.ts";
 
 interface Ready {
   readonly read: Reader;
@@ -26,7 +26,7 @@ export default {
     if (what === "prepare") {
       const engine = engineOf(query.get("engine") ?? "");
       const reason = absence(engine, name, query.get("mode") ?? "");
-      const read = await engine.load();
+      const read = await readerOf(engine);
       const made = reason ?? prepare(engine, read, name);
       if (typeof made === "string") {
         return new Response(made, { status: 501 });

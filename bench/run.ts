@@ -207,7 +207,12 @@ async function bundle(file: string, target: "bun" | "browser", splitting = false
   const entrypoints = [path.join(here, file)];
   const options = { entrypoints, target, format: "esm", outdir: dist, plugins, splitting } as const;
   const built = await Bun.build(options);
-  return built.outputs[0]?.path ?? "";
+  // The pieces can come before the program.
+  const program = built.outputs.find((one) => one.kind === "entry-point");
+  if (program === undefined) {
+    throw new Error(`${file} was not built`);
+  }
+  return program.path;
 }
 await bundle("worker.ts", "browser");
 const speed = await bundle("speed.ts", "bun");
@@ -225,6 +230,7 @@ const sizes = {
   Wordbrace: await size("wordbrace", path.join(here, "../src/index.ts")),
   "Wordbrace, built": await size("wordbrace/runtime", path.join(here, "../src/runtime.ts")),
   "@huggingface/jinja": await size("@huggingface/jinja"),
+  EJS: await size("ejs"),
   Eta: await size("eta"),
   Goatee: await size("goatee"),
   Handlebars: await size("handlebars"),
@@ -233,6 +239,8 @@ const sizes = {
   micromustache: await size("micromustache"),
   "model-language": await size("model-language"),
   Mustache: await size("mustache"),
+  Nunjucks: await size("nunjucks"),
+  Pug: await size("pug"),
   Tempura: await size("tempura"),
 };
 const starts = await start();

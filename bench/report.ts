@@ -226,7 +226,10 @@ function startTable(): string {
 
 const encoding = new Intl.ListFormat("en").format(
   ENGINES.filter(
-    (one) => one.encodes && one.group === "stored" && one.name !== "Wordbrace again",
+    (one) =>
+      one.encodes &&
+      (one.group === "stored" || one.group === "generated") &&
+      one.name !== "Wordbrace again",
   ).map((one) => one.name),
 );
 

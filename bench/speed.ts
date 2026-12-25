@@ -2,7 +2,7 @@
 import { Bench } from "tinybench";
 import type { CaseName } from "./cases.ts";
 import { CASES, DATA } from "./cases.ts";
-import { ENGINES, absence, prepare } from "./engines.ts";
+import { ENGINES, absence, prepare, readerOf } from "./engines.ts";
 import { again, checks, dates } from "./extras.ts";
 import { middle } from "./verdict.ts";
 
@@ -70,7 +70,7 @@ async function compare(
 }
 
 const readers = new Map(
-  await Promise.all(ENGINES.map(async (one) => [one, await one.load()] as const)),
+  await Promise.all(ENGINES.map(async (one) => [one, await readerOf(one)] as const)),
 );
 
 function armsFor(name: CaseName, mode: Mode): Record<string, (() => string) | string> {
