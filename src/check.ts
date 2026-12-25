@@ -870,7 +870,8 @@ class Checker {
     const name = this.shown(ref);
     if (is.type === "number") {
       if (shape.kind === "number") {
-        return true;
+        // More digits than a number can have give Infinity, which a built template cannot hold as JSON.
+        return Number.isFinite(is.value) || this.no(is, "wrong-kind", "This number is too large.");
       }
       const message = `"${name}" is ${KIND_WORDS[shape.kind]}. Write "${this.shown(is)}", in quotes.`;
       return this.no(is, "wrong-kind", message);

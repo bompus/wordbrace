@@ -203,6 +203,9 @@ describe("kinds", () => {
     expect(mistakes('{{if grade is 1 or "2"}}{{/if}}')).toEqual([
       '"grade" is a number. Write one without quotes, such as {{if grade is 1}}.',
     ]);
+    expect(mistakes(`{{if grade is 1 or -${"9".repeat(309)}}}{{/if}}`)).toEqual([
+      "This number is too large.",
+    ]);
     expect(mistakes('{{if approved is "a" or "b"}}{{/if}}')).toEqual([
       '"is" compares text and numbers, and "approved" is yes or no.',
     ]);

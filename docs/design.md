@@ -154,7 +154,8 @@ the English alphabet. Capitals matter. These words cannot be names: `if`, `else`
 `is`, `not`. A host that declares one gets an error when it makes the engine.
 
 **Conditions.** `is` works only for text and choice, with a text in quotes, and for a number, with a number such as `2`,
-`-1` or `0.5`. For other kinds it is a mistake. More texts or numbers can follow, each after `or`, and each is checked.
+`-1` or `0.5`. For other kinds it is a mistake, and so is a number that is too large for JavaScript. More texts or
+numbers can follow, each after `or`, and each is checked.
 
 | Kind             | `{{if name}}` is true when                                 | `is` |
 | ---------------- | ---------------------------------------------------------- | ---- |
