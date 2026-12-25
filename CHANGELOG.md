@@ -14,6 +14,11 @@
 - `{{students.count}}` is the number of items of a list, also in a condition: `{{if students.count is 1}}`.
 - A condition can compare with some texts or numbers: `{{if status is "paid" or "free"}}`.
 
+### Fixed
+
+- `check` warns when a name of an item can be missing because the item itself is `optional`, as in
+  `{{each room in rooms}}{{room.name}}{{/each}}`.
+
 ## 0.1.0 - 2026-12-24
 
 The first release.

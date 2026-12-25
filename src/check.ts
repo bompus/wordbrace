@@ -604,6 +604,12 @@ class Checker {
     if (access.shape.kind === "list" && access.inner !== undefined && access.shape.item.optional) {
       return true;
     }
+    const { slot, path } = access;
+    const isOfItem = slot > 0 && path.length > 0;
+    if (isOfItem && this.items[slot - 1]?.shape.optional && !isFilled(this.filled, slot, path, 0)) {
+      // Without the item, none of its names is there.
+      return true;
+    }
     if (!access.shape.optional && access.path.length < 2) {
       return false;
     }
@@ -811,7 +817,7 @@ class Checker {
 
   /** What is filled in when a condition is true, or when it is not. */
   private filledWhen(isTrue: boolean, { is, not }: Condition, access: Access): Access | undefined {
-    const { counted, path, slot } = access;
+    const { counted, path } = access;
     const canBeNone =
       counted !== undefined && is?.some((one) => one.type === "number" && one.value === 0) === true;
     if (isTrue !== not) {
@@ -822,9 +828,7 @@ class Checker {
       return path.length === 0 ? undefined : { ...access, path: path.slice(0, -1) };
     }
     // It has some items, or it cannot be counted, because what is around it is missing.
-    const hasItems =
-      canBeNone && !this.items[slot - 1]?.shape.optional && !this.mayBeMissing(access);
-    return hasItems ? access : undefined;
+    return canBeNone && !this.mayBeMissing(access) ? access : undefined;
   }
 
   /** Goes on where all ways through a block end, or reports that they do not end in the same place. */

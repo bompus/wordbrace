@@ -269,6 +269,36 @@ describe("kinds", () => {
     expect(warned("{{if school.pupils.count is 0}}{{school.pupils.count}}{{/if}}")).toBe(0);
   });
 
+  test("a name of an item that can be missing can be missing", () => {
+    const own = readNames({
+      rooms: {
+        list: {
+          group: { name: "text", nick: { kind: "text", optional: true }, seats: { list: "text" } },
+          optional: true,
+        },
+      },
+      guests: { list: { kind: "text", optional: true } },
+    });
+    const warned = (body: string, list = "rooms"): string[] =>
+      check(`{{each x in ${list}}}${body}{{/each}}`, rules("text", { names: own })).warnings.map(
+        (one) => one.message,
+      );
+    expect(warned("{{x.name}}")).toEqual([
+      '"x.name" can be missing. Add a fallback, such as {{x.name or "…"}}.',
+    ]);
+    expect(warned("{{x.seats.count}}")).toHaveLength(1);
+    expect(warned("{{if not x}}{{x.name}}{{/if}}")).toHaveLength(1);
+    expect(warned("{{x}}", "guests")).toHaveLength(1);
+    // A name that is there says that its item is, but not that the others are.
+    expect(warned("{{if x.nick}}{{x.name}}{{/if}}")).toEqual([]);
+    expect(warned("{{if x.name}}{{x.nick}}{{/if}}")).toHaveLength(1);
+    expect(warned("{{if x}}{{x.name}}{{x.seats.count}}{{/if}}")).toEqual([]);
+    expect(warned("{{if not x}}{{else}}{{x.name}}{{/if}}")).toEqual([]);
+    expect(warned("{{if x.seats.count is 0}}{{x.name}}{{/if}}")).toEqual([]);
+    expect(warned('{{x.name or "-"}}')).toEqual([]);
+    expect(warned("{{if x}}{{x}}{{/if}}", "guests")).toEqual([]);
+  });
+
   test("one name of each item uses the list and the name", () => {
     expect(check('{{students.teacher.name as "list"}}', rules("text")).uses).toEqual([
       "students",

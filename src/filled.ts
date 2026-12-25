@@ -12,7 +12,10 @@ export const withFilled = (filled: Filled | undefined, access: Access): Filled |
     ? filled
     : { access, before: filled };
 
-/** Whether the first `length` parts of a path are filled in. When a name is filled in, so is every group around it. */
+/**
+ * Whether the first `length` parts of a path are filled in; with 0, whether the item of the list is. When a name is
+ * filled in, so is every group around it, and its item.
+ */
 export function isFilled(
   filled: Filled | undefined,
   slot: number,
@@ -21,8 +24,7 @@ export function isFilled(
 ): boolean {
   for (let one = filled; one !== undefined; one = one.before) {
     const known = one.access;
-    const isLong = length === 0 ? known.path.length === 0 : known.path.length >= length;
-    if (known.slot === slot && isLong) {
+    if (known.slot === slot && known.path.length >= length) {
       let at = 0;
       while (at < length && known.path[at] === path[at]) {
         at++;
