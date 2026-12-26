@@ -533,7 +533,8 @@ export function refusal(place: Place): string | undefined {
         REFUSED.includes(` ${name} `) ||
         name.startsWith("on") ||
         !/^[a-z][a-z0-9_-]*$/.test(name) ||
-        /^(?:meta|param|set|animate.*)$/.test(place.tag)
+        ["meta", "param", "set"].includes(place.tag) ||
+        place.tag.startsWith("animate")
       ) {
         return `A value cannot be used in "${name}" of <${place.tag}>, because that is not safe.`;
       }

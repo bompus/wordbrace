@@ -789,6 +789,7 @@ test("a long template with nothing right in it is checked quickly", () => {
     `<p ${"a".repeat(99_000)}>`,
     `<p${' a="b"'.repeat(16_000)}>`,
     `<p ${"a".repeat(50_000)}="${"{{first_name}}".repeat(3500)}">`,
+    `<animate${"a".repeat(50_000)} title="${"{{first_name}}".repeat(3500)}">`,
     `${"\n".repeat(50_000)}${`{{if x y}}${"{{nickname}}".repeat(100)}{{/if}}`.repeat(40)}`,
     `<style>${"<".repeat(99_000)}`,
     `<!--x${">".repeat(99_000)}`,
