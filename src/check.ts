@@ -15,6 +15,7 @@ import {
   join,
   refusal,
   isDoubtfulEnd,
+  startsCdata,
   startsForeign,
 } from "./place.ts";
 import type { Problem, ProblemCode, Span } from "./problem.ts";
@@ -226,7 +227,7 @@ class Checker {
     for (const value of this.placed) {
       if (value.start >= from) {
         const message =
-          'It is not certain where in the HTML this is, because of a "<" in a script, style or title after an <svg> or <math>.';
+          'It is not certain where in the HTML this is, because of a "<![CDATA[", or a "<" in a script, style or title, after an <svg> or <math>.';
         this.wrong(value, "wrong-place", message);
       }
     }
@@ -325,7 +326,7 @@ class Checker {
       const here = node.start + at;
       if (startsForeign(place, next.place)) {
         this.foreignFrom = Math.min(this.foreignFrom, this.loopStart ?? here);
-      } else if (isDoubtfulEnd(place, next.place)) {
+      } else if (isDoubtfulEnd(place, next.place) || startsCdata(place, next.place)) {
         this.doubts.push({ at: here, from: this.loopStart ?? here });
       }
       if (before !== "address" && this.place.at === "address") {

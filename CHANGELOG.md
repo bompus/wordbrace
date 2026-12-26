@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Security
+
+- No value can stand behind a `<![CDATA[` after an `<svg>` or `<math>`. In a template with such text, a value could land
+  in a `<script>`.
+
 ## 0.2.1 - 2026-12-25
 
 ### Fixed

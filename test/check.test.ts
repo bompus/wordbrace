@@ -652,6 +652,10 @@ describe("places in HTML", () => {
     ],
     ["<script>{{if approved}}a < b</scr{{else}}a + b</scr{{/if}}ipt>{{grade}}", ["html"]],
     ["<!doctype html><P>{{grade}}", ["html"]],
+    // Outside SVG and MathML, this is a comment up to the first ">". In them, only what comes behind it is in doubt.
+    ["<![CDATA[>{{grade}}", ["html"]],
+    ["<svg>{{grade}}<![CDATA[x]]></svg>", ["html"]],
+    ["<svg><![cdata[>{{grade}}", ["html"]],
     ["<!--x--!>{{grade}}<!--x>y-->{{grade}}", ["html", "html"]],
     [
       `<P DIR='x' CLASS="{{first_name}}"><A CLASS="x" HREF="/x{{grade}}">`,
@@ -697,6 +701,11 @@ describe("places in HTML", () => {
     '<math a="1"><style>a<b</style>{{first_name}}',
     "<svg><script><!</script>{{first_name}}",
     "<math><title><style></title>{{first_name}}",
+    '<svg><![CDATA[><a title="]]><script>">{{first_name}}',
+    '<math><![CDATA[><a title="]]><script>">{{first_name}}',
+    '{{if approved}}<svg>{{/if}}<![CDATA[><a title="]]><script>">{{first_name}}',
+    '{{each s in students}}<![CDATA[><a title="]]><script>">{{s.name}}</a><svg>{{/each}}',
+    "<svg><!{{each s in students}}[CDATA[{{/each}}>{{first_name}}",
     "{{if approved}}<svg>{{/if}}<style>a<b</style>{{first_name}}",
     "<svg><style>{{each s in students}}</style>{{s.name}}<style>/<?{{/each}}</style></svg>",
     "{{each s in students}}<style>/<?</style>{{s.name}}<svg>{{/each}}",

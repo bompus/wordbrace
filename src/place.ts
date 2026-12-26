@@ -64,6 +64,13 @@ const NOWHERE: Place = {
 export const isDoubtfulEnd = (before: Place, now: Place): boolean =>
   (before.at === "raw" || before.at === "plain") && now.at !== before.at && before.opened > 1;
 
+/** What starts text up to "]]>" in SVG and MathML, and elsewhere a comment up to the first ">". */
+const CDATA = "![CDATA[";
+
+/** Whether this step was the end of such a start. In SVG and MathML, nobody can tell what stands behind it. */
+export const startsCdata = (before: Place, now: Place): boolean =>
+  now.at === "declaration" && now.read === CDATA && before.read !== CDATA;
+
 /** Whether this step was the end of a tag that starts SVG or MathML. */
 export const startsForeign = (before: Place, now: Place): boolean =>
   (before.tag === "svg" || before.tag === "math") && now.at === "text" && now.tag === "";
@@ -342,6 +349,9 @@ function step(now: Place, char: string): Place {
       }
       if (char === ">") {
         return NOWHERE;
+      }
+      if (CDATA.startsWith(now.read + char)) {
+        return { ...now, read: now.read + char };
       }
       return { ...now, read: now.read === "!" && char === "-" ? "!-" : "…" };
     case "comment": {
