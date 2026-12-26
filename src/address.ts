@@ -1,11 +1,11 @@
 /** No address that people use is longer. A longer one would take long to look at, again for each item of a list. */
 const LONGEST_LINK = 10_000;
 
-/** An address that a value may be as a whole. */
+/** An address that a value may be as a whole. A host name has at most 253 characters, and a port 6 with its ":". */
 export function isLink(value: string): boolean {
   return (
     value.length <= LONGEST_LINK &&
-    /^(?:https?:\/\/[^\s/?#\\@]+(?:[/?#][^\s\\]*)?|(?:mailto|tel):[^\s\\]+)$/i.test(value) &&
+    /^(?:https?:\/\/[^\s/?#\\@]{1,259}(?:[/?#][^\s\\]*)?|(?:mailto|tel):[^\s\\]+)$/i.test(value) &&
     URL.canParse(value)
   );
 }

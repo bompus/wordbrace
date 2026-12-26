@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { isLink } from "../src/address.ts";
 import { escapeHtml, escapeInJs } from "../src/escape.ts";
 import type { Output } from "../src/index.ts";
 import { TemplateError, templates } from "../src/index.ts";
@@ -555,6 +556,16 @@ describe("HTML and addresses", () => {
     const site = (length: number): string => "https://school.example/".padEnd(length, "x");
     expect(text("{{site}}", { site: site(10_000) })).toHaveLength(10_000);
     expect(messages("{{site}}", { site: site(10_001) })).toEqual([
+      'The value of "site" is not an address.',
+    ]);
+  });
+
+  test("a link with a host name that is too long is wrong", () => {
+    const longest = `https://${"学".repeat(253)}:65535/x`;
+    expect(text("{{site}}", { site: "https://学校.example/x" })).toBe("https://学校.example/x");
+    expect(isLink(`https://${"a.".repeat(126)}a:65535/x`)).toBeTrue();
+    expect(isLink(longest.replace("学", "学学"))).toBeFalse();
+    expect(messages("{{site}}", { site: `https://${"学".repeat(1000)}` })).toEqual([
       'The value of "site" is not an address.',
     ]);
   });
