@@ -12,21 +12,27 @@ The default branch is `main`.
 
 ## Landing
 
-The maintainer lands pull requests; contributors' commits keep their author (see CONTRIBUTING.md). When you
-land for the maintainer, open a pull request for the record, then fast-forward `main` to the branch head with
-`git push origin <branch>:main` and delete the branch; a script that runs that fast-forward push is fine.
-GitHub's merge buttons and any command that merges through GitHub (`gh pr merge`, the merge API) are off
-limits, because they write the account's profile name into a public history.
+The maintainer lands pull requests; contributors' commits keep their author (see CONTRIBUTING.md).
 
-Commits you write on `main` carry `bompus <bompus@users.noreply.github.com>` as author and committer, set per
-commit with `git -c user.name=bompus -c user.email=bompus@users.noreply.github.com commit`. To land an outside
-contributor's pull request, rebase it onto `main` with that committer identity and push the result to its
-branch. If you cannot push there, close the pull request with a comment naming the landing commit.
+When you land for the maintainer, open a pull request for the record, then fast-forward `main` to the branch head with
+`git push origin <branch>:main` and delete the branch; a script that runs that fast-forward push is fine.
+
+GitHub's merge buttons and any command that merges through GitHub (`gh pr merge`, the merge API) are off limits, because
+they write the account's profile name into the public history.
+
+Commits you write on the maintainer's behalf, on any branch, carry `bompus <bompus@users.noreply.github.com>` as author
+and committer, because the push keeps them as they are. Set it per commit with
+`git -c user.name=bompus -c user.email=bompus@users.noreply.github.com commit`. To land an outside contributor's pull
+request, rebase it onto `main` with that committer identity and push the result to its branch. If you cannot push there,
+close the pull request with a comment naming the landing commit.
 
 ## Releases
 
-A change users will notice since the last release gets a `CHANGELOG.md` entry under `Unreleased` in the same commit. Changelog entries
-describe completed changes. Publishing, tagging and announcing wait for the maintainer's go.
+`CHANGELOG.md` says what is different for users since the last release. A change they will notice gets an entry under
+`Unreleased` in the same commit, or changes the entry it belongs to. Before the first release, the changelog only lists
+what the project does, under `### Added`, and a fix or a speed-up gets no entry.
+
+Publishing, tagging and announcing wait for the maintainer's go.
 
 A release is one commit: the version in `package.json`, a dated `## <version> - <YYYY-MM-DD>` section in `CHANGELOG.md`
 in place of `Unreleased`, and a README whose figures and addresses are right. The benchmark was measured with the `src/`
@@ -36,5 +42,4 @@ the tests compare the text of the chart with the chart. Compare the other figure
 
 ## Public repository
 
-The repository is public, with its history. Write nothing that names a private project, private repository, local
-path, home directory, customer data or credential.
+Write nothing that names a private project, private repository, local path, home directory, customer data or credential.
