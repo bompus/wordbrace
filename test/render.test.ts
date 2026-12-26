@@ -561,10 +561,14 @@ describe("HTML and addresses", () => {
   });
 
   test("a link with a host name that is too long is wrong", () => {
-    const longest = `https://${"学".repeat(253)}:65535/x`;
     expect(text("{{site}}", { site: "https://学校.example/x" })).toBe("https://学校.example/x");
-    expect(isLink(`https://${"a.".repeat(126)}a:65535/x`)).toBeTrue();
-    expect(isLink(longest.replace("学", "学学"))).toBeFalse();
+    const longest = `${"a.".repeat(126)}a`;
+    for (const port of ["", ":443", ":65535"]) {
+      expect(isLink(`https://${longest}${port}/x`)).toBeTrue();
+      expect(isLink(`https://${longest}a${port}/x`)).toBeFalse();
+    }
+    expect(isLink(`https://${"学".repeat(254)}`)).toBeFalse();
+    expect(isLink("https://[2001:db8::1]:8080/x")).toBeTrue();
     expect(messages("{{site}}", { site: `https://${"学".repeat(1000)}` })).toEqual([
       'The value of "site" is not an address.',
     ]);
