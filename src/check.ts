@@ -162,6 +162,8 @@ class Checker {
   private nodes: readonly Node[] = [];
   /** What an `if` around this place says is filled in. */
   private filled: Filled | undefined;
+  /** How many blocks around this place have a condition with a mistake. */
+  private unclear = 0;
   private place: Place;
   /** Whether tags are wrong or missing, so that nobody can say where the blocks end in the HTML. */
   private readonly isBroken: boolean;
@@ -589,6 +591,7 @@ class Checker {
   ): void {
     const last = parts.at(-1);
     if (
+      this.unclear > 0 ||
       this.warnings.length >= MOST_PROBLEMS ||
       !parts.every((part) => typeof part !== "string" && this.mayWriteNothing(part)) ||
       last === undefined ||
@@ -605,7 +608,7 @@ class Checker {
   /** Warns for a name that a condition or an `each` needs, when a group or an item around it can be missing. */
   private warnNeeded(access: Access): void {
     const { shape, slot, path } = access;
-    if (shape.optional || this.rules.missing !== "report") {
+    if (shape.optional || this.unclear > 0 || this.rules.missing !== "report") {
       return;
     }
     const around = this.optionalAround(access);
@@ -780,7 +783,9 @@ class Checker {
     const start = this.place;
     const { filled } = this;
     const ends: Place[] = [];
-    const warned = this.warnings.length;
+    // Nobody knows what a condition with a mistake says about the names in this block, so nothing is warned about there.
+    const isUnclear = node.branches.some((one) => one.when === undefined);
+    this.unclear += isUnclear ? 1 : 0;
     // What the conditions before this one say when they were not true.
     let known = filled;
     const branches: Extract<Step, { readonly type: "if" }>["branches"][number][] = [];
@@ -815,10 +820,7 @@ class Checker {
     const otherwise = this.steps(node.otherwise ?? []);
     ends.push(this.place);
     this.filled = filled;
-    if (node.branches.some((one) => one.when === undefined)) {
-      // Nobody knows what such a condition says about the names in this block.
-      this.warnings.length = warned;
-    }
+    this.unclear -= isUnclear ? 1 : 0;
     this.meet(node, ends, start);
     steps.push({ type: "if", branches, otherwise });
   }

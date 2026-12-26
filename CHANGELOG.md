@@ -6,6 +6,7 @@
 
 - No value can stand behind a `<![CDATA[` after an `<svg>` or `<math>`. In a template with such text, a value could land
   in a `<script>`.
+- Small templates can no longer take seconds: with very long links or many mistakes. A link can have 10,000 characters.
 
 ## 0.2.1 - 2026-12-25
 

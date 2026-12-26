@@ -539,6 +539,14 @@ describe("HTML and addresses", () => {
     expect(messages(`<a href="${source}">`, values, "html", more)).toEqual([message]);
   });
 
+  test("a link that is too long is wrong", () => {
+    const site = (length: number): string => "https://school.example/".padEnd(length, "x");
+    expect(text("{{site}}", { site: site(10_000) })).toHaveLength(10_000);
+    expect(messages("{{site}}", { site: site(10_001) })).toEqual([
+      'The value of "site" is not an address.',
+    ]);
+  });
+
   test("two items of a list cannot make a link to another site", () => {
     const list = { links: { list: { open: "yes-no" } }, v: "text" } as const;
     const page = templates({ ...place, names: list, output: "html" }).compile(

@@ -24,7 +24,7 @@ export type Format =
 
 export type FormatWriter = (value: unknown, context: FormatContext) => string;
 
-const TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/;
+const TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?(?:Z|[+-]\d{2}:\d{2})$/;
 
 /** The number that two digits make, or `NaN` when they are not digits. */
 function twoDigits(text: string, at: number): number {

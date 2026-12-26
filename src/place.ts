@@ -528,6 +528,8 @@ export function refusal(place: Place): string | undefined {
     case "attribute": {
       const name = place.attribute;
       if (
+        // No name of HTML is so long, and it is looked at for each value.
+        name.length > 100 ||
         REFUSED.includes(` ${name} `) ||
         name.startsWith("on") ||
         !/^[a-z][a-z0-9_-]*$/.test(name) ||
