@@ -29,7 +29,7 @@ bun run check
 - A template and its values can come from anybody. A change to where or how a value is written says why it is
   safe, and has a test with a value that tries to break out.
 - A claim about speed, memory or size follows [docs/benchmark-rules.md](docs/benchmark-rules.md).
-- A change that users will notice gets a line under `Unreleased` in [CHANGELOG.md](CHANGELOG.md).
+- A change that users will notice since the last release gets a line under `Unreleased` in [CHANGELOG.md](CHANGELOG.md).
 - Never commit credentials, customer data, or the names or paths of private projects.
 
 The maintainer lands pull requests, and your commits keep you as their author.

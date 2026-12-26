@@ -25,7 +25,7 @@ branch. If you cannot push there, close the pull request with a comment naming t
 
 ## Releases
 
-A change users will notice gets a `CHANGELOG.md` entry under `Unreleased` in the same commit. Changelog entries
+A change users will notice since the last release gets a `CHANGELOG.md` entry under `Unreleased` in the same commit. Changelog entries
 describe completed changes. Publishing, tagging and announcing wait for the maintainer's go.
 
 A release is one commit: the version in `package.json`, a dated `## <version> - <YYYY-MM-DD>` section in `CHANGELOG.md`
