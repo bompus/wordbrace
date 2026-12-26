@@ -685,6 +685,9 @@ describe("places in HTML", () => {
     "<script>{{first_name}}</script>",
     "<style>{{first_name}}</style>",
     "<!-- {{first_name}} -->",
+    // "<!-->" is a whole comment, and "<!---!>" is not.
+    '<!--><script>a="-->";{{first_name}}</script>',
+    "<!---!>{{first_name}}-->",
     "<!x {{first_name}}>",
     "<script><!-- <script> </script> --> {{first_name}}",
     "<plaintext></plaintext>{{first_name}}",
