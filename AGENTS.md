@@ -31,6 +31,7 @@ close the pull request with a comment naming the landing commit.
 `CHANGELOG.md` says what is different for users since the last release. A change they will notice gets an entry under
 `Unreleased` in the same commit, or changes the entry it belongs to. Before the first release, the changelog only lists
 what the project does, under `### Added`, and a fix or a speed-up gets no entry.
+Entries describe completed changes.
 
 Publishing, tagging and announcing wait for the maintainer's go.
 
