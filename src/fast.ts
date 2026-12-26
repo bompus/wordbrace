@@ -54,9 +54,9 @@ export function makeFast(
     try {
       const out = write(state, undefined, "");
       if (output === "url") {
-        return endAddress(state, out, setup.maxOutput);
+        return endAddress(state, out);
       }
-      const all = state.held === "" ? out : together(state, out, setup.maxOutput);
+      const all = together(state, out);
       return output === "line" ? all.replace(NOT_IN_A_LINE, " ") : all;
     } catch (error) {
       if (error !== LEAVE) {
@@ -92,21 +92,18 @@ export const makeLongList: MakeList = (step, setup) => {
   };
 };
 
-function endAddress(state: State, out: string, maxOutput: number): string {
+function endAddress(state: State, out: string): string {
   if (state.hasPart && state.isLoose && !staysInPlace(out)) {
     throw LEAVE;
   }
   state.hasPart = false;
   state.isLoose = false;
-  return together(state, out, maxOutput);
+  return together(state, out);
 }
 
-/** Puts an address behind the text before it. Until then, only its own length was looked at. */
-function together(state: State, out: string, maxOutput: number): string {
+/** Puts an address behind the text before it. */
+function together(state: State, out: string): string {
   const all = state.held + out;
-  if (all.length > maxOutput) {
-    throw LEAVE;
-  }
   state.held = "";
   return all;
 }
@@ -115,8 +112,8 @@ function together(state: State, out: string, maxOutput: number): string {
 const NONE: unknown[] = [];
 
 /** Asked before a value is read: when the text is too long already, nothing of the host may run any more. */
-function leaveOver(room: number, out: string): void {
-  if (out.length > room) {
+function leaveOver(state: State, room: number, out: string): void {
+  if (state.held.length + out.length > room) {
     throw LEAVE;
   }
 }
@@ -153,9 +150,7 @@ class Maker {
         throw LEAVE;
       }
       const all = write(state, item, out) + after;
-      if (all.length > maxOutput) {
-        throw LEAVE;
-      }
+      leaveOver(state, maxOutput, all);
       return all;
     };
   }
@@ -171,7 +166,6 @@ class Maker {
       case "address-start":
         return (state, _item, out) => {
           state.held += out + before;
-          leaveOver(this.setup.maxOutput, state.held);
           return "";
         };
       case "slash":
@@ -189,7 +183,7 @@ class Maker {
           return out + before;
         };
       case "address-end":
-        return (state, _item, out) => endAddress(state, out + before, this.setup.maxOutput);
+        return (state, _item, out) => endAddress(state, out + before);
     }
   }
 
@@ -210,7 +204,7 @@ class Maker {
       const read = reader(first, depth);
       if (first.shape.kind === "number") {
         return (state, item, out) => {
-          leaveOver(room, out);
+          leaveOver(state, room, out);
           const value = read(state, item);
           if (typeof value !== "number" || !Number.isFinite(value)) {
             throw LEAVE;
@@ -220,9 +214,13 @@ class Maker {
       }
       const wrap = writing === "text" || this.setup.output !== "html" ? asIs : escapeHtml;
       return (state, item, out) => {
-        leaveOver(room, out);
+        leaveOver(state, room, out);
         const value = read(state, item);
-        if (typeof value !== "string" || value === "" || out.length + value.length > room) {
+        if (
+          typeof value !== "string" ||
+          value === "" ||
+          state.held.length + out.length + value.length > room
+        ) {
           throw LEAVE;
         }
         return `${out}${before}${wrap(value)}`;
@@ -237,7 +235,7 @@ class Maker {
     const isLeft = this.setup.missing === "empty";
     const hasBreaks = format === "lines" && writing === "html";
     return (state, item, out) => {
-      leaveOver(room, out);
+      leaveOver(state, room, out);
       if (writing === "address-part") {
         state.hasPart = true;
       }
@@ -247,7 +245,7 @@ class Maker {
         }
         const text = choices[index]!(state, item);
         if (text !== null) {
-          if (out.length + text.length > room) {
+          if (state.held.length + out.length + text.length > room) {
             throw LEAVE;
           }
           const written = wrap(state, text, parts[index]);
@@ -322,7 +320,7 @@ class Maker {
     }));
     const otherwise = this.block(step.otherwise, depth);
     return (state, item, out) => {
-      leaveOver(room, out);
+      leaveOver(state, room, out);
       for (let index = 0; index < branches.length; index++) {
         const branch = branches[index]!;
         state.steps += branch.weight;
@@ -350,7 +348,7 @@ class Maker {
     const mayBeMissing = shape.optional || this.setup.missing === "empty";
     this.hasInnerList ||= depth > 0;
     return (state, item, out) => {
-      leaveOver(room, out);
+      leaveOver(state, room, out);
       const list = read(state, item);
       const all = out + before;
       if (!Array.isArray(list) || list.length === 0) {

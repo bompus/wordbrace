@@ -101,7 +101,8 @@ class Writer {
   private variables = 0;
   /** A list in one tag has its own way to count and to leave items out, so the ordinary renderer writes it. */
   private hasListValue = false;
-  private hasAddress = false;
+  /** The length of all text so far. In an address, `h` has what stands before it. */
+  private length = "o.length";
 
   constructor(setup: Parts["setup"]) {
     this.setup = setup;
@@ -109,6 +110,9 @@ class Writer {
 
   write(steps: readonly Step[]): string {
     const { output } = this.setup;
+    if (steps.some(holdsAddress)) {
+      this.length = "h.length + o.length";
+    }
     this.all(steps);
     this.flush();
     if (this.hasListValue) {
@@ -116,8 +120,6 @@ class Writer {
     }
     if (output === "url") {
       this.lines.push("if (hasPart && loose && !t.stays(o)) return;");
-    } else if (this.hasAddress) {
-      this.lines.push(...this.together());
     }
     return [
       "(s0, t) => {",
@@ -125,7 +127,7 @@ class Writer {
       leaveUnlessObject("s0"),
       "let o = '', h = '', n = 0, hasPart = false, loose = false;",
       ...this.lines,
-      `return ${output === "line" ? `o${IN_A_LINE}` : "o"};`,
+      `return ${output === "line" ? `o${IN_A_LINE}` : output === "html" ? "h + o" : "o"};`,
       "}",
     ].join("\n");
   }
@@ -145,17 +147,12 @@ class Writer {
     return `if (n > ${this.setup.maxSteps}) return;`;
   }
 
-  /** Puts an address, which is in `o` alone, behind the text before it. */
-  private together(): readonly string[] {
-    return ["o = h + o;", "h = '';", `if (o.length > ${this.setup.maxOutput}) return;`];
-  }
-
   private flush(): void {
     if (this.pending.length > 0) {
       this.lines.push(
         // In one step: "+" would make a text for each of them.
         `o = \`\${o}${this.pending.map((one) => `\${${one}}`).join("")}\`;`,
-        `if (o.length > ${this.setup.maxOutput}) return;`,
+        `if (${this.length} > ${this.setup.maxOutput}) return;`,
       );
       this.pending = [];
     }
@@ -187,7 +184,6 @@ class Writer {
           this.repeat(step);
           break;
         case "address-start":
-          this.hasAddress = true;
           this.say("h += o;", "o = '';");
           break;
         case "slash":
@@ -199,7 +195,8 @@ class Writer {
         case "address-end":
           this.say(
             "if (hasPart && loose && !t.stays(o)) return;",
-            ...this.together(),
+            "o = h + o;",
+            "h = '';",
             "hasPart = loose = false;",
           );
           break;
@@ -313,7 +310,7 @@ class Writer {
 
   /** Asked before a text is escaped, which can make it six times as long. */
   private isTooLong(text: string): string {
-    return `o.length + ${text}.length > ${this.setup.maxOutput}`;
+    return `${this.length} + ${text}.length > ${this.setup.maxOutput}`;
   }
 
   /** A fixed text as it stands in the result. It is known now, so nothing is left to do while running. */
@@ -387,6 +384,13 @@ class Writer {
     this.say("}");
   }
 }
+
+const holdsAddress = (step: Step): boolean =>
+  step.type === "address-start" ||
+  (step.type === "each" && (step.body.some(holdsAddress) || step.otherwise.some(holdsAddress))) ||
+  (step.type === "if" &&
+    (step.otherwise.some(holdsAddress) ||
+      step.branches.some(({ body }) => body.some(holdsAddress))));
 
 const leaveUnlessObject = (value: string): string =>
   `if (typeof ${value} !== 'object' || ${value} === null || Array.isArray(${value})) return;`;

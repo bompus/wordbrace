@@ -104,8 +104,6 @@ class Run implements ListState {
 
   /** Puts the address behind the text before it. */
   endAddress(): void {
-    // The functions for long lists count an address without what stands before it.
-    this.fit(0);
     this.out = this.held + this.text();
     this.held = "";
   }

@@ -406,6 +406,28 @@ describe("the module", () => {
     expect(all.link.render({ o: "y" })).toEqual({ ok: true, text: '<a href="/y/x">' });
   });
 
+  test("reads nothing more in an address when the text with it is too long", async () => {
+    const values = {
+      a: "xx",
+      s: Array.from({ length: 60 }, () => "x"),
+      get o(): string {
+        throw new Error("read although the limit was reached");
+      },
+    };
+    for (const [source, output] of [
+      ['0123456789<a href="/{{a}}{{o}}">', 21],
+      ['0123456789<a href="/{{each x in s}}{{x}}{{/each}}{{o}}">', 79],
+    ] as const) {
+      const page = engineFor("html", "report", { output }).compile(source);
+      const built = (await load({ page })).page;
+      // After some uses, the template has functions of its own.
+      for (let use = 0; use < 10; use++) {
+        expect(page.render(values as any)).toMatchObject({ problems: [{ code: "too-much" }] });
+        expect(built.render(values)).toMatchObject({ problems: [{ code: "too-much" }] });
+      }
+    }
+  });
+
   test("reads nothing more when a value is too long as it is written", async () => {
     // Six characters, and 24 as HTML or 18 in an address.
     for (const [output, start] of [
