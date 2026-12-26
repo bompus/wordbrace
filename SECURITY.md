@@ -5,6 +5,8 @@ declares, runs no code from a template, and escapes values for HTML and web addr
 template's own HTML: somebody who may write an HTML template can write a `<script>` in it. Formats that a host
 adds are the host's own code.
 
+[The threat model](THREAT-MODEL.md) says who controls what, and which findings we want.
+
 ## Reporting a vulnerability
 
 Use GitHub's private vulnerability reporting: open the repository's **Security** tab and choose **Report a vulnerability**. Please do not open a public issue for a security problem.
