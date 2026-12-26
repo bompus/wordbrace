@@ -11,8 +11,8 @@ interface State {
   /** The items of the lists around an inner list. */
   readonly slots: unknown[];
   steps: number;
-  /** Where the address that is being written starts, and whether it has to be looked at when it is complete. */
-  addressAt: number;
+  /** The text before the address that is being written, and whether that has to be looked at when it is complete. */
+  held: string;
   hasPart: boolean;
   isLoose: boolean;
 }
@@ -47,16 +47,17 @@ export function makeFast(
       values,
       slots: hasInnerList ? [] : NONE,
       steps: 0,
-      addressAt: 0,
+      held: "",
       hasPart: false,
       isLoose: false,
     };
     try {
       const out = write(state, undefined, "");
       if (output === "url") {
-        return endAddress(state, out);
+        return endAddress(state, out, setup.maxOutput);
       }
-      return output === "line" ? out.replace(NOT_IN_A_LINE, " ") : out;
+      const all = state.held === "" ? out : together(state, out, setup.maxOutput);
+      return output === "line" ? all.replace(NOT_IN_A_LINE, " ") : all;
     } catch (error) {
       if (error !== LEAVE) {
         throw error;
@@ -73,12 +74,12 @@ export const makeLongList: MakeList = (step, setup) => {
   }
   const write = new Maker(setup).items(step);
   return (items, run, out) => {
-    const { slots, steps, addressAt, hasPart, isLoose } = run;
-    const state: State = { values: slots[0], slots, steps, addressAt, hasPart, isLoose };
+    const { slots, steps, held, hasPart, isLoose } = run;
+    const state: State = { values: slots[0], slots, steps, held, hasPart, isLoose };
     try {
       const all = write(state, items, out);
       run.steps = state.steps;
-      run.addressAt = state.addressAt;
+      run.held = state.held;
       run.hasPart = state.hasPart;
       run.isLoose = state.isLoose;
       return all;
@@ -91,13 +92,23 @@ export const makeLongList: MakeList = (step, setup) => {
   };
 };
 
-function endAddress(state: State, out: string): string {
-  if (state.hasPart && state.isLoose && !staysInPlace(out.slice(state.addressAt))) {
+function endAddress(state: State, out: string, maxOutput: number): string {
+  if (state.hasPart && state.isLoose && !staysInPlace(out)) {
     throw LEAVE;
   }
   state.hasPart = false;
   state.isLoose = false;
-  return out;
+  return together(state, out, maxOutput);
+}
+
+/** Puts an address behind the text before it. Until then, only its own length was looked at. */
+function together(state: State, out: string, maxOutput: number): string {
+  const all = state.held + out;
+  if (all.length > maxOutput) {
+    throw LEAVE;
+  }
+  state.held = "";
+  return all;
 }
 
 /** For the many templates without a list in a list. Nothing is ever written to it. */
@@ -159,14 +170,17 @@ class Maker {
         return this.repeat(step, before, depth);
       case "address-start":
         return (state, _item, out) => {
-          const all = out + before;
-          state.addressAt = all.length;
-          return all;
+          state.held += out + before;
+          leaveOver(this.setup.maxOutput, state.held);
+          return "";
         };
       case "slash":
         return (state, _item, out) => {
           const all = out + before;
-          state.isLoose ||= all.length - state.addressAt === 1;
+          if (all === "/") {
+            state.hasPart = true;
+            state.isLoose = true;
+          }
           return all;
         };
       case "loose":
@@ -175,11 +189,12 @@ class Maker {
           return out + before;
         };
       case "address-end":
-        return (state, _item, out) => endAddress(state, out + before);
+        return (state, _item, out) => endAddress(state, out + before, this.setup.maxOutput);
     }
   }
 
   private value(step: StepOf<"value">, before: string, depth: number): Part {
+    const { maxSteps } = this.setup;
     const room = this.setup.maxOutput - before.length;
     const { parts, writing, format } = step;
     const [first] = parts;
@@ -227,6 +242,9 @@ class Maker {
         state.hasPart = true;
       }
       for (let index = 0; index < choices.length; index++) {
+        if (index > 0 && ++state.steps > maxSteps) {
+          throw LEAVE;
+        }
         const text = choices[index]!(state, item);
         if (text !== null) {
           if (out.length + text.length > room) {

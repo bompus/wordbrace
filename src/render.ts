@@ -28,7 +28,7 @@ export type Rendered =
 export interface ListState {
   readonly slots: unknown[];
   steps: number;
-  addressAt: number;
+  held: string;
   hasPart: boolean;
   isLoose: boolean;
 }
@@ -56,8 +56,12 @@ class Run implements ListState {
   readonly slots: unknown[];
   readonly source: string;
   readonly setup: Setup;
-  /** Where the address that is being written starts, and whether a value is a part of it. */
-  addressAt = 0;
+  /**
+   * All text before the address that is being written. An address has a text of its own while it is written, because an
+   * engine copies a text to look at it: with everything before it, many addresses would take very long.
+   */
+  held = "";
+  /** Whether a value is a part of the address, or could have been. */
   hasPart = false;
   /** Whether anything in it is not plain, so that it has to be looked at when it is complete. */
   isLoose = false;
@@ -90,7 +94,20 @@ class Run implements ListState {
   }
 
   get length(): number {
-    return this.out.length + this.before.length;
+    return this.held.length + this.out.length + this.before.length;
+  }
+
+  startAddress(): void {
+    this.held += this.text();
+    this.out = "";
+  }
+
+  /** Puts the address behind the text before it. */
+  endAddress(): void {
+    // The functions for long lists count an address without what stands before it.
+    this.fit(0);
+    this.out = this.held + this.text();
+    this.held = "";
   }
 
   add(text: string): void {
@@ -107,7 +124,7 @@ class Run implements ListState {
     this.before = text;
   }
 
-  /** All that was written so far. */
+  /** All that was written so far, or only the address while one is written. */
   text(): string {
     this.out += this.before;
     this.before = "";
@@ -221,6 +238,8 @@ function finish(run: Run, steps: readonly Step[]): Rendered {
     writeAll(run, steps);
     if (setup.output === "url") {
       endAddress(run, { start: 0, end: source.length });
+    } else {
+      run.endAddress();
     }
   } catch (error) {
     if (!(error instanceof Stop)) {
@@ -238,10 +257,11 @@ function finish(run: Run, steps: readonly Step[]): Rendered {
 }
 
 function endAddress(run: Run, span: Span): void {
-  if (run.hasPart && run.isLoose && !staysInPlace(run.text().slice(run.addressAt))) {
+  if (run.hasPart && run.isLoose && !staysInPlace(run.text())) {
     const message = "With these values, the address would lead somewhere else.";
     run.report(span, "wrong-value", message);
   }
+  run.endAddress();
   run.hasPart = false;
   run.isLoose = false;
 }
@@ -278,11 +298,12 @@ function writeAll(run: Run, steps: readonly Step[]): void {
         repeat(run, step);
         break;
       case "address-start":
-        run.addressAt = run.length;
+        run.startAddress();
         break;
       case "slash":
-        // Its length says enough. To look at the text, all of it would have to be put together.
-        if (run.length - run.addressAt === 1) {
+        // Behind a single "/", another one starts the name of a host, also when a block between them wrote nothing.
+        if (run.text() === "/") {
+          run.hasPart = true;
           run.isLoose = true;
         }
         break;
@@ -316,6 +337,10 @@ function writeValue(run: Run, step: StepOf<"value">): void {
   }
   for (let index = 0; index < parts.length; index++) {
     const part = parts[index]!;
+    if (index > 0) {
+      // A tag is one step, and so is each name or text after an "or" that is needed.
+      run.count(1);
+    }
     if (typeof part === "string") {
       write(run, step, part);
       return;

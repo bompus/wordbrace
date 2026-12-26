@@ -525,6 +525,8 @@ describe("HTML and addresses", () => {
     ["/{{first_name}}/{{status}}", { first_name: "", status: "open" }],
     ["/{{first_name}}/open", {}],
     ["/{{if nickname}}x{{/if}}/{{first_name}}", { first_name: "x" }],
+    ["/{{if nickname}}{{nickname}}{{/if}}/profile", {}],
+    ["/{{each s in students}}{{s.name}}{{/each}}/profile", { students: [] }],
     ["/{{if nickname}}x{{/if}}{{if waiting}}y{{/if}}/{{first_name}}", { first_name: "x" }],
     ["/{{if approved}}x{{else}}{{/if}}/{{first_name}}", { first_name: "x", approved: false }],
     ["/s/../{{first_name}}", { first_name: "x" }],
@@ -536,7 +538,17 @@ describe("HTML and addresses", () => {
     const more = { missing: "empty" };
     const message = "With these values, the address would lead somewhere else.";
     expect(messages(source, values, "url", more)).toEqual([message]);
-    expect(messages(`<a href="${source}">`, values, "html", more)).toEqual([message]);
+    const page = engine("html", more).compile(`<p>{{first_name}}</p><a href="${source}">`);
+    for (let use = 0; use < 6; use++) {
+      expect(page.render(values).problems.map((one: any) => one.message)).toEqual([message]);
+    }
+  });
+
+  test("a path that does not start with / can go up behind an empty block", () => {
+    const page = engine("html").compile('<a href="x{{if approved}}{{/if}}/../p">');
+    for (let use = 0; use < 6; use++) {
+      expect(page.render({ approved: true }).text).toBe('<a href="x/../p">');
+    }
   });
 
   test("a link that is too long is wrong", () => {
@@ -545,6 +557,31 @@ describe("HTML and addresses", () => {
     expect(messages("{{site}}", { site: site(10_001) })).toEqual([
       'The value of "site" is not an address.',
     ]);
+  });
+
+  test("many addresses are written quickly", () => {
+    const page = engine("html").compile(
+      '{{each s in students}}{{each p in s.papers}}<a href="/{{first_name}}">{{/each}}{{/each}}',
+    );
+    const papers = Array.from({ length: 220 }, () => "x");
+    const students = papers.map((name) => ({ name, papers }));
+    const start = performance.now();
+    for (let use = 0; use < 4; use++) {
+      const { length } = page.render({ first_name: "a b", students }).text;
+      expect(length).toBe(220 * 220 * '<a href="/a%20b">'.length);
+    }
+    // Each takes some milliseconds, and more than a second when every address copies the text before it.
+    expect(performance.now() - start).toBeLessThan(1000);
+  });
+
+  test("the text before an address counts for the length of the result", () => {
+    const more = { limits: { output: 30 } };
+    const page = engine("html", more).compile('{{first_name}}<a href="/x/{{nickname}}">');
+    for (let use = 0; use < 6; use++) {
+      const first_name = "x".repeat(15);
+      expect(page.render({ first_name, nickname: "y" }).text).toHaveLength(30);
+      expect(page.render({ first_name, nickname: "yy" }).problems[0].code).toBe("too-much");
+    }
   });
 
   test("two items of a list cannot make a link to another site", () => {
@@ -607,6 +644,16 @@ describe("limits", () => {
     expect(text("Hi {{first_name}}!", { first_name: "A" }, "text", one)).toBe("Hi A!");
     const source = "{{if approved}}{{else if waiting}}{{/if}}";
     expect(messages(source, { approved: false, waiting: true }, "text", one)).toHaveLength(1);
+  });
+
+  test("each fallback that is needed is a step", () => {
+    const template = (steps: number): any =>
+      engine("text", { limits: { steps } }).compile('{{nickname or first_name or "x"}}');
+    for (let use = 0; use < 6; use++) {
+      expect(template(1).render({ nickname: "a", first_name: "" }).text).toBe("a");
+      expect(template(3).render({ first_name: "" }).text).toBe("x");
+      expect(template(2).render({ first_name: "" }).problems[0].code).toBe("too-much");
+    }
   });
 
   test("a list that is too long is not put together first", () => {

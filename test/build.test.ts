@@ -391,6 +391,21 @@ describe("the module", () => {
     expect(result.problems[0].code).toBe("too-much");
   });
 
+  test("counts each fallback that is needed, and looks at an address with an empty part", async () => {
+    const small = engineFor("html", "report", { steps: 2 });
+    const all = await load({
+      two: small.compile("{{o or a}}"),
+      three: small.compile("{{o or o or a}}"),
+      link: small.compile('<a href="/{{if o}}{{o}}{{/if}}/x">'),
+      up: small.compile('<a href="x{{if o}}{{/if}}/../p">'),
+    });
+    expect(all.two.render({ a: "x" })).toEqual({ ok: true, text: "x" });
+    expect(all.three.render({ a: "x" }).problems[0].code).toBe("too-much");
+    expect(all.link.render({}).problems[0].code).toBe("wrong-value");
+    expect(all.up.render({}).text).toBe('<a href="x/../p">');
+    expect(all.link.render({ o: "y" })).toEqual({ ok: true, text: '<a href="/y/x">' });
+  });
+
   test("reads nothing more when a value is too long as it is written", async () => {
     // Six characters, and 24 as HTML or 18 in an address.
     for (const [output, start] of [

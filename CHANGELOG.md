@@ -6,7 +6,10 @@
 
 - No value can stand behind a `<![CDATA[` after an `<svg>` or `<math>`. In a template with such text, a value could land
   in a `<script>`.
-- Small templates can no longer take seconds: with very long links or many mistakes. A link can have 10,000 characters.
+- An empty value or list between two `/` no longer makes an address to another host, as in
+  `<a href="/{{if team}}{{team}}{{/if}}/profile">`. It is a `wrong-value` problem.
+- Small templates can no longer take seconds: with thousands of fallbacks, many addresses, very long links or many
+  mistakes. Each fallback that is needed counts as a step, and a link can have 10,000 characters.
 
 ## 0.2.1 - 2026-12-25
 

@@ -101,6 +101,7 @@ class Writer {
   private variables = 0;
   /** A list in one tag has its own way to count and to leave items out, so the ordinary renderer writes it. */
   private hasListValue = false;
+  private hasAddress = false;
 
   constructor(setup: Parts["setup"]) {
     this.setup = setup;
@@ -115,12 +116,14 @@ class Writer {
     }
     if (output === "url") {
       this.lines.push("if (hasPart && loose && !t.stays(o)) return;");
+    } else if (this.hasAddress) {
+      this.lines.push(...this.together());
     }
     return [
       "(s0, t) => {",
       ...this.constants.map((one, index) => `const k${index} = ${one};`),
       leaveUnlessObject("s0"),
-      "let o = '', n = 0, a = 0, hasPart = false, loose = false;",
+      "let o = '', h = '', n = 0, hasPart = false, loose = false;",
       ...this.lines,
       `return ${output === "line" ? `o${IN_A_LINE}` : "o"};`,
       "}",
@@ -140,6 +143,11 @@ class Writer {
   /** All that is counted here would run, so a count over the limit is one for the ordinary renderer too. */
   private leaveAtLimit(): string {
     return `if (n > ${this.setup.maxSteps}) return;`;
+  }
+
+  /** Puts an address, which is in `o` alone, behind the text before it. */
+  private together(): readonly string[] {
+    return ["o = h + o;", "h = '';", `if (o.length > ${this.setup.maxOutput}) return;`];
   }
 
   private flush(): void {
@@ -179,17 +187,19 @@ class Writer {
           this.repeat(step);
           break;
         case "address-start":
-          this.say("a = o.length;");
+          this.hasAddress = true;
+          this.say("h += o;", "o = '';");
           break;
         case "slash":
-          this.say("if (o.length - a === 1) loose = true;");
+          this.say("if (o === '/') hasPart = loose = true;");
           break;
         case "loose":
           this.say("loose = true;");
           break;
         case "address-end":
           this.say(
-            "if (hasPart && loose && !t.stays(o.slice(a))) return;",
+            "if (hasPart && loose && !t.stays(o)) return;",
+            ...this.together(),
             "hasPart = loose = false;",
           );
           break;
@@ -262,6 +272,9 @@ class Writer {
     this.say(`let ${result} = null;`);
     for (const [index, part] of parts.entries()) {
       this.say(index === 0 ? "{" : `if (${result} === null) {`);
+      if (index > 0) {
+        this.say("n++;", this.leaveAtLimit());
+      }
       if (typeof part === "string") {
         if (writing === "address-part" && !isPlainPart(part)) {
           this.say("loose = true;");
