@@ -44,7 +44,11 @@ export type WriteList = (
 ) => string | undefined;
 
 /** Makes functions that write one list, or gives `undefined` when that list cannot have any. */
-export type MakeList = (step: StepOf<"each">, setup: Setup) => WriteList | undefined;
+export type MakeList = (
+  step: StepOf<"each">,
+  setup: Setup,
+  isInAddress: boolean,
+) => WriteList | undefined;
 
 /** What one render knows. */
 class Run implements ListState {
@@ -61,6 +65,9 @@ class Run implements ListState {
    * engine copies a text to look at it: with everything before it, many addresses would take very long.
    */
   held = "";
+  isInAddress = false;
+  /** How many characters fit behind `held`. */
+  private room: number;
   /** Whether a value is a part of the address, or could have been. */
   hasPart = false;
   /** Whether anything in it is not plain, so that it has to be looked at when it is complete. */
@@ -75,6 +82,7 @@ class Run implements ListState {
     this.slots = [values];
     this.source = source;
     this.setup = setup;
+    this.room = setup.maxOutput;
   }
 
   /** Every tag that runs and every list item that is visited is a step. */
@@ -88,24 +96,26 @@ class Run implements ListState {
 
   /** Makes sure that this many characters more still fit. */
   fit(length: number): void {
-    if (this.length + length > this.setup.maxOutput) {
+    if (this.out.length + this.before.length + length > this.room) {
       throw new Stop(`The text has more than ${this.setup.maxOutput} characters.`);
     }
   }
 
-  get length(): number {
-    return this.held.length + this.out.length + this.before.length;
-  }
-
   startAddress(): void {
-    this.held += this.text();
+    this.held = this.text();
+    this.room = this.setup.maxOutput - this.held.length;
     this.out = "";
+    this.isInAddress = true;
+    this.hasPart = false;
+    this.isLoose = false;
   }
 
   /** Puts the address behind the text before it. */
   endAddress(): void {
     this.out = this.held + this.text();
     this.held = "";
+    this.room = this.setup.maxOutput;
+    this.isInAddress = false;
   }
 
   add(text: string): void {
@@ -132,6 +142,8 @@ class Run implements ListState {
   /** Goes on behind this text. */
   goOn(text: string): void {
     this.out = text;
+    // The functions of a list in an address do not count the text before that behind their last value.
+    this.fit(0);
   }
 
   /** Escaping makes a text longer, never shorter, so a text that does not fit is not escaped. */
@@ -236,7 +248,7 @@ function finish(run: Run, steps: readonly Step[]): Rendered {
     writeAll(run, steps);
     if (setup.output === "url") {
       endAddress(run, { start: 0, end: source.length });
-    } else {
+    } else if (run.isInAddress) {
       run.endAddress();
     }
   } catch (error) {
@@ -260,8 +272,6 @@ function endAddress(run: Run, span: Span): void {
     run.report(span, "wrong-value", message);
   }
   run.endAddress();
-  run.hasPart = false;
-  run.isLoose = false;
 }
 
 const WANTED: Readonly<Record<Shape["kind"], string>> = {
@@ -519,7 +529,7 @@ function repeat(run: Run, step: StepOf<"each">): void {
   }
   if (run.makeList !== undefined && value.length > LONG) {
     if (!run.made.has(step)) {
-      run.made.set(step, run.makeList(step, run.setup));
+      run.made.set(step, run.makeList(step, run.setup, run.isInAddress));
     }
     const write = run.made.get(step);
     if (write !== undefined) {

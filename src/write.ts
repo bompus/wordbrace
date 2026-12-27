@@ -101,8 +101,8 @@ class Writer {
   private variables = 0;
   /** A list in one tag has its own way to count and to leave items out, so the ordinary renderer writes it. */
   private hasListValue = false;
-  /** The length of all text so far. In an address, `h` has what stands before it. */
-  private length = "o.length";
+  /** Whether the next step stands in an address. Then `h` has the text before it. All ways through a block agree. */
+  private isInAddress = false;
 
   constructor(setup: Parts["setup"]) {
     this.setup = setup;
@@ -110,9 +110,6 @@ class Writer {
 
   write(steps: readonly Step[]): string {
     const { output } = this.setup;
-    if (steps.some(holdsAddress)) {
-      this.length = "h.length + o.length";
-    }
     this.all(steps);
     this.flush();
     if (this.hasListValue) {
@@ -127,7 +124,7 @@ class Writer {
       leaveUnlessObject("s0"),
       "let o = '', h = '', n = 0, hasPart = false, loose = false;",
       ...this.lines,
-      `return ${output === "line" ? `o${IN_A_LINE}` : output === "html" ? "h + o" : "o"};`,
+      `return ${output === "line" ? `o${IN_A_LINE}` : this.isInAddress ? "h + o" : "o"};`,
       "}",
     ].join("\n");
   }
@@ -152,10 +149,15 @@ class Writer {
       this.lines.push(
         // In one step: "+" would make a text for each of them.
         `o = \`\${o}${this.pending.map((one) => `\${${one}}`).join("")}\`;`,
-        `if (${this.length} > ${this.setup.maxOutput}) return;`,
+        `if (${this.length()} > ${this.setup.maxOutput}) return;`,
       );
       this.pending = [];
     }
+  }
+
+  /** The length of all text so far. */
+  private length(): string {
+    return this.isInAddress ? "h.length + o.length" : "o.length";
   }
 
   private say(...lines: readonly string[]): void {
@@ -184,7 +186,8 @@ class Writer {
           this.repeat(step);
           break;
         case "address-start":
-          this.say("h += o;", "o = '';");
+          this.say("h = o;", "o = '';", "hasPart = loose = false;");
+          this.isInAddress = true;
           break;
         case "slash":
           this.say("if (o === '/') hasPart = loose = true;");
@@ -193,12 +196,8 @@ class Writer {
           this.say("loose = true;");
           break;
         case "address-end":
-          this.say(
-            "if (hasPart && loose && !t.stays(o)) return;",
-            "o = h + o;",
-            "h = '';",
-            "hasPart = loose = false;",
-          );
+          this.say("if (hasPart && loose && !t.stays(o)) return;", "o = h + o;", "h = '';");
+          this.isInAddress = false;
           break;
       }
     }
@@ -310,7 +309,7 @@ class Writer {
 
   /** Asked before a text is escaped, which can make it six times as long. */
   private isTooLong(text: string): string {
-    return `${this.length} + ${text}.length > ${this.setup.maxOutput}`;
+    return `${this.length()} + ${text}.length > ${this.setup.maxOutput}`;
   }
 
   /** A fixed text as it stands in the result. It is known now, so nothing is left to do while running. */
@@ -337,6 +336,7 @@ class Writer {
   private choose(step: StepOf<"if">): void {
     // One block that is left after the first branch that runs, so that many branches stay side by side.
     const end = `b${this.variables++}`;
+    const { isInAddress } = this;
     this.say(`${end}: {`);
     for (const { access, not, is, body } of step.branches) {
       this.say(`n += ${weightOf(is)};`, this.leaveAtLimit());
@@ -350,9 +350,11 @@ class Writer {
           : asked,
       );
       this.say(`if (${isMet} === undefined) return;`, `if (${not ? "!" : ""}${isMet}) {`);
+      this.isInAddress = isInAddress;
       this.all(body);
       this.say(`break ${end};`, "}");
     }
+    this.isInAddress = isInAddress;
     this.all(step.otherwise);
     this.say("}");
   }
@@ -384,13 +386,6 @@ class Writer {
     this.say("}");
   }
 }
-
-const holdsAddress = (step: Step): boolean =>
-  step.type === "address-start" ||
-  (step.type === "each" && (step.body.some(holdsAddress) || step.otherwise.some(holdsAddress))) ||
-  (step.type === "if" &&
-    (step.otherwise.some(holdsAddress) ||
-      step.branches.some(({ body }) => body.some(holdsAddress))));
 
 const leaveUnlessObject = (value: string): string =>
   `if (typeof ${value} !== 'object' || ${value} === null || Array.isArray(${value})) return;`;

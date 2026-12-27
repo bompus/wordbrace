@@ -1,13 +1,20 @@
 /** No address that people use is longer. A longer one would take long to look at, again for each item of a list. */
 const LONGEST_LINK = 10_000;
 
-/** An address that a value may be as a whole. A host name has at most 253 characters. */
+const LINK = /^(?:https?:\/\/[^\s/?#\\@]+(?:[/?#][^\s\\]*)?|(?:mailto|tel):[^\s\\]+)$/i;
+
+/** A host name has at most 253 characters, and a port can follow it. */
+const HOST = /^https?:\/\/[^\s/?#\\@]{1,253}(?::\d{1,5})?(?:[/?#]|$)/i;
+
+/** No link up to this length can have a longer host name: "http://" and 253 characters. Counting them takes time. */
+const SHORT_LINK = 260;
+
+/** An address that a value may be as a whole. */
 export function isLink(value: string): boolean {
   return (
     value.length <= LONGEST_LINK &&
-    /^(?:https?:\/\/[^\s/?#\\@]{1,253}(?::\d{1,5})?(?:[/?#][^\s\\]*)?|(?:mailto|tel):[^\s\\]+)$/i.test(
-      value,
-    ) &&
+    LINK.test(value) &&
+    (value.length <= SHORT_LINK || !/^http/i.test(value) || HOST.test(value)) &&
     URL.canParse(value)
   );
 }

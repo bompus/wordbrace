@@ -883,9 +883,9 @@ describe("the engine", () => {
       const papers = Array.from({ length: count }, () => "a&b");
       const values = { students: Array.from({ length: 30 }, () => ({ name: "x", papers })) };
       let made = 0;
-      const { rendered } = renderLong(source, steps, setup, values, (step, how) => {
+      const { rendered } = renderLong(source, steps, setup, values, (step, how, isInAddress) => {
         made++;
-        return makeLongList(step, how);
+        return makeLongList(step, how, isInAddress);
       });
       expect(made).toBe(wanted);
       expect(rendered).toEqual(renderOrdinary(source, steps, setup, values));

@@ -38,9 +38,9 @@ export function makeFast(
   if (steps.some(writesList)) {
     return undefined;
   }
-  const maker = new Maker(setup);
+  const maker = new Maker(setup, false);
   const write = maker.block(steps, 0);
-  const { hasInnerList } = maker;
+  const { hasInnerList, isInAddress } = maker;
   const { output } = setup;
   return (values) => {
     const state: State = {
@@ -53,11 +53,12 @@ export function makeFast(
     };
     try {
       const out = write(state, undefined, "");
-      if (output === "url") {
-        return endAddress(state, out);
+      if (output === "url" || isInAddress) {
+        const all = endAddress(state, out);
+        leaveOver(setup.maxOutput, all);
+        return all;
       }
-      const all = together(state, out);
-      return output === "line" ? all.replace(NOT_IN_A_LINE, " ") : all;
+      return output === "line" ? out.replace(NOT_IN_A_LINE, " ") : out;
     } catch (error) {
       if (error !== LEAVE) {
         throw error;
@@ -68,11 +69,11 @@ export function makeFast(
 }
 
 /** Functions for one list, for the ordinary renderer. */
-export const makeLongList: MakeList = (step, setup) => {
+export const makeLongList: MakeList = (step, setup, isInAddress) => {
   if (writesList(step)) {
     return undefined;
   }
-  const write = new Maker(setup).items(step);
+  const write = new Maker(setup, isInAddress).items(step);
   return (items, run, out) => {
     const { slots, steps, held, hasPart, isLoose } = run;
     const state: State = { values: slots[0], slots, steps, held, hasPart, isLoose };
@@ -96,13 +97,6 @@ function endAddress(state: State, out: string): string {
   if (state.hasPart && state.isLoose && !staysInPlace(out)) {
     throw LEAVE;
   }
-  state.hasPart = false;
-  state.isLoose = false;
-  return together(state, out);
-}
-
-/** Puts an address behind the text before it. */
-function together(state: State, out: string): string {
   const all = state.held + out;
   state.held = "";
   return all;
@@ -112,18 +106,31 @@ function together(state: State, out: string): string {
 const NONE: unknown[] = [];
 
 /** Asked before a value is read: when the text is too long already, nothing of the host may run any more. */
-function leaveOver(state: State, room: number, out: string): void {
-  if (state.held.length + out.length > room) {
+function leaveOver(room: number, out: string): void {
+  if (out.length > room) {
     throw LEAVE;
   }
 }
 
+/** Counts the text before an address too, for a part that stands in one. Other parts do not have to ask for it. */
+const inAddress =
+  (part: Part, room: number): Part =>
+  (state, item, out) => {
+    if (state.held.length + out.length > room) {
+      throw LEAVE;
+    }
+    return part(state, item, out);
+  };
+
 class Maker {
   private readonly setup: Setup;
   hasInnerList = false;
+  /** Whether the next step stands in an address. The checker makes sure that all ways through a block agree. */
+  isInAddress: boolean;
 
-  constructor(setup: Setup) {
+  constructor(setup: Setup, isInAddress: boolean) {
     this.setup = setup;
+    this.isInAddress = isInAddress;
   }
 
   /** `depth` is the number of lists around these steps. */
@@ -150,12 +157,20 @@ class Maker {
         throw LEAVE;
       }
       const all = write(state, item, out) + after;
-      leaveOver(state, maxOutput, all);
+      leaveOver(maxOutput, all);
       return all;
     };
   }
 
   private part(step: Exclude<Step, StepOf<"text">>, before: string, depth: number): Part {
+    const { isInAddress } = this;
+    const part = this.partOf(step, before, depth);
+    return isInAddress && (step.type === "value" || step.type === "if" || step.type === "each")
+      ? inAddress(part, this.setup.maxOutput - before.length)
+      : part;
+  }
+
+  private partOf(step: Exclude<Step, StepOf<"text">>, before: string, depth: number): Part {
     switch (step.type) {
       case "value":
         return this.value(step, before, depth);
@@ -164,8 +179,11 @@ class Maker {
       case "each":
         return this.repeat(step, before, depth);
       case "address-start":
+        this.isInAddress = true;
         return (state, _item, out) => {
-          state.held += out + before;
+          state.held = out + before;
+          state.hasPart = false;
+          state.isLoose = false;
           return "";
         };
       case "slash":
@@ -183,6 +201,7 @@ class Maker {
           return out + before;
         };
       case "address-end":
+        this.isInAddress = false;
         return (state, _item, out) => endAddress(state, out + before);
     }
   }
@@ -204,7 +223,7 @@ class Maker {
       const read = reader(first, depth);
       if (first.shape.kind === "number") {
         return (state, item, out) => {
-          leaveOver(state, room, out);
+          leaveOver(room, out);
           const value = read(state, item);
           if (typeof value !== "number" || !Number.isFinite(value)) {
             throw LEAVE;
@@ -214,13 +233,9 @@ class Maker {
       }
       const wrap = writing === "text" || this.setup.output !== "html" ? asIs : escapeHtml;
       return (state, item, out) => {
-        leaveOver(state, room, out);
+        leaveOver(room, out);
         const value = read(state, item);
-        if (
-          typeof value !== "string" ||
-          value === "" ||
-          state.held.length + out.length + value.length > room
-        ) {
+        if (typeof value !== "string" || value === "" || out.length + value.length > room) {
           throw LEAVE;
         }
         return `${out}${before}${wrap(value)}`;
@@ -235,7 +250,7 @@ class Maker {
     const isLeft = this.setup.missing === "empty";
     const hasBreaks = format === "lines" && writing === "html";
     return (state, item, out) => {
-      leaveOver(state, room, out);
+      leaveOver(room, out);
       if (writing === "address-part") {
         state.hasPart = true;
       }
@@ -245,7 +260,7 @@ class Maker {
         }
         const text = choices[index]!(state, item);
         if (text !== null) {
-          if (state.held.length + out.length + text.length > room) {
+          if (out.length + text.length > room) {
             throw LEAVE;
           }
           const written = wrap(state, text, parts[index]);
@@ -310,17 +325,22 @@ class Maker {
   private choose(step: StepOf<"if">, before: string, depth: number): Part {
     const { maxSteps, maxOutput } = this.setup;
     const room = maxOutput - before.length;
-    const branches = step.branches.map(({ access, not, is, body }) => ({
-      not,
-      is,
-      weight: weightOf(is),
-      shape: access.shape,
-      read: reader(access, depth),
-      write: this.block(body, depth),
-    }));
+    const { isInAddress } = this;
+    const branches = step.branches.map(({ access, not, is, body }) => {
+      this.isInAddress = isInAddress;
+      return {
+        not,
+        is,
+        weight: weightOf(is),
+        shape: access.shape,
+        read: reader(access, depth),
+        write: this.block(body, depth),
+      };
+    });
+    this.isInAddress = isInAddress;
     const otherwise = this.block(step.otherwise, depth);
     return (state, item, out) => {
-      leaveOver(state, room, out);
+      leaveOver(room, out);
       for (let index = 0; index < branches.length; index++) {
         const branch = branches[index]!;
         state.steps += branch.weight;
@@ -348,7 +368,7 @@ class Maker {
     const mayBeMissing = shape.optional || this.setup.missing === "empty";
     this.hasInnerList ||= depth > 0;
     return (state, item, out) => {
-      leaveOver(state, room, out);
+      leaveOver(room, out);
       const list = read(state, item);
       const all = out + before;
       if (!Array.isArray(list) || list.length === 0) {
