@@ -1,5 +1,6 @@
 // Renders one case many times, for scripts/count.ts, which counts the instructions of this process. Runs in Bun and in
-// Node, with the dist/ of any version: `<dist> <case> <first|again|built> <renders>`.
+// Node, with the dist/ of any version: `<dist> <case> <first|again|built> <renders>`. With 0 renders, it does only
+// what comes before them.
 import { rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { toModule as ToModule } from "../src/build.ts";
@@ -124,6 +125,6 @@ for (let part = 0; part < 100; part++) {
     setTimeout(resolve, 0);
   });
 }
-if (used === 0) {
+if (used === 0 && Number(renders) > 0) {
   throw new Error("nothing was rendered");
 }

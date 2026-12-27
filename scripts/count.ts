@@ -101,19 +101,31 @@ try {
     Object.entries(RENDERS).flatMap(([name, renders]) =>
       MODES.map((mode, index) => ({
         key: `${runtime}, ${name}, ${mode}`,
-        command: (dist: string) => [...start, one, dist, name, mode, String(renders[index])],
-        before: [] as number[],
-        now: [] as number[],
+        command: (dist: string, isEmpty: boolean) => [
+          ...start,
+          one,
+          dist,
+          name,
+          mode,
+          isEmpty ? "0" : String(renders[index]),
+        ],
+        before: { all: [] as number[], start: [] as number[] },
+        now: { all: [] as number[], start: [] as number[] },
       })),
     ),
   );
   const measure = async (some: typeof cases, runs: number): Promise<void> => {
     const jobs = Array.from({ length: runs }, () =>
-      some.flatMap((it) => (["before", "now"] as const).map((side) => ({ it, side }))),
+      some.flatMap((it) =>
+        (["before", "now"] as const).flatMap((side) =>
+          (["all", "start"] as const).map((part) => ({ it, side, part })),
+        ),
+      ),
     ).flat();
     const worker = async (core: number): Promise<void> => {
       for (let job = jobs.shift(); job !== undefined; job = jobs.shift()) {
-        job.it[job.side].push(await count(job.it.command(dists[job.side]), core));
+        const { it, side, part } = job;
+        it[side][part].push(await count(it.command(dists[side], part === "start"), core));
       }
     };
     await Promise.all(cores.map(worker));
@@ -122,12 +134,16 @@ try {
   // Under the tag that they were accepted against, so that they end with the next release.
   const byTag: Readonly<Record<string, Readonly<Record<string, number>>>> = accepted;
   const limits = byTag[tag] ?? {};
+  /** The renders alone: starting the runtime and making the template is left out. */
+  const rendersIn = ({ all, start }: (typeof cases)[number]["now"]): number[] =>
+    all.map((one) => one - Math.min(...start));
   const changeOf = ({ before, now }: (typeof cases)[number]): number =>
-    Math.min(...now) / Math.min(...before) - 1;
+    Math.min(...rendersIn(now)) / Math.min(...rendersIn(before)) - 1;
   // Node compiles the same code in one of two ways now and then, up to 7% apart, so every run has to be over every run
   // of the last release.
   const isSlower = (it: (typeof cases)[number]): boolean =>
-    changeOf(it) > (limits[it.key] ?? LIMIT) && Math.min(...it.now) > Math.max(...it.before);
+    changeOf(it) > (limits[it.key] ?? LIMIT) &&
+    Math.min(...rendersIn(it.now)) > Math.max(...rendersIn(it.before));
   await measure(cases, RUNS);
   await measure(cases.filter(isSlower), MORE_RUNS);
 
