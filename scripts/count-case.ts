@@ -21,6 +21,7 @@ const each = (row: string): string => `{{each row in rows}}${row}{{/each}}`;
 const item = each("<li>{{row.name}}: grade {{row.grade}}</li>");
 const CASES = {
   title: { output: "text", text: "{{first_name}} at {{school}}", rows: 0 },
+  fallback: { output: "text", text: 'Hello {{nickname or "there"}}', rows: 0 },
   address: { output: "url", text: "https://school.example/s/{{id}}/edit", rows: 0 },
   link: { output: "html", text: '<a href="{{site}}">Open</a>', rows: 0 },
   date: { output: "text", text: '{{start as "long date"}}', rows: 0 },
@@ -29,6 +30,7 @@ const CASES = {
     text: "<p>Hello {{nickname or first_name}},</p>{{if approved}}<p>Confirmed.</p>{{else}}<p>Waiting.</p>{{/if}}<p>{{school}}</p>",
     rows: 0,
   },
+  "empty fallback": { output: "text", text: 'Hello {{nickname or ""}}', rows: 0 },
   designed: {
     output: "html",
     text: mail('<a href="https://school.example/s/{{id}}/edit" style="color:#fff">Open</a>'),

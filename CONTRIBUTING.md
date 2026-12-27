@@ -23,7 +23,7 @@ bun run check
    with the types.
 
 A pull request that changes `src/` also gets the check "No more work than in the last release". It counts the processor
-instructions of 11 templates in Bun and Node, and fails when one needs over 3% more than in the last release. On Linux with
+instructions of 12 templates in Bun and Node, and fails when one needs over 3% more than in the last release. On Linux with
 `perf`, `bun run count` does the same in about half a minute. Fewer instructions are mostly, but not always, less time: a
 claim about speed still needs the benchmark.
 

@@ -14,10 +14,12 @@ const MODES = ["first", "again", "built"] as const;
 /** Renders of each case, so that a run takes about half a second. */
 const RENDERS: Readonly<Record<string, readonly [number, number, number]>> = {
   title: [200_000, 800_000, 1_000_000],
+  fallback: [100_000, 1_000_000, 1_000_000],
   address: [400_000, 1_000_000, 1_000_000],
   link: [60_000, 400_000, 400_000],
   date: [50_000, 150_000, 150_000],
   condition: [25_000, 300_000, 400_000],
+  "empty fallback": [200_000, 800_000, 1_000_000],
   designed: [8000, 100_000, 150_000],
   "10 items": [20_000, 80_000, 100_000],
   "1,000 items": [800, 800, 1000],

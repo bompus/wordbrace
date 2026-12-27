@@ -909,6 +909,39 @@ describe("the engine", () => {
     expect(written).toBe(1);
   });
 
+  test.each([
+    ['{{first_name as "count"}}{{nickname or ""}}', "x"],
+    ['{{first_name as "count"}}{{if approved}}{{nickname or ""}}{{/if}}', "x"],
+    ['{{first_name as "count"}}{{each s in students}}{{s.note or ""}}{{/each}}', "x"],
+    [
+      '{{first_name as "count"}}{{each s in students}}{{s.name}}{{s.note or ""}}{{/each}}',
+      `x${"a".repeat(60)}`,
+    ],
+  ])("an empty fallback does not make other work run twice: %s", (source, text) => {
+    let written = 0;
+    const optional = { kind: "text", optional: true } as const;
+    const template = templates({
+      names: {
+        first_name: "text",
+        nickname: optional,
+        approved: "yes-no",
+        students: { list: { name: "text", note: optional } },
+      },
+      output: "html",
+      locale: "en-US",
+      timeZone: "UTC",
+      formats: { count: { for: "text", write: (value: string) => (written++, value) } },
+    }).compile(source);
+    const students = Array.from({ length: 60 }, () => ({ name: "a" }));
+    for (let use = 1; use < 10; use++) {
+      expect(template.render({ first_name: "x", approved: true, students })).toEqual({
+        ok: true,
+        text,
+      });
+      expect(written).toBe(use);
+    }
+  });
+
   test("nothing of the host runs more than twice in one render", () => {
     const names = {
       first_name: "text",

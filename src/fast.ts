@@ -207,6 +207,7 @@ class Maker {
     let before = "";
     // Every value and every list is a step whenever this block runs. Conditions are counted when they are asked.
     let count = 0;
+    const isAlone = steps.filter((step) => step.type !== "text").length === 1;
     for (let index = 0; index < steps.length; index++) {
       const step = steps[index]!;
       if (step.type === "text") {
@@ -230,7 +231,7 @@ class Maker {
         continue;
       }
       count += step.type === "value" || step.type === "each" ? 1 : 0;
-      parts.push(this.part(step, before, depth));
+      parts.push(this.part(step, before, depth, isAlone));
       before = "";
     }
     const after = before;
@@ -253,17 +254,31 @@ class Maker {
     };
   }
 
-  private part(step: Exclude<Step, StepOf<"text">>, before: string, depth: number): Part {
+  /** `isAlone` says that the block has no other tag. */
+  private part(
+    step: Exclude<Step, StepOf<"text">>,
+    before: string,
+    depth: number,
+    isAlone: boolean,
+  ): Part {
     const { isInAddress } = this;
-    const part = this.partOf(step, before, depth);
+    const part = this.partOf(step, before, depth, isAlone);
     return isInAddress && (step.type === "value" || step.type === "if" || step.type === "each")
       ? inAddress(part, this.setup.maxOutput - before.length)
       : part;
   }
 
-  private partOf(step: Exclude<Step, StepOf<"text">>, before: string, depth: number): Part {
+  private partOf(
+    step: Exclude<Step, StepOf<"text">>,
+    before: string,
+    depth: number,
+    isAlone: boolean,
+  ): Part {
     switch (step.type) {
       case "value":
+        if (isAlone && this.setup.missing === "report" && isTextOrOther(step)) {
+          return this.textOrOther(step, before, depth);
+        }
         return this.value(step, before, depth);
       case "if":
         return this.choose(step, before, depth);
@@ -301,9 +316,9 @@ class Maker {
     const { maxSteps } = this.setup;
     const room = this.setup.maxOutput - before.length;
     const { parts, writing, format } = step;
-    const [first] = parts;
+    const [first, second] = parts;
     if (
-      parts.length === 1 &&
+      (parts.length === 1 || isTextOrOther(step)) &&
       typeof first === "object" &&
       format === undefined &&
       writing !== "address-part" &&
@@ -312,10 +327,16 @@ class Maker {
     ) {
       // The most common tags.
       const read = reader(first, depth);
+      const own = ownName(first, depth);
       if (first.shape.kind === "number") {
         return (state, item, out) => {
           leaveOver(room, out);
-          const value = read(state, item);
+          const value =
+            own === undefined
+              ? read(state, item)
+              : Object.hasOwn(item as object, own)
+                ? (item as Values)[own]
+                : undefined;
           if (typeof value !== "number" || !Number.isFinite(value)) {
             throw LEAVE;
           }
@@ -323,9 +344,24 @@ class Maker {
         };
       }
       const wrap = writing === "text" || this.setup.output !== "html" ? asIs : escapeHtml;
+      // Beside other tags, a text with a fallback has the same function as one without. A Worker is slower when one place
+      // calls more kinds of functions.
+      const hasOther = second !== undefined;
+      const other = typeof second === "object" ? reader(second, depth) : undefined;
       return (state, item, out) => {
         leaveOver(room, out);
-        const value = read(state, item);
+        let value =
+          own === undefined
+            ? read(state, item)
+            : Object.hasOwn(item as object, own)
+              ? (item as Values)[own]
+              : undefined;
+        if (hasOther && (value === "" || value === undefined || value === null)) {
+          if (++state.steps > maxSteps) {
+            throw LEAVE;
+          }
+          value = other === undefined ? second : other(state, item);
+        }
         if (typeof value !== "string" || value === "" || out.length + value.length > room) {
           throw LEAVE;
         }
@@ -411,6 +447,31 @@ class Maker {
         throw LEAVE;
       }
       return `${out}${head}${written}`;
+    };
+  }
+
+  /** The only tag of a block: a text, and another text or a fixed one when it is missing. */
+  private textOrOther(step: TextOrOther, before: string, depth: number): Part {
+    const { maxSteps, maxOutput, output } = this.setup;
+    const { parts, writing } = step;
+    const [first, second] = parts;
+    const room = maxOutput - before.length;
+    const read = reader(first, depth);
+    const other = typeof second === "object" ? reader(second, depth) : () => second;
+    const wrap = writing === "text" || output !== "html" ? asIs : escapeHtml;
+    return (state, item, out) => {
+      leaveOver(room, out);
+      let text = read(state, item);
+      if (text === "" || text === undefined || text === null) {
+        if (++state.steps > maxSteps) {
+          throw LEAVE;
+        }
+        text = other(state, item);
+      }
+      if (typeof text !== "string" || text === "" || out.length + text.length > room) {
+        throw LEAVE;
+      }
+      return `${out}${before}${wrap(text)}`;
     };
   }
 
@@ -552,6 +613,22 @@ class Maker {
   }
 }
 
+type TextOrOther = StepOf<"value"> & { readonly parts: readonly [Access, Access | string] };
+
+/** The most common fallback. An empty one is left to `choices`, because in the others an empty text is a missing one. */
+function isTextOrOther(step: StepOf<"value">): step is TextOrOther {
+  const [first, second] = step.parts;
+  return (
+    step.parts.length === 2 &&
+    typeof first === "object" &&
+    first.shape.kind === "text" &&
+    second !== "" &&
+    (typeof second === "string" || second?.shape.kind === "text") &&
+    step.format === undefined &&
+    (step.writing === "text" || step.writing === "html")
+  );
+}
+
 const holdsList = (step: Step): boolean =>
   step.type === "each" ||
   (step.type === "if" &&
@@ -586,6 +663,17 @@ function inOrder(parts: readonly Part[]): Part {
   return three === undefined
     ? (state, item, out) => two(state, item, one(state, item, out))
     : (state, item, out) => three(state, item, two(state, item, one(state, item, out)));
+}
+
+/**
+ * The name to read when a value is one of the innermost list's item. The list looked at the item: it is an object. The
+ * most common tags read it in their own function, because Node.js does not always put a small function into its caller.
+ * With one shared function for it, a list in Node.js took about 10% longer.
+ */
+function ownName({ slot, path, counted }: Access, depth: number): string | undefined {
+  return slot > 0 && slot === depth && path.length === 1 && counted === undefined
+    ? path[0]
+    : undefined;
 }
 
 function reader(
