@@ -60,11 +60,22 @@ export function endAddress(steps: Step[], span: Span): void {
   }
 }
 
-/** Whether all that was written of the address so far can be a "/". Not when it starts here with any other text. */
+/**
+ * Whether all that was written of the address so far can be a "/". Not when it starts here with any other text, unless a
+ * block behind that ends the address and starts another one.
+ */
 function canBeSlash(steps: readonly Step[]): boolean {
-  const start = steps.findLastIndex((step) => step.type === "address-start");
-  const first = steps[start + 1];
-  return start === -1 || (first !== undefined && (first.type !== "text" || first.text === "/"));
+  for (let at = steps.length - 1; at >= 0; at--) {
+    const { type } = steps[at]!;
+    if (type === "if" || type === "each") {
+      return true;
+    }
+    if (type === "address-start") {
+      const first = steps[at + 1];
+      return first !== undefined && (first.type !== "text" || first.text === "/");
+    }
+  }
+  return true;
 }
 
 /** Adds fixed text of an address, and what it can do to the values beside it. */

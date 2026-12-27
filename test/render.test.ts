@@ -545,6 +545,33 @@ describe("HTML and addresses", () => {
     }
   });
 
+  test.each([
+    ['<a href="/{{if approved}}"><img src="/a.png">{{else}}{{first_name}}/x">go</a>{{/if}}', ".."],
+    ['<a href="/{{if approved}}"><img src="/a.png">{{else}}{{first_name}}">go</a>{{/if}}', ".."],
+    ['<a href="/s{{if waiting}}"><a href="/{{else}}x{{/if}}/evil.example">go</a>', "x"],
+    ['<a href="/s{{each p in papers}}"><a href="/{{/each}}/{{first_name}}">go</a>', "x"],
+  ])("a block that ends an address does not hide where one leads: %s", (source, first_name) => {
+    const values = { approved: false, waiting: true, papers: ["a"], first_name };
+    const page = engine("html").compile(source);
+    for (let use = 0; use < 6; use++) {
+      const { problems } = page.render(values);
+      expect(problems?.map((one: any) => one.message)).toEqual([
+        "With these values, the address would lead somewhere else.",
+      ]);
+    }
+  });
+
+  test("the text before an address stays when a branch before had an address of its own", () => {
+    const source =
+      '<a href="/{{if approved}}"><img src="/a.png">{{else}}{{first_name}}">go</a>{{/if}}<a href="/{{first_name}}">';
+    const page = engine("html").compile(source);
+    for (let use = 0; use < 6; use++) {
+      expect(page.render({ approved: false, first_name: "ok" }).text).toBe(
+        '<a href="/ok">go</a><a href="/ok">',
+      );
+    }
+  });
+
   test("a path that does not start with / can go up behind an empty block", () => {
     const page = engine("html").compile('<a href="x{{if approved}}{{/if}}/../p">');
     for (let use = 0; use < 6; use++) {

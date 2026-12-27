@@ -40,6 +40,8 @@ export interface Place {
   readonly filled: boolean;
   /** For an address: where in the template it has something that a browser reads as something else, or -1. */
   readonly odd: number;
+  /** For an address: whether it has a step for its start. One that goes on behind a block always has. */
+  readonly isMarked: boolean;
 }
 
 /** Stands for any start of an address that decides where it goes. */
@@ -55,6 +57,7 @@ const NOWHERE: Place = {
   opened: 0,
   filled: false,
   odd: -1,
+  isMarked: false,
 };
 
 /**
@@ -76,7 +79,7 @@ export const startsForeign = (before: Place, now: Place): boolean =>
   (before.tag === "svg" || before.tag === "math") && now.at === "text" && now.tag === "";
 
 export const TEXT = NOWHERE;
-export const ADDRESS: Place = { ...NOWHERE, at: "address" };
+export const ADDRESS: Place = { ...NOWHERE, at: "address", isMarked: true };
 
 /** The elements with text in them that is not HTML. In the last two, a value is still only text. */
 const RAW: ReadonlySet<string> = new Set([

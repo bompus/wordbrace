@@ -180,8 +180,6 @@ class Checker {
   private readonly withBreaks: Span[] = [];
   /** Where in the template the address starts that is being read. */
   private addressAt = 0;
-  /** Whether that address has a step for its start. One that goes on behind this block always has. */
-  private isMarked = false;
   /** The address that was refused last for what is odd in it. */
   private refusedAt = -1;
   /** How many addresses ended so far. */
@@ -340,18 +338,19 @@ class Checker {
         this.addressAt = node.start + at;
         this.lookForOdd(node, at);
         // Nothing has to be looked at while rendering when all of the address is fixed text or one value.
-        this.isMarked =
+        const isMarked =
           at < node.text.length
             ? !node.text.includes(this.place.quote, at)
             : later?.type !== "text" || !this.endsAddress(later.text);
-        if (this.isMarked) {
+        if (isMarked) {
+          this.place = { ...this.place, isMarked };
           addText(steps, node.text.slice(from, at));
           steps.push({ type: "address-start" });
           from = at;
         }
       } else if (before === "address" && this.place.at !== "address") {
         this.ended++;
-        if (this.isMarked) {
+        if (place.isMarked) {
           // Without the quote that ends it.
           addAddress(steps, node.text.slice(from, at - 1));
           endAddress(steps, { start: this.addressAt, end: node.start + at - 1 });
@@ -359,7 +358,7 @@ class Checker {
         }
       }
     }
-    if (this.place.at === "address" && (this.isMarked || this.rules.output === "url")) {
+    if (this.place.isMarked) {
       addAddress(steps, node.text.slice(from));
     } else if (from < node.text.length) {
       addText(steps, node.text.slice(from));

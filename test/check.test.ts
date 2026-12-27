@@ -592,6 +592,8 @@ describe("places in HTML", () => {
     expect(types('<a href="/.{{grade}}">')).toContain("address-end");
     expect(types('<a href="/{{first_name}}/x">')).toContain("slash");
     expect(types('<a href="/s/{{first_name}}/x">')).not.toContain("slash");
+    // The block can start another address, which is only "/".
+    expect(types('<a href="/s{{if approved}}"><a href="/{{/if}}/x">')).toContain("slash");
   });
 
   const writings = (steps: readonly Step[]): string[] =>
