@@ -35,6 +35,25 @@ export interface Span {
   readonly end: number;
 }
 
+/** Where each line of the text starts that had the last problem. A text can have many problems, and many lines. */
+let lines: { readonly source: string; readonly starts: readonly number[] } | undefined;
+
+/** Called when the problems of a text are complete. */
+export function forgetLines(): void {
+  lines = undefined;
+}
+
+function startsOf(source: string): readonly number[] {
+  if (lines?.source !== source) {
+    const starts = [0];
+    for (const found of source.matchAll(/\r\n|[\r\n]/g)) {
+      starts.push(found.index + found[0].length);
+    }
+    lines = { source, starts };
+  }
+  return lines.starts;
+}
+
 /** Works out lines and columns only when there is something to report. */
 export function problemAt(
   source: string,
@@ -43,12 +62,18 @@ export function problemAt(
   message: string,
   more: { readonly name?: string; readonly suggestion?: string } = {},
 ): Problem {
+  const starts = startsOf(source);
+  // The last line that starts at or before the problem.
   let line = 1;
-  let lineStart = 0;
-  for (const found of source.slice(0, span.start).matchAll(/\r\n|[\r\n]/g)) {
-    line++;
-    lineStart = found.index + found[0].length;
+  for (let end = starts.length; line < end;) {
+    const middle = (line + end) >> 1;
+    if (starts[middle]! <= span.start) {
+      line = middle + 1;
+    } else {
+      end = middle;
+    }
   }
+  const lineStart = starts[line - 1]!;
   const column = span.start - lineStart + 1;
   const { start, end } = span;
   return { code, message, start, line, column, length: end - start, ...more };

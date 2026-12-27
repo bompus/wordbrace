@@ -452,6 +452,19 @@ describe("ten times as long takes about ten times as long", () => {
     };
     expect(growth(branches(1500), branches(15_000))).toBeLessThan(FAIR);
   });
+
+  test("many texts that a choice with many texts never has", () => {
+    const known = readNames({
+      size: { kind: "choice", of: Array.from({ length: 600 }, (_, index) => `size ${index}`) },
+    });
+    const wrong = (count: number) => () => {
+      const source = `{{if size is "x"${' or "x"'.repeat(count)}}}{{/if}}`;
+      const more = { names: known, maxSource: 1_000_000 };
+      expect(check(source, rules("text", more)).mistakes).toHaveLength(100);
+    };
+    // The first hundred take most of the time.
+    expect(growth(wrong(200), wrong(20_000))).toBeLessThan(FAIR);
+  });
 });
 
 test("nobody looks for a suggestion behind the last mistake", () => {
@@ -813,9 +826,39 @@ describe("places in HTML", () => {
   });
 });
 
+test("the lines of a template that is too long are not looked for", () => {
+  const source = "\n".repeat(5_000_000);
+  const times = Array.from({ length: 5 }, () => {
+    const start = performance.now();
+    expect(check(source, rules("text")).mistakes).toEqual([
+      {
+        code: "too-much",
+        message: "This template has more than 100000 characters.",
+        start: 0,
+        line: 1,
+        column: 1,
+        length: 0,
+      },
+    ]);
+    return performance.now() - start;
+  });
+  // Reading them takes over 100 ms.
+  expect(Math.min(...times)).toBeLessThan(10);
+});
+
 test("a template that is too long is not read", () => {
   const { mistakes: found } = check("x".repeat(11), rules("text", { maxSource: 10 }));
   expect(found.map((one) => one.code)).toEqual(["too-much"]);
+});
+
+test("a mistake has its line and column in a text with all kinds of line breaks", () => {
+  const { mistakes: found } = check("a\r\nb {{x}}\r{{y}}\n\n  {{z}}{{q}}", rules("text"));
+  expect(found.map(({ line, column }) => [line, column])).toEqual([
+    [2, 5],
+    [3, 3],
+    [5, 5],
+    [5, 10],
+  ]);
 });
 
 test("a long template with nothing right in it is checked quickly", () => {

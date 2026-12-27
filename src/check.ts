@@ -2,7 +2,7 @@ import { decidesPlace, isLink, oddIn } from "./address.ts";
 import type { Filled } from "./filled.ts";
 import { isFilled, optionalAround, withFilled } from "./filled.ts";
 import type { Formats } from "./formats.ts";
-import type { Kind, Shape } from "./names.ts";
+import type { Shape } from "./names.ts";
 import { namesIn } from "./names.ts";
 import { parse } from "./parse.ts";
 import type { Place } from "./place.ts";
@@ -19,12 +19,13 @@ import {
   startsForeign,
 } from "./place.ts";
 import type { Problem, ProblemCode, Span } from "./problem.ts";
-import { problemAt } from "./problem.ts";
+import { forgetLines, problemAt } from "./problem.ts";
 import { MOST_PROBLEMS } from "./scan.ts";
 import { addAddress, addText, endAddress } from "./steps.ts";
 import { closest } from "./suggest.ts";
 import type { Condition, NameRef, Node, NumberRef, Operand, Quoted } from "./tree.ts";
 import type { Compared } from "./values.ts";
+import { FORMAT_WORDS, KIND_WORDS, itemOf, quoted } from "./words.ts";
 
 export type Output = "text" | "line" | "html" | "url";
 
@@ -98,45 +99,18 @@ export function check(source: string, rules: Rules): Checked {
   const mistakes: Problem[] = [];
   if (source.length > rules.maxSource) {
     const message = `This template has more than ${rules.maxSource} characters.`;
-    mistakes.push(problemAt(source, { start: 0, end: 0 }, "too-much", message));
+    // Without the source: it would be read for its lines.
+    mistakes.push(problemAt("", { start: 0, end: 0 }, "too-much", message));
     return { steps: [], uses: [], mistakes, warnings: [] };
   }
   const nodes = parse(source, rules.maxDepth, mistakes);
-  return new Checker(source, rules, mistakes).check(nodes);
+  const checked = new Checker(source, rules, mistakes).check(nodes);
+  forgetLines();
+  return checked;
 }
-
-const KIND_WORDS: Readonly<Record<Shape["kind"], string>> = {
-  text: "text",
-  number: "a number",
-  "yes-no": "yes or no",
-  date: "a date",
-  link: "a link",
-  html: "finished HTML",
-  choice: "a choice",
-  list: "a list",
-  group: "a group of names",
-};
-
-const FORMAT_WORDS: Readonly<Record<Kind | "list", string>> = {
-  text: "text",
-  number: "numbers",
-  "yes-no": "yes or no",
-  date: "dates",
-  link: "links",
-  html: "finished HTML",
-  list: "lists of text or numbers",
-};
 
 /** The text itself, without its quotes, so that a suggestion can replace it. */
 const inQuotes = ({ start, end }: Span): Span => ({ start: start + 1, end: end - 1 });
-
-const quoted = (words: readonly string[]): string => words.map((word) => `"${word}"`).join(" or ");
-
-/** A name for the items of a list, for a message: "student" for "students". */
-const itemOf = (list: string): string => {
-  const word = list.split(".").at(-1) ?? "";
-  return word.length > 3 && word.endsWith("s") ? word.slice(0, -1) : "item";
-};
 
 /** What other languages call the number of items. */
 const LIKE_COUNT: ReadonlySet<string> = new Set(["length", "size"]);
@@ -909,6 +883,10 @@ class Checker {
       return this.no(is, "wrong-kind", message);
     }
     if (shape.kind === "choice" && !shape.of.includes(is.text)) {
+      if (this.mistakes.length >= MOST_PROBLEMS) {
+        // The message names all choices, and nobody would read it.
+        return false;
+      }
       const suggestion = this.closest(is.text, () => shape.of);
       const message = `"${name}" is never "${is.text}". It can be ${quoted(shape.of)}.`;
       return this.no(inQuotes(is), "wrong-choice", message, { suggestion });

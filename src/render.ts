@@ -5,7 +5,7 @@ import type { FormatContext, Formats } from "./formats.ts";
 import { isDay, needsTime } from "./formats.ts";
 import type { Shape } from "./names.ts";
 import type { Problem, ProblemCode, Span } from "./problem.ts";
-import { problemAt } from "./problem.ts";
+import { forgetLines, problemAt } from "./problem.ts";
 import { MOST_PROBLEMS } from "./scan.ts";
 import {
   NOT_A_GROUP,
@@ -265,10 +265,16 @@ function finish(run: Run, steps: readonly Step[]): Rendered {
     if (!(error instanceof Stop)) {
       throw error;
     }
-    const span = { start: 0, end: 0 };
-    return { ok: false, problems: [problemAt(source, span, "too-much", error.message)] };
+    // Without the source: it would be read for its lines, and kept.
+    return {
+      ok: false,
+      problems: [problemAt("", { start: 0, end: 0 }, "too-much", error.message)],
+    };
   } finally {
     forgetLinks();
+    if (run.problems !== undefined) {
+      forgetLines();
+    }
   }
   if (run.problems !== undefined) {
     return { ok: false, problems: [...run.problems.values()] };
