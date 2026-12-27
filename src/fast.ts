@@ -150,15 +150,21 @@ class Maker {
       before = "";
     }
     const after = before;
+    if (this.isInAddress) {
+      // The text before the address counts too.
+      parts.push((state, _item, out) => {
+        leaveOver(maxOutput - state.held.length - after.length, out);
+        return out;
+      });
+    }
     const write = inOrder(parts);
-    const { isInAddress } = this;
     return (state, item, out) => {
       state.steps += count;
       if (state.steps > maxSteps) {
         throw LEAVE;
       }
       const all = write(state, item, out) + after;
-      leaveOver(isInAddress ? maxOutput - state.held.length : maxOutput, all);
+      leaveOver(maxOutput, all);
       return all;
     };
   }
@@ -248,7 +254,6 @@ class Maker {
         : this.textOf(part, index === 0 ? format : undefined, depth),
     );
     const wrap = this.wrapper(step);
-    const { isInAddress } = this;
     const isLeft = this.setup.missing === "empty";
     const hasBreaks = format === "lines" && writing === "html";
     return (state, item, out) => {
@@ -262,7 +267,7 @@ class Maker {
         }
         const text = choices[index]!(state, item);
         if (text !== null) {
-          if (out.length + text.length > (isInAddress ? room - state.held.length : room)) {
+          if (out.length + text.length > room) {
             throw LEAVE;
           }
           const written = wrap(state, text, parts[index]);
@@ -314,6 +319,7 @@ class Maker {
         return (_state, text) => (isHtml ? escapeHtml(text) : text);
       case "address-part":
         return (state, text) => {
+          leaveOver(this.setup.maxOutput - state.held.length, text);
           if (isPlainPart(text)) {
             return text;
           }
