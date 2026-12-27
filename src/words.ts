@@ -32,3 +32,19 @@ export const itemOf = (list: string): string => {
   const word = list.split(".").at(-1) ?? "";
   return word.length > 3 && word.endsWith("s") ? word.slice(0, -1) : "item";
 };
+
+/** The most characters of one part of a message: a template can have a very long tag, and many mistakes that name it. */
+const LONGEST = 100;
+
+/** Writes a message. What is put into it, such as a tag, is cut when it is very long. */
+export function say(words: TemplateStringsArray, ...parts: readonly (string | number)[]): string {
+  let message = words[0]!;
+  for (const [index, one] of parts.entries()) {
+    const part = String(one);
+    const isLong = part.length > LONGEST;
+    // The last character that is kept can be the first half of one that takes two.
+    message += isLong ? `${part.slice(0, LONGEST).replace(/[\uD800-\uDBFF]$/, "")}…` : part;
+    message += words[index + 1]!;
+  }
+  return message;
+}

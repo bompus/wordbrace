@@ -483,6 +483,53 @@ describe("ten times as long takes about ten times as long", () => {
   });
 });
 
+describe("a template cannot make many long messages", () => {
+  const long = "x".repeat(20_000);
+  const open = `{{if first_name is "${long}"}}`;
+  test.each([
+    ["an open tag that others close", "text", `${open}${"{{/each}}{{if approved}}".repeat(200)}`],
+    ["an open tag with many {{else}}", "text", `${open}{{else}}${"{{else}}".repeat(200)}`],
+    [
+      "an item that is used behind its list",
+      "text",
+      `{{each x in${" ".repeat(20_000)}students}}{{/each}}${"{{x}}".repeat(200)}`,
+    ],
+    [
+      "a list with a long name for its items",
+      "text",
+      `{{each ${long} in students}}${`{{name}}{{${long}}}`.repeat(3)}${"{{name}}".repeat(200)}{{/each}}`,
+    ],
+    [
+      "lists that are none",
+      "text",
+      `{{each ${long} in first_name}}{{/each}}{{each first_name in${" ".repeat(20_000)}students}}{{/each}}`.repeat(
+        2,
+      ),
+    ],
+    ["the name of an attribute", "html", `<p ${long}="${"{{grade}}".repeat(200)}">`],
+    ["the name of an element", "html", `<animate${long} a="${"{{grade}}".repeat(200)}">`],
+    ["a format", "text", `{{first_name as "${long}"}}`.repeat(4)],
+  ] as const)("%s", (_, output, source) => {
+    const found = check(source, rules(output)).mistakes;
+    expect(found.length).toBeGreaterThan(2);
+    const size = found.reduce((sum, one) => sum + JSON.stringify(one).length, 0);
+    // A name or a suggestion is as long as the part that it is about, and the messages are short.
+    expect(size).toBeLessThan(source.length * 2 + 200_000);
+    expect(Math.max(...found.map((one) => one.message.length))).toBeLessThan(700);
+  });
+
+  test("a long part is cut, and a suggestion is not", () => {
+    const text = "y".repeat(150);
+    const [cut] = check(`{{if not first_name is "${text}"}}{{/if}}`, rules("text")).mistakes;
+    expect(cut?.message).toBe(`Write {{if first_name is not "${"y".repeat(99)}…}}.`);
+    const [number] = check(`{{first_name or ${"1".repeat(150)}}}`, rules("text")).mistakes;
+    expect(number?.message).toBe(`Write a number in quotes here: "${"1".repeat(99)}….`);
+    expect(number?.suggestion).toBe(`"${"1".repeat(150)}"`);
+    const [half] = check(`{{first_name as "${"z".repeat(99)}😀z"}}`, rules("text")).mistakes;
+    expect(half?.message).toBe(`There is no format "${"z".repeat(99)}…".`);
+  });
+});
+
 test("nobody looks for a suggestion behind the last mistake", () => {
   let looks = 0;
   const known = readNames(names);

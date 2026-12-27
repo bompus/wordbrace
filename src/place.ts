@@ -1,4 +1,5 @@
 import { decidesPlace } from "./address.ts";
+import { say } from "./words.ts";
 
 /**
  * Where in the output the template is. For HTML it follows the text as a browser does, only as far as is
@@ -614,7 +615,7 @@ export function refusal(place: Place): string | undefined {
       return undefined;
     case "plain":
       // In SVG, a title holds HTML, so a tag in it could be a real one.
-      return place.whole ? `No name can come after "<" inside <${place.tag}>.` : undefined;
+      return place.whole ? say`No name can come after "<" inside <${place.tag}>.` : undefined;
     case "attribute": {
       const name = place.attribute;
       if (
@@ -626,12 +627,12 @@ export function refusal(place: Place): string | undefined {
         ["meta", "param", "set"].includes(place.tag) ||
         place.tag.startsWith("animate")
       ) {
-        return `A value cannot be used in "${name}" of <${place.tag}>, because that is not safe.`;
+        return say`A value cannot be used in "${name}" of <${place.tag}>, because that is not safe.`;
       }
       return undefined;
     }
     case "raw":
-      return `Names cannot be used inside <${place.tag}>.`;
+      return say`Names cannot be used inside <${place.tag}>.`;
     case "lost":
       return "It is not certain where in the HTML this is, so no value can stand here.";
     case "comment":
@@ -639,7 +640,7 @@ export function refusal(place: Place): string | undefined {
       return "Names cannot be used inside a comment or a declaration.";
     case "before-value":
     case "bare-value":
-      return `Put quotes around the value of "${place.attribute}".`;
+      return say`Put quotes around the value of "${place.attribute}".`;
     case "open":
     case "tag-name":
     case "gap":

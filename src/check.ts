@@ -25,7 +25,7 @@ import { addAddress, addText, endAddress } from "./steps.ts";
 import { closest } from "./suggest.ts";
 import type { Condition, NameRef, Node, NumberRef, Operand, Quoted } from "./tree.ts";
 import type { Compared } from "./values.ts";
-import { FORMAT_WORDS, KIND_WORDS, itemOf, quoted } from "./words.ts";
+import { FORMAT_WORDS, KIND_WORDS, itemOf, quoted, say } from "./words.ts";
 
 export type Output = "text" | "line" | "html" | "url";
 
@@ -228,6 +228,11 @@ class Checker {
     return this.source.slice(span.start, span.end);
   }
 
+  /** For the messages of `repeat`: with a tagged template in it, Bun checks a list about 7% slower. */
+  private brief(span: Span): string {
+    return say`${this.shown(span)}`;
+  }
+
   private wrong(
     span: Span,
     code: ProblemCode,
@@ -237,7 +242,7 @@ class Checker {
     // Working out a place costs time, and nobody reads more mistakes than this.
     if (this.mistakes.length < MOST_PROBLEMS) {
       const { name, suggestion } = more ?? {};
-      const ask = suggestion === undefined ? "" : ` Did you mean "${suggestion}"?`;
+      const ask = suggestion === undefined ? "" : say` Did you mean "${suggestion}"?`;
       this.mistakes.push(
         problemAt(this.source, span, code, message + ask, {
           ...(name === undefined ? {} : { name }),
@@ -399,7 +404,7 @@ class Checker {
   ): void {
     for (const [index, part] of parts.entries()) {
       if (typeof part !== "string" && ANY_TEXT.has(part.shape.kind)) {
-        const message = `A text in "${this.place.attribute}" could ${risk}. Only a number or a choice can stand here.`;
+        const message = say`A text in "${this.place.attribute}" could ${risk}. Only a number or a choice can stand here.`;
         const span = index === 0 ? node.first : node.fallbacks[index - 1];
         this.wrong(span ?? node, "wrong-place", message);
       }
@@ -448,7 +453,7 @@ class Checker {
       const isFine = typeof part === "string" ? isLink(part) : part.shape.kind === "link";
       if (!isFine) {
         const span = [node.first, ...node.fallbacks][index] ?? node;
-        const message = `An address starts with a link or with fixed text, and ${this.shown(span)} is not a link.`;
+        const message = say`An address starts with a link or with fixed text, and ${this.shown(span)} is not a link.`;
         return this.wrong(span, "wrong-kind", message);
       }
     }
@@ -525,16 +530,16 @@ class Checker {
     switch (access.shape.kind) {
       case "list": {
         const item = itemOf(name);
-        const message = `"${name}" is a list. Use {{each ${item} in ${name}}} … {{/each}}.`;
+        const message = say`"${name}" is a list. Use {{each ${item} in ${name}}} … {{/each}}.`;
         return this.no(access, "wrong-kind", message);
       }
       case "yes-no": {
-        const message = `"${name}" is yes or no and cannot be printed. Use {{if ${name}}} … {{/if}}.`;
+        const message = say`"${name}" is yes or no and cannot be printed. Use {{if ${name}}} … {{/if}}.`;
         return this.no(access, "wrong-kind", message);
       }
       case "group": {
         const [inner] = access.shape.names.keys();
-        const message = `"${name}" is a group of names. Write one of them, such as {{${name}.${inner}}}.`;
+        const message = say`"${name}" is a group of names. Write one of them, such as {{${name}.${inner ?? ""}}}.`;
         return this.no(access, "wrong-kind", message);
       }
       case "html":
@@ -544,7 +549,7 @@ class Checker {
         return this.no(
           access,
           "wrong-place",
-          `"${name}" is finished HTML and can only stand between tags, in a template for HTML.`,
+          say`"${name}" is finished HTML and can only stand between tags, in a template for HTML.`,
         );
       case "text":
       case "number":
@@ -571,7 +576,7 @@ class Checker {
     const kind = this.rules.formats().get(format.text)?.for;
     if (kind === undefined) {
       const suggestion = this.closest(format.text, () => this.rules.formats().keys());
-      const message = `There is no format "${format.text}".`;
+      const message = say`There is no format "${format.text}".`;
       return this.no(inQuotes(format), "unknown-format", message, { suggestion });
     }
     if (typeof access === "string") {
@@ -587,7 +592,7 @@ class Checker {
       shape.kind === "list" && kind === "list"
         ? `a list of ${shape.item.kind === "group" || shape.item.kind === "list" ? `${shape.item.kind}s` : `${FORMAT_WORDS[shape.item.kind === "choice" ? "text" : shape.item.kind]}`}`
         : KIND_WORDS[shape.kind];
-    const message = `"${format.text}" is for ${FORMAT_WORDS[kind]}, and "${this.shown(first)}" is ${what}.`;
+    const message = say`"${format.text}" is for ${FORMAT_WORDS[kind]}, and "${this.shown(first)}" is ${what}.`;
     return this.no(format, "wrong-kind", message);
   }
 
@@ -606,7 +611,7 @@ class Checker {
       return;
     }
     const inner = this.source.slice(node.start + 2, node.end - 2).trim();
-    const message = `"${this.shown(last)}" can be missing. Add a fallback, such as {{${inner} or "…"}}.`;
+    const message = say`"${this.shown(last)}" can be missing. Add a fallback, such as {{${inner} or "…"}}.`;
     const { name } = last.shape;
     this.warnings.push(problemAt(this.source, last, "may-be-missing", message, { name }));
   }
@@ -623,7 +628,7 @@ class Checker {
     }
     const item = this.items[slot - 1];
     const outer = [...(item === undefined ? [] : [item.name]), ...path.slice(0, around)].join(".");
-    const message = `"${this.shown(access)}" can be missing. Put {{if ${outer}}} … {{/if}} around it.`;
+    const message = say`"${this.shown(access)}" can be missing. Put {{if ${outer}}} … {{/if}} around it.`;
     const { name } = shape;
     this.warnings.push(problemAt(this.source, access, "may-be-missing", message, { name }));
   }
@@ -689,7 +694,7 @@ class Checker {
           };
         }
         if (takesNumber && LIKE_COUNT.has(part) && !namesIn(shape.item)?.has(part)) {
-          const message = `"${shown}" is a list, and has no "${part}".`;
+          const message = say`"${shown}" is a list, and has no "${part}".`;
           const suggestion = `${shown}.count`;
           return this.wrong(ref, "unknown-name", message, { name: this.shown(ref), suggestion });
         }
@@ -705,11 +710,11 @@ class Checker {
         const outer = list === undefined ? shown : path.slice(0, listEnd).join(".");
         const [what, where] =
           list === undefined ? ["a list", ""] : [`a list in the list "${outer}"`, " around it"];
-        const message = `"${shown}" is ${what}. Use {{each ${itemOf(outer)} in ${outer}}} … {{/each}}${where}.`;
+        const message = say`"${shown}" is ${what}. Use {{each ${itemOf(outer)} in ${outer}}} … {{/each}}${where}.`;
         return this.wrong(ref, "wrong-kind", message);
       }
       if (shape.kind !== "group") {
-        const message = `"${shown}" is ${KIND_WORDS[shape.kind]}, and has no "${part}".`;
+        const message = say`"${shown}" is ${KIND_WORDS[shape.kind]}, and has no "${part}".`;
         return this.wrong(ref, "unknown-name", message);
       }
       const { names }: { readonly names: ReadonlyMap<string, Shape> } = shape;
@@ -718,7 +723,7 @@ class Checker {
         const near = this.closest(part, () => names.keys());
         const after = path.slice(index + 1);
         const suggestion = near === undefined ? undefined : [shown, near, ...after].join(".");
-        const message = `"${shown}" has no "${part}".`;
+        const message = say`"${shown}" has no "${part}".`;
         return this.wrong(ref, "unknown-name", message, { name: this.shown(ref), suggestion });
       }
       shape = next;
@@ -766,21 +771,22 @@ class Checker {
     this.allItems ??= this.collectItems(this.nodes, new Map());
     const list = this.allItems.get(head);
     if (list !== undefined) {
-      const message = `"${head}" only exists between ${list} and its {{/each}}.`;
+      const message = say`"${head}" only exists between ${list} and its {{/each}}.`;
       return this.wrong(ref, "unknown-name", message, { name });
     }
     // The innermost item first: a name without its item is the usual mistake.
     const inner = this.items.toReversed().find((item) => namesIn(item.shape)?.has(head));
     if (inner !== undefined) {
       const suggestion = `${inner.name}.${name}`;
-      return this.wrong(ref, "unknown-name", `There is no "${name}" here.`, { name, suggestion });
+      const message = say`There is no "${name}" here.`;
+      return this.wrong(ref, "unknown-name", message, { name, suggestion });
     }
     const near = this.closest(head, () => [
       ...this.rules.names.keys(),
       ...this.items.map((one) => one.name),
     ]);
     const suggestion = near === undefined ? undefined : [near, ...ref.path.slice(1)].join(".");
-    return this.wrong(ref, "unknown-name", `There is no "${name}".`, { name, suggestion });
+    return this.wrong(ref, "unknown-name", say`There is no "${name}".`, { name, suggestion });
   }
 
   // Blocks
@@ -854,7 +860,7 @@ class Checker {
       place = place && join(place, end);
     }
     if (place === undefined && !this.isBroken) {
-      const message = `The parts of ${this.shown(node)} must end in the same place in the HTML, such as all behind the same tag or quote.`;
+      const message = say`The parts of ${this.shown(node)} must end in the same place in the HTML, such as all behind the same tag or quote.`;
       this.wrong(node, "wrong-place", message);
     }
     this.place = place ?? start;
@@ -864,9 +870,8 @@ class Checker {
   private condition(when: Condition): Access | undefined {
     const access = this.find(when.name, when.is !== undefined);
     if (access?.counted !== undefined && when.is === undefined) {
-      const list = when.name.path.slice(0, -1).join(".");
-      const instead = `{{if ${when.not ? "not " : ""}${list}}}`;
-      const message = `"${this.shown(when.name)}" is always a number, and 0 is one too. Write ${instead}, or compare it with "is".`;
+      const instead = `{{if ${when.not ? "not " : ""}${when.name.path.slice(0, -1).join(".")}}}`;
+      const message = say`"${this.shown(when.name)}" is always a number, and 0 is one too. Write ${instead}, or compare it with "is".`;
       return this.wrong(when.name, "wrong-kind", message);
     }
     if (access === undefined || when.is === undefined) {
@@ -875,7 +880,7 @@ class Checker {
     const { kind } = access.shape;
     const [first] = when.is;
     if (first !== undefined && kind !== "choice" && kind !== "text" && kind !== "number") {
-      const message = `"is" compares text and numbers, and "${this.shown(when.name)}" is ${KIND_WORDS[kind]}.`;
+      const message = say`"is" compares text and numbers, and "${this.shown(when.name)}" is ${KIND_WORDS[kind]}.`;
       return this.wrong(first, "wrong-kind", message);
     }
     let isRight = true;
@@ -893,11 +898,11 @@ class Checker {
         // More digits than a number can have give Infinity, which a built template cannot hold as JSON.
         return Number.isFinite(is.value) || this.no(is, "wrong-kind", "This number is too large.");
       }
-      const message = `"${name}" is ${KIND_WORDS[shape.kind]}. Write "${this.shown(is)}", in quotes.`;
+      const message = say`"${name}" is ${KIND_WORDS[shape.kind]}. Write "${this.shown(is)}", in quotes.`;
       return this.no(is, "wrong-kind", message);
     }
     if (shape.kind === "number") {
-      const message = `"${name}" is a number. Write one without quotes, such as {{if ${name} is 1}}.`;
+      const message = say`"${name}" is a number. Write one without quotes, such as {{if ${name} is 1}}.`;
       return this.no(is, "wrong-kind", message);
     }
     if (shape.kind === "choice" && !shape.of.includes(is.text)) {
@@ -906,7 +911,7 @@ class Checker {
         return false;
       }
       const suggestion = this.closest(is.text, () => shape.of);
-      const message = `"${name}" is never "${is.text}". It can be ${quoted(shape.of)}.`;
+      const message = say`"${name}" is never "${is.text}".` + ` It can be ${quoted(shape.of)}.`;
       return this.no(inQuotes(is), "wrong-choice", message, { suggestion });
     }
     return true;
@@ -942,11 +947,11 @@ class Checker {
     const name = node.item.path[0] ?? "";
     const isTaken = this.rules.names.has(name) || this.items.some((item) => item.name === name);
     if (isTaken) {
-      const message = `"${name}" is a name already. Give the items of this list another name.`;
+      const message = `"${this.brief(node.item)}" is a name already. Give the items of this list another name.`;
       this.wrong(node.item, "wrong-kind", message);
     }
     if (access !== undefined && access.shape.kind !== "list") {
-      const message = `"${this.shown(node.list)}" is ${KIND_WORDS[access.shape.kind]}, not a list.`;
+      const message = `"${this.brief(node.list)}" is ${KIND_WORDS[access.shape.kind]}, not a list.`;
       this.wrong(node.list, "wrong-kind", message);
     } else if (access !== undefined) {
       this.warnNeeded(access);
@@ -975,7 +980,7 @@ class Checker {
     this.loopStart = loopStart;
     const again = join(asGap(start), this.place);
     if (again === undefined && !this.isBroken) {
-      const message = `Each item of ${this.shown(node)} must end in the place in the HTML where it starts.`;
+      const message = `Each item of ${this.brief(node)} must end in the place in the HTML where it starts.`;
       this.wrong(node, "wrong-place", message);
     }
     if (again === undefined) {

@@ -19,6 +19,7 @@
 - A template that ends inside an address, such as `<a href="/files/{{name}}`, looks at the address too. With `..` it is a
   `wrong-value` problem.
 - A template with many mistakes and many lines is checked in much less time.
+- A message cuts a tag or name after 100 characters. The messages for one template could have millions of characters.
 - A condition that compares with a long text counts one more step for each 1,000 characters.
 
 ## 0.2.2 - 2026-12-27

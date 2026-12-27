@@ -3,6 +3,7 @@ import { problemAt } from "./problem.ts";
 import type { Tag, Text, Token } from "./scan.ts";
 import { MOST_PROBLEMS, scan } from "./scan.ts";
 import type { Condition, NameRef, Node, NumberRef, Operand, Quoted } from "./tree.ts";
+import { say } from "./words.ts";
 
 const WORDS: ReadonlySet<string> = new Set(["if", "else", "each", "in", "as", "or", "is", "not"]);
 
@@ -175,7 +176,7 @@ class Parser {
       if (block.isCut) {
         continue;
       }
-      const message = `This ${this.shown(block)} is never closed. Add {{/${block.type}}} where it should end.`;
+      const message = say`This ${this.shown(block)} is never closed. Add {{/${block.type}}} where it should end.`;
       this.problems.push(problemAt(this.source, block, "not-closed", message));
     }
     // The checker can still look at what is in them.
@@ -287,7 +288,10 @@ class Parser {
       return;
     }
     if (block.otherwise !== undefined) {
-      this.bad(tag, `This comes after the {{else}} of ${this.shown(block)}, which must be last.`);
+      this.bad(
+        tag,
+        say`This comes after the {{else}} of ${this.shown(block)}, which must be last.`,
+      );
       return;
     }
     const body: Node[] = [];
@@ -331,7 +335,7 @@ class Parser {
     }
     if (block.type !== word) {
       const { line } = problemAt(this.source, block, "wrong-close", "");
-      const message = `This closes an "${word}", but the open block is ${this.shown(block)} from line ${line}.`;
+      const message = say`This closes an "${word}", but the open block is ${this.shown(block)} from line ${line}.`;
       const suggestion = `{{/${block.type}}}`;
       this.problems.push(problemAt(this.source, tag, "wrong-close", message, { suggestion }));
     }
@@ -399,7 +403,7 @@ class Parser {
     }
     if (not) {
       const texts = this.source.slice(first.start, last.end);
-      return this.bad(tag, `Write {{if ${this.shown(name)} is not ${texts}}}.`);
+      return this.bad(tag, say`Write {{if ${this.shown(name)} is not ${texts}}}.`);
     }
     return { name, not: isNot, is: all, start: tag.start, end: tag.end };
   }
@@ -418,12 +422,12 @@ class Parser {
       if (one?.type === "quoted" || one?.type === "number") {
         all.push(one);
       } else if (first === undefined) {
-        const message = `Write a number, or text in quotes, after "is", such as {{if ${this.shown(name)} is "paid"}}.`;
+        const message = say`Write a number, or text in quotes, after "is", such as {{if ${this.shown(name)} is "paid"}}.`;
         return this.bad(tag, message);
       } else {
         const other = first.type === "number" ? "…" : '"…"';
         const instead = `{{if ${this.shown(name)} is ${this.shown(first)} or ${other}}}`;
-        const message = `After this "or" comes only another text or number, such as ${instead}. To ask about another name, use {{else if …}}.`;
+        const message = say`After this "or" comes only another text or number, such as ${instead}. To ask about another name, use {{else if …}}.`;
         return this.bad(one ?? tokens[at - 1] ?? tag, message);
       }
       if (word === undefined) {
@@ -433,7 +437,7 @@ class Parser {
         return this.bad(word, NO_AND);
       }
       if (wordOf(word) !== "or") {
-        const message = `After ${this.shown(one)} comes nothing, or "or" with another text or number, such as {{if status is "open" or "paid"}}.`;
+        const message = say`After ${this.shown(one)} comes nothing, or "or" with another text or number, such as {{if status is "open" or "paid"}}.`;
         return this.bad(word, message);
       }
     }
@@ -478,7 +482,7 @@ class Parser {
         }
         const joined = `${this.shown(first)}_${this.shown(word)}`;
         const span = { start: first.start, end: word.end };
-        this.bad(span, `"${this.shown(span)}" is two words. A name is one word.`, joined);
+        this.bad(span, say`"${this.shown(span)}" is two words. A name is one word.`, joined);
         return;
       } else {
         this.bad(word, 'After a name comes nothing, or as "…", or a fallback with or.');
@@ -509,13 +513,13 @@ class Parser {
     if (type === "if") {
       const turned = this.turned(tag.tokens.slice(1));
       const instead = turned && `{{if ${turned}}}`;
-      this.bad(tag, `Write ${instead ?? "{{if not …}}"}.`, instead);
+      this.bad(tag, say`Write ${instead ?? "{{if not …}}"}.`, instead);
       this.start(tag, { type, when: undefined });
       return true;
     }
     if (second !== undefined && last !== undefined && ELSE_IF.has(wordOf(first) ?? "")) {
       const instead = `{{else if ${this.source.slice(second.start, last.end)}}}`;
-      this.bad(tag, `Write ${instead}.`, instead);
+      this.bad(tag, say`Write ${instead}.`, instead);
       return true;
     }
     return false;
@@ -553,11 +557,11 @@ class Parser {
     }
     if (token.type === "number") {
       const inQuotes = `"${this.shown(token)}"`;
-      return this.bad(token, `Write a number in quotes here: ${inQuotes}.`, inQuotes);
+      return this.bad(token, say`Write a number in quotes here: ${inQuotes}.`, inQuotes);
     }
     const word = wordOf(token);
     if (word !== undefined && isWord(word)) {
-      return this.bad(token, `"${word}" is a word of the language and cannot stand here.`);
+      return this.bad(token, say`"${word}" is a word of the language and cannot stand here.`);
     }
     return token;
   }

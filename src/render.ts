@@ -17,6 +17,7 @@ import {
   stateOf,
   weightOf,
 } from "./values.ts";
+import { say } from "./words.ts";
 
 export interface Setup {
   readonly output: Output;
@@ -179,22 +180,22 @@ class Run implements ListState {
 
   missing(span: Span): void {
     if (this.setup.missing === "report") {
-      this.report(span, "missing-value", `There is no value for "${this.shown(span)}".`);
+      this.report(span, "missing-value", say`There is no value for "${this.shown(span)}".`);
     }
   }
 
   wrong(access: Access, value: unknown): void {
     const message =
       value === NOT_A_GROUP
-        ? `A part of "${this.shown(access)}" is not an object.`
+        ? say`A part of "${this.shown(access)}" is not an object.`
         : value === NOT_A_LIST
-          ? `"${this.shown(access)}" counts a value that is not a list.`
-          : `The value of "${this.shown(access)}" is not ${WANTED[access.shape.kind]}.`;
+          ? say`"${this.shown(access)}" counts a value that is not a list.`
+          : say`The value of "${this.shown(access)}" is not ${WANTED[access.shape.kind]}.`;
     this.report(access, "wrong-value", message);
   }
 
   wrongItem(access: Access, item: Shape): void {
-    const message = `A value in "${this.shown(access)}" is not ${WANTED[item.kind]}.`;
+    const message = say`A value in "${this.shown(access)}" is not ${WANTED[item.kind]}.`;
     this.report(access, "wrong-value", message);
   }
 }
@@ -435,7 +436,7 @@ function writePart(
   // A date is always written with a format.
   const name = format ?? (shape.kind === "date" ? "date" : undefined);
   if (needsTime(name) && isDay(value)) {
-    run.report(access, "wrong-value", `"${run.shown(access)}" is a day without a time.`);
+    run.report(access, "wrong-value", say`"${run.shown(access)}" is a day without a time.`);
     return true;
   }
   const { formats, context } = run.setup;

@@ -54,6 +54,9 @@ function startsOf(source: string): readonly number[] {
   return lines.starts;
 }
 
+/** How many characters more than the marked part a suggestion can have. */
+const LONGEST_ADDED = 1000;
+
 /** Works out lines and columns only when there is something to report. */
 export function problemAt(
   source: string,
@@ -76,5 +79,10 @@ export function problemAt(
   const lineStart = starts[line - 1]!;
   const column = span.start - lineStart + 1;
   const { start, end } = span;
+  // A name in the template can be very long, and many mistakes can be about it.
+  if (more.suggestion !== undefined && more.suggestion.length > end - start + LONGEST_ADDED) {
+    const { suggestion: _, ...others } = more;
+    more = others;
+  }
   return { code, message, start, line, column, length: end - start, ...more };
 }

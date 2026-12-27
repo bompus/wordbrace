@@ -1,6 +1,7 @@
 import type { Problem, Span } from "./problem.ts";
 import { problemAt } from "./problem.ts";
 import type { NameRef, NumberRef, Quoted } from "./tree.ts";
+import { say } from "./words.ts";
 
 export interface Tag extends Span {
   readonly type: "tag";
@@ -220,10 +221,15 @@ function readTag(source: string, start: number, lineEnd: number, problems: Probl
   }
   const last = tokens.at(-1);
   if (problems.length === before) {
-    const after = last === undefined ? "" : ` after ${source.slice(last.start, last.end)}`;
+    const after = last === undefined ? "" : say` after ${source.slice(last.start, last.end)}`;
     const end = last?.end ?? start + 2;
     problems.push(
-      problemAt(source, { start, end }, "not-closed", `This tag is never closed. Add }}${after}.`),
+      problemAt(
+        source,
+        { start, end },
+        "not-closed",
+        say`This tag is never closed. Add }}${after}.`,
+      ),
     );
   }
   return { type: "tag", start, end: lineEnd, tokens, hasMistake: true, hasEnd: false };
