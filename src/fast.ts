@@ -3,7 +3,7 @@ import type { Access, Step } from "./check.ts";
 import { breakLines, escapeHtml } from "./escape.ts";
 import type { MakeList, Setup } from "./render.ts";
 import { NOT_IN_A_LINE, writesList } from "./render.ts";
-import { countAt, isMet, readOne, stateOf, textOf, weightOf } from "./values.ts";
+import { countAt, isMet, readOne, stateOf, textOf, weightOf, forgetLinks } from "./values.ts";
 
 /** What one render knows, besides its text. Like `ListState` in `render.ts`. */
 interface State {
@@ -64,6 +64,8 @@ export function makeFast(
         throw error;
       }
       return undefined;
+    } finally {
+      forgetLinks();
     }
   };
 }

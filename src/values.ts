@@ -1,6 +1,6 @@
 // What a value is, for all three that write templates: the ordinary renderer, the functions made while running, and
 // those of the build step.
-import { isLink } from "./address.ts";
+import { isLink, isUsualLink } from "./address.ts";
 import { isDate, isDay, needsTime } from "./formats.ts";
 import type { Shape } from "./names.ts";
 import type { Setup } from "./render.ts";
@@ -14,6 +14,29 @@ export function stateOf(shape: Shape, value: unknown): "there" | "missing" | "wr
     return "missing";
   }
   return fits(shape, value) ? "there" : "wrong";
+}
+
+/** What a render already knows about its links, so that a long one is not looked at again each time it is used. */
+let known: Map<string, boolean> | undefined;
+
+/** Called when a render ends: nothing of its values stays. */
+export function forgetLinks(): void {
+  if (known !== undefined) {
+    known = undefined;
+  }
+}
+
+function isKnownLink(value: string): boolean {
+  if (isUsualLink(value)) {
+    return true;
+  }
+  known ??= new Map();
+  let is = known.get(value);
+  if (is === undefined) {
+    is = isLink(value);
+    known.set(value, is);
+  }
+  return is;
 }
 
 function fits(shape: Shape, value: unknown): boolean {
@@ -30,7 +53,7 @@ function fits(shape: Shape, value: unknown): boolean {
     case "date":
       return isDate(value);
     case "link":
-      return typeof value === "string" && isLink(value);
+      return typeof value === "string" && isKnownLink(value);
     case "list":
       return Array.isArray(value);
     case "group":
@@ -74,9 +97,13 @@ export function countAt(from: unknown, path: readonly string[], isOptional: bool
 /** What a condition compares with: one text or number, or some of them. */
 export type Compared = string | number | readonly (string | number)[];
 
-/** How many steps a condition is: one for each text or number that it can compare with. */
-export const weightOf = (is: Compared | undefined): number =>
-  typeof is === "object" ? is.length : 1;
+/** One for each text or number that a condition can compare with, and one more for each 1,000 characters of a text. */
+export function weightOf(is: Compared | undefined): number {
+  if (typeof is === "object") {
+    return is.reduce((sum: number, one) => sum + weightOf(one), 0);
+  }
+  return typeof is === "string" ? 1 + Math.floor(is.length / 1000) : 1;
+}
 
 /** Whether a condition is true, or undefined when its value is wrong or not there and nobody can say. */
 export function isMet(shape: Shape, value: unknown, is?: Compared): boolean | undefined {

@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Security
+
+- A long link, or one with letters that are not English, is looked at once in a render, and not again each time it is
+  used. A small template could take 20 seconds with one.
+- A condition that compares with a long text counts one more step for each 1,000 characters.
+
 ## 0.2.2 - 2026-12-27
 
 ### Security

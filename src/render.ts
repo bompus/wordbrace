@@ -7,7 +7,16 @@ import type { Shape } from "./names.ts";
 import type { Problem, ProblemCode, Span } from "./problem.ts";
 import { problemAt } from "./problem.ts";
 import { MOST_PROBLEMS } from "./scan.ts";
-import { NOT_A_GROUP, NOT_A_LIST, countAt, isMet, readOne, stateOf, weightOf } from "./values.ts";
+import {
+  NOT_A_GROUP,
+  NOT_A_LIST,
+  countAt,
+  forgetLinks,
+  isMet,
+  readOne,
+  stateOf,
+  weightOf,
+} from "./values.ts";
 
 export interface Setup {
   readonly output: Output;
@@ -258,6 +267,8 @@ function finish(run: Run, steps: readonly Step[]): Rendered {
     }
     const span = { start: 0, end: 0 };
     return { ok: false, problems: [problemAt(source, span, "too-much", error.message)] };
+  } finally {
+    forgetLinks();
   }
   if (run.problems !== undefined) {
     return { ok: false, problems: [...run.problems.values()] };

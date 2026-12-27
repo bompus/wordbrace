@@ -8,7 +8,7 @@ import type { Shape } from "./names.ts";
 import type { Rendered, Setup } from "./render.ts";
 import { render } from "./render.ts";
 import type { Compared } from "./values.ts";
-import { countAt, isMet, readOne, stateOf, textOf } from "./values.ts";
+import { countAt, forgetLinks, isMet, readOne, stateOf, textOf } from "./values.ts";
 
 /** What a module holds about one template. */
 export interface Built {
@@ -44,6 +44,8 @@ export interface Tools {
   /** Whether a condition is true, and `undefined` when nobody can say. */
   readonly yes: (shape: Shape, value: unknown, is?: Compared) => boolean | undefined;
   readonly wrong: (shape: Shape, value: unknown) => boolean;
+  /** Ends a render with links in it. */
+  readonly forget: () => void;
 }
 
 /** Makes a template from what the build step wrote. */
@@ -64,6 +66,7 @@ export function built(
     text: (shape, value, format) => textOf(setup, shape, value, format),
     yes: isMet,
     wrong: (shape, value) => stateOf(shape, value) === "wrong",
+    forget: forgetLinks,
   };
   return {
     source,

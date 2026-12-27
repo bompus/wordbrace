@@ -118,13 +118,17 @@ class Writer {
     if (output === "url") {
       this.lines.push("if (hasPart && loose && !t.stays(o)) return;");
     }
+    // Only a check of a link leaves something behind.
+    const hasLinks = this.constants.some((one) => one.includes('"kind":"link"'));
     return [
       "(s0, t) => {",
+      ...(hasLinks ? ["try {"] : []),
       ...this.constants.map((one, index) => `const k${index} = ${one};`),
       leaveUnlessObject("s0"),
       "let o = '', h = '', n = 0, hasPart = false, loose = false;",
       ...this.lines,
       `return ${output === "line" ? `o${IN_A_LINE}` : this.isInAddress ? "h + o" : "o"};`,
+      ...(hasLinks ? ["} finally { t.forget(); }"] : []),
       "}",
     ].join("\n");
   }

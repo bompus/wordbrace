@@ -9,6 +9,13 @@ const HOST = /^https?:\/\/[^\s/?#\\@]{1,253}(?::\d{1,5})?(?:[/?#]|$)/i;
 /** No link up to this length can have a longer host name: "http://" and 253 characters. Counting them takes time. */
 const SHORT_LINK = 260;
 
+/** A short link with nothing but the letters, digits and signs of English. `isLink` says yes to it too. */
+const USUAL_LINK = /^https?:\/\/[\w.:-]+(?:[/?#][!-[\]-~]*)?$/;
+
+/** Whether this is one of the many links that take less time to look at than to remember. */
+export const isUsualLink = (value: string): boolean =>
+  value.length <= 100 && USUAL_LINK.test(value) && URL.canParse(value);
+
 /** An address that a value may be as a whole. */
 export function isLink(value: string): boolean {
   return (

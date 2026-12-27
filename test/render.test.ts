@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, test, spyOn } from "bun:test";
 import { isLink } from "../src/address.ts";
 import { escapeHtml, escapeInJs } from "../src/escape.ts";
 import type { Output } from "../src/index.ts";
@@ -1012,6 +1012,65 @@ describe("the engine", () => {
       }
       expect(template.render({ family: "x" }).ok).toBe(false);
     }
+  });
+
+  test("a long link is looked at once, however often it is used", () => {
+    const host = Array.from({ length: 250 }, (_, at) => String.fromCodePoint(0x4e00 + at * 71));
+    const links = [host.join(""), host.toReversed().join("")].map((one) => `https://${one}/`);
+    const names = { items: { list: "text" }, site: "link", other: "link" };
+    const template = engine("text", { names }).compile(
+      `{{each item in items}}${"{{if site}}{{/if}}{{if other}}{{/if}}".repeat(300)}{{/each}}`,
+    );
+    const items = Array.from({ length: 100 }, () => "a");
+    const start = performance.now();
+    for (let use = 0; use < 3; use++) {
+      const values = { items, site: links[0], other: links[1] };
+      expect(template.render(values)).toEqual({ ok: true, text: "" });
+      // What one render knows does not make another link right.
+      expect(template.render({ ...values, site: `${links[0]} x` }).ok).toBe(false);
+    }
+    // Looking at them each time takes more than 20 seconds.
+    expect(performance.now() - start).toBeLessThan(2000);
+  });
+
+  test("nothing of a link stays when a format throws", () => {
+    let isBroken = false;
+    const loud = {
+      for: "text",
+      write: (value: string) => {
+        if (isBroken) {
+          throw new Error("broken");
+        }
+        return value;
+      },
+    };
+    const names = { site: "link", name: "text" };
+    const template = engine("text", { names, formats: { loud } }).compile(
+      '{{site}}{{name as "loud"}}',
+    );
+    const values = { site: "mailto:ann@example.org", name: "Ann" };
+    const parsed = spyOn(URL, "canParse");
+    try {
+      for (let use = 0; use < 6; use++) {
+        isBroken = true;
+        expect(() => template.render(values)).toThrow("broken");
+        isBroken = false;
+        parsed.mockClear();
+        expect(template.render(values).ok).toBe(true);
+        expect(parsed).toHaveBeenCalledTimes(1);
+      }
+    } finally {
+      parsed.mockRestore();
+    }
+  });
+
+  test("a comparison with a long text counts its length", () => {
+    const long = "x".repeat(5000);
+    const steps = (most: number) =>
+      engine("text", { limits: { steps: most } })
+        .compile(`{{if first_name is "${long}" or "y"}}a{{/if}}`)
+        .render({ first_name: "y" }).ok;
+    expect([steps(6), steps(7)]).toEqual([false, true]);
   });
 
   test("a very wide template gets its functions without trouble", () => {

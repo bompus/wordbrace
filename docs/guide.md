@@ -215,7 +215,8 @@ stops the build. When all your templates are built, the program does not contain
 ## Limits
 
 A template can have 100,000 characters and 10 blocks inside each other. One render can run 100,000 tags and list
-items and write 1,000,000 characters. Each fallback after an `or` that is needed counts like a tag. Change them with
+items and write 1,000,000 characters. Each fallback after an `or` that is needed counts like a tag, and so do each
+1,000 characters of a text that a condition compares with. Change them with
 `limits: { source, depth, steps, output }`. A link can have 10,000 characters, and its
 host name 253. A format that you add is your own code, and these limits do not stop it. The templates that an engine
 remembers have 2,000,000 characters together at most.
