@@ -22,6 +22,14 @@ bun run check
 6. `bun run check:package`: builds the package, installs it in an empty project, and uses it in Bun, Node, `workerd` and
    with the types.
 
+A pull request that changes `src/` also gets the check "No more work than in the last release". It counts the processor
+instructions of 11 templates in Bun and Node, and fails when one needs over 3% more than in the last release. On Linux with
+`perf`, `bun run count` does the same in about half a minute. Fewer instructions are mostly, but not always, less time: a
+claim about speed still needs the benchmark.
+
+If the extra work is needed, say why in the pull request, with the time it takes, and put the case with its own limit in
+`scripts/count-accepted.json`, under the tag of the last release. It ends with the next release.
+
 ## Pull requests
 
 - Keep a change to one topic. A bug fix has a test that fails before the fix.
