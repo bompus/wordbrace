@@ -256,10 +256,9 @@ function finish(run: Run, steps: readonly Step[]): Rendered {
   const { source, setup } = run;
   try {
     writeAll(run, steps);
-    if (setup.output === "url") {
+    // A template can also end inside an address. The host may write more behind it.
+    if (setup.output === "url" || run.isInAddress) {
       endAddress(run, { start: 0, end: source.length });
-    } else if (run.isInAddress) {
-      run.endAddress();
     }
   } catch (error) {
     if (!(error instanceof Stop)) {

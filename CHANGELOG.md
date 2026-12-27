@@ -16,6 +16,8 @@
 - A text or link in `sandbox`, `allow` or `csp`, in the `type` or `language` of a `<script>`, or in the `rel` of a
   `<link>`, is refused. A value could give a frame more rights, or make a browser run data as a script or load a
   stylesheet. A number or a choice can stand there.
+- A template that ends inside an address, such as `<a href="/files/{{name}}`, looks at the address too. With `..` it is a
+  `wrong-value` problem.
 - A template with many mistakes and many lines is checked in much less time.
 - A condition that compares with a long text counts one more step for each 1,000 characters.
 

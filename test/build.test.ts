@@ -398,10 +398,13 @@ describe("the module", () => {
       three: small.compile("{{o or o or a}}"),
       link: small.compile('<a href="/{{if o}}{{o}}{{/if}}/x">'),
       up: small.compile('<a href="x{{if o}}{{/if}}/../p">'),
+      open: small.compile('<a href="/files/{{a}}'),
     });
     expect(all.two.render({ a: "x" })).toEqual({ ok: true, text: "x" });
     expect(all.three.render({ a: "x" }).problems[0].code).toBe("too-much");
     expect(all.link.render({}).problems[0].code).toBe("wrong-value");
+    expect(all.open.render({ a: ".." }).problems[0].code).toBe("wrong-value");
+    expect(all.open.render({ a: "b" })).toEqual({ ok: true, text: '<a href="/files/b' });
     expect(all.up.render({}).text).toBe('<a href="x/../p">');
     expect(all.link.render({ o: "y" })).toEqual({ ok: true, text: '<a href="/y/x">' });
   });

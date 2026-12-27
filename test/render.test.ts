@@ -561,6 +561,70 @@ describe("HTML and addresses", () => {
     }
   });
 
+  test.each([
+    ['<a href="/files/{{first_name}}', "..", "ok"],
+    ['<a href="/{{nickname or ""}}/{{first_name}}', "x", undefined],
+    ['<a href="/{{nickname or "n"}}">x</a><a href="/files/{{first_name}}', "..", "ok"],
+    ['{{if approved}}<a href="/s/{{else}}<a href="/files/{{/if}}{{first_name}}', "..", "ok"],
+  ])("a template that ends inside an address is looked at too: %s", (source, wrong, right) => {
+    const page = engine("html").compile(source);
+    for (let use = 0; use < 6; use++) {
+      const { problems } = page.render({ first_name: wrong, approved: false });
+      expect(problems?.map((one: any) => one.message)).toEqual([
+        "With these values, the address would lead somewhere else.",
+      ]);
+      if (right !== undefined) {
+        const { text: written } = page.render({ first_name: right, approved: false });
+        expect(written.endsWith(`<a href="/files/${right}`)).toBeTrue();
+      }
+    }
+  });
+
+  test.each([
+    `<p>{{first_name}}</p>${"<i>{{first_name}}-{{nickname}}</i>".repeat(3)}.`,
+    `<p>{{first_name}}</p>${"<b>{{nickname}}</b>".repeat(4)}<a href="/s/{{first_name}}/edit">x</a>`,
+    '<a href="/s/{{first_name}}">x</a>{{nickname}}',
+    '{{each s in students}}<a href="/s/{{s.name}}/x">{{s.name}}</a>{{/each}}{{first_name}}',
+  ])("many texts, and one in an address, are written alike at each use: %s", (source) => {
+    const students = [{ name: "a b" }, { name: "c" }];
+    const all = [
+      { first_name: "Ann", nickname: "bo", students },
+      { first_name: "a & <b>'", nickname: "é/", students },
+      { first_name: "..", nickname: "x", students },
+      { first_name: "", nickname: "x", students },
+      { first_name: "x", students: [{ name: "." }, {}] },
+      { first_name: 5, nickname: "x", students },
+    ];
+    for (const values of all) {
+      const most = engine("html").compile(source).render(values).text?.length ?? 60;
+      for (const output of [1_000_000, most, most - 1, most - 9]) {
+        const page = engine("html", { limits: { output } }).compile(source);
+        const first = page.render(values);
+        for (let use = 0; use < 6; use++) {
+          expect(page.render(values)).toEqual(first);
+        }
+      }
+    }
+  });
+
+  test("no text is read behind the limit when there are many", () => {
+    const page = engine("html", { limits: { output: 20 } }).compile(
+      "{{first_name}}{{first_name}}{{first_name}}{{first_name}}{{nickname}}",
+    );
+    for (let use = 0; use < 8; use++) {
+      let reads = 0;
+      const values = {
+        first_name: "12345678",
+        get nickname(): string {
+          reads++;
+          return "x";
+        },
+      };
+      expect(page.render(values).problems[0].code).toBe("too-much");
+      expect(reads).toBe(0);
+    }
+  });
+
   test("the text before an address stays when a branch before had an address of its own", () => {
     const source =
       '<a href="/{{if approved}}"><img src="/a.png">{{else}}{{first_name}}">go</a>{{/if}}<a href="/{{first_name}}">';

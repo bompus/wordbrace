@@ -124,6 +124,71 @@ const inAddress =
     return part(state, item, out);
   };
 
+/** So many texts with only fixed text between them get one function. */
+const MANY = 4;
+
+interface OneOfMany {
+  /** The fixed text before it. */
+  readonly before: string;
+  readonly access: Access;
+  /** The index of its step. */
+  readonly at: number;
+}
+
+/** The ordinary tags that start at this step, up to the first one of another kind. */
+function textsFrom(steps: readonly Step[], from: number, start: string): readonly OneOfMany[] {
+  const texts: OneOfMany[] = [];
+  let before = start;
+  for (let at = from; at < steps.length; at++) {
+    const step = steps[at]!;
+    if (step.type === "text") {
+      before += step.text;
+      continue;
+    }
+    const access = step.type === "value" && step.parts.length === 1 ? step.parts[0] : undefined;
+    if (
+      step.type !== "value" ||
+      typeof access !== "object" ||
+      access.shape.kind !== "text" ||
+      step.format !== undefined ||
+      step.writing === "address-part"
+    ) {
+      break;
+    }
+    texts.push({ before, access, at });
+    before = "";
+  }
+  return texts;
+}
+
+/** An address with one text in it, between two fixed ones. */
+interface OneText {
+  readonly start: string;
+  readonly access: Access;
+  readonly end: string;
+  /** The index of its last step. */
+  readonly last: number;
+}
+
+/** The address that starts at this step, when it has nothing else in it and its fixed text is plain. */
+function oneTextIn(steps: readonly Step[], at: number): OneText | undefined {
+  const [start, value, after] = [steps[at + 1], steps[at + 2], steps[at + 3]];
+  const last = after?.type === "text" ? at + 4 : at + 3;
+  if (
+    start?.type !== "text" ||
+    value?.type !== "value" ||
+    value.parts.length !== 1 ||
+    value.format !== undefined ||
+    steps[last]?.type !== "address-end"
+  ) {
+    return undefined;
+  }
+  const [access] = value.parts;
+  return typeof access === "object" && access.shape.kind === "text"
+    ? { start: start.text, access, end: after?.type === "text" ? after.text : "", last }
+    : undefined;
+}
+
 class Maker {
   private readonly setup: Setup;
   hasInnerList = false;
@@ -142,9 +207,26 @@ class Maker {
     let before = "";
     // Every value and every list is a step whenever this block runs. Conditions are counted when they are asked.
     let count = 0;
-    for (const step of steps) {
+    for (let index = 0; index < steps.length; index++) {
+      const step = steps[index]!;
       if (step.type === "text") {
         before += step.text;
+        continue;
+      }
+      const texts = this.setup.missing === "report" ? textsFrom(steps, index, before) : [];
+      if (texts.length >= MANY) {
+        count += texts.length;
+        parts.push(this.manyTexts(texts, depth));
+        before = "";
+        index = texts.at(-1)!.at;
+        continue;
+      }
+      const address = step.type === "address-start" ? oneTextIn(steps, index) : undefined;
+      if (address !== undefined && this.setup.missing === "report") {
+        count++;
+        parts.push(this.textInAddress(address, before, depth));
+        before = address.end;
+        index = address.last;
         continue;
       }
       count += step.type === "value" || step.type === "each" ? 1 : 0;
@@ -282,6 +364,53 @@ class Maker {
       }
       state.isLoose = true;
       return out + before;
+    };
+  }
+
+  /** An engine runs one loop faster than a function for each of the texts, and does not have to choose what to join. */
+  private manyTexts(texts: readonly OneOfMany[], depth: number): Part {
+    const { maxOutput, output } = this.setup;
+    const wrap = output === "html" ? escapeHtml : asIs;
+    const all = texts.map(({ before, access }) => ({ before, read: reader(access, depth) }));
+    return (state, item, out) => {
+      let text = out;
+      for (let index = 0; index < all.length; index++) {
+        const { before, read } = all[index]!;
+        const room = maxOutput - before.length;
+        leaveOver(room, text);
+        const value = read(state, item);
+        if (typeof value !== "string" || value === "" || text.length + value.length > room) {
+          throw LEAVE;
+        }
+        text = `${text}${before}${wrap(value)}`;
+      }
+      return text;
+    };
+  }
+
+  /**
+   * The most common address. The text before it does not have to be put aside, and a plain value cannot change where it
+   * goes, so all of it is written like other text.
+   */
+  private textInAddress({ start, access, end }: OneText, before: string, depth: number): Part {
+    const room = this.setup.maxOutput - before.length - start.length;
+    const read = reader(access, depth);
+    const wrap = this.setup.output === "html" ? escapeHtml : asIs;
+    const head = before + start;
+    return (state, item, out) => {
+      leaveOver(room, out);
+      const value = read(state, item);
+      if (typeof value !== "string" || value === "" || out.length + value.length > room) {
+        throw LEAVE;
+      }
+      if (isPlainPart(value)) {
+        return `${out}${head}${value}`;
+      }
+      const written = wrap(encodePart(value));
+      if (!staysInPlace(`${start}${written}${end}`)) {
+        throw LEAVE;
+      }
+      return `${out}${head}${written}`;
     };
   }
 

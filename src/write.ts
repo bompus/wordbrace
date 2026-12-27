@@ -115,7 +115,7 @@ class Writer {
     if (this.hasListValue) {
       return "() => undefined";
     }
-    if (output === "url") {
+    if (output === "url" || this.isInAddress) {
       this.lines.push("if (hasPart && loose && !t.stays(o)) return;");
     }
     // Only a check of a link leaves something behind.
