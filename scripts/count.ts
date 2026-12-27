@@ -1,8 +1,7 @@
 // Counts the processor instructions of each case in Bun and Node, and compares them with the last release: `bun
 // scripts/count.ts [tag]`. Unlike a time, the count hardly depends on what else the computer does, so it shows a loss of
 // a few percent. It needs Linux with `perf`, and a processor whose counters can be read.
-import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";
-import { availableParallelism } from "node:os";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from "node:fs";
 import path from "node:path";
 import accepted from "./count-accepted.json";
 
@@ -34,6 +33,17 @@ const env = {
   BUN_JSC_useConcurrentGC: "0",
   BUN_JSC_numberOfGCMarkers: "1",
 };
+
+/** Up to 8 of the cores that this process may use: "0-3,8" is 0, 1, 2, 3 and 8. */
+const cores = (
+  /^Cpus_allowed_list:\s*(.+)$/m.exec(readFileSync("/proc/self/status", "utf8"))?.[1] ?? "0"
+)
+  .split(",")
+  .flatMap((range) => {
+    const [first = 0, last = first] = range.split("-").map(Number);
+    return Array.from({ length: last - first + 1 }, (_, index) => first + index);
+  })
+  .slice(0, 8);
 
 const root = path.join(import.meta.dir, "..");
 const one = path.join(import.meta.dir, "count-case.ts");
@@ -76,11 +86,13 @@ async function count(command: readonly string[], core: number): Promise<number> 
     stderr: "pipe",
   });
   const text = await new Response(child.stderr).text();
-  const counts = text.split("\n").flatMap((line) => /^(\d+),/.exec(line)?.[1] ?? []);
-  if ((await child.exited) !== 0 || counts.length === 0) {
+  const counts = text.split("\n").map((line) => Number(/^(\d+),/.exec(line)?.[1] ?? 0));
+  const most = Math.max(...counts);
+  // Some virtual computers have a counter that stays 0.
+  if ((await child.exited) !== 0 || most === 0) {
     throw new Error(`perf counted nothing: ${text}`);
   }
-  return Math.max(...counts.map(Number));
+  return most;
 }
 
 try {
@@ -104,9 +116,7 @@ try {
         job.it[job.side].push(await count(job.it.command(dists[job.side]), core));
       }
     };
-    await Promise.all(
-      Array.from({ length: Math.min(8, availableParallelism()) }, (_, core) => worker(core)),
-    );
+    await Promise.all(cores.map(worker));
   };
 
   // Under the tag that they were accepted against, so that they end with the next release.
