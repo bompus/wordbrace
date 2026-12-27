@@ -344,7 +344,7 @@ class Checker {
             : later?.type !== "text" || !this.endsAddress(later.text);
         if (isMarked) {
           this.place = { ...this.place, isMarked };
-          addText(steps, node.text.slice(from, at));
+          addText(steps, node.text.slice(from, at), from > 0);
           steps.push({ type: "address-start" });
           from = at;
         }
@@ -353,7 +353,7 @@ class Checker {
         if (place.isMarked) {
           // Without the quote that ends it.
           addAddress(steps, node.text.slice(from, at - 1));
-          endAddress(steps, { start: this.addressAt, end: node.start + at - 1 });
+          endAddress(steps, this.addressAt, node.start + at - 1);
           from = at - 1;
         }
       }
@@ -361,7 +361,7 @@ class Checker {
     if (this.place.isMarked) {
       addAddress(steps, node.text.slice(from));
     } else if (from < node.text.length) {
-      addText(steps, node.text.slice(from));
+      addText(steps, node.text.slice(from), from > 0);
     }
   }
 

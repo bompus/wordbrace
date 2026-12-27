@@ -1,10 +1,9 @@
 import { isLoose } from "./address.ts";
 import type { Step } from "./check.ts";
-import type { Span } from "./problem.ts";
 
-/** Adds fixed text, to the one before it when there is one. */
-export function addText(steps: Step[], text: string): void {
-  const last = steps.at(-1);
+/** Adds fixed text. An address that lost its steps can leave a text right before it, and then the two become one. */
+export function addText(steps: Step[], text: string, canJoin: boolean): void {
+  const last = canJoin ? steps.at(-1) : undefined;
   if (last?.type === "text") {
     steps[steps.length - 1] = { type: "text", text: last.text + text };
   } else {
@@ -45,7 +44,7 @@ function leaveOutMarks(steps: Step[]): boolean {
   }
   for (const step of steps.splice(start)) {
     if (step.type === "text") {
-      addText(steps, step.text);
+      addText(steps, step.text, true);
     } else if (step.type === "value") {
       steps.push(step);
     }
@@ -54,9 +53,9 @@ function leaveOutMarks(steps: Step[]): boolean {
 }
 
 /** Ends an address that has a step for its start. */
-export function endAddress(steps: Step[], span: Span): void {
+export function endAddress(steps: Step[], start: number, end: number): void {
   if (!leaveOutMarks(steps)) {
-    steps.push({ type: "address-end", ...span });
+    steps.push({ type: "address-end", start, end });
   }
 }
 

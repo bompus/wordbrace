@@ -105,8 +105,16 @@ const REFUSED =
   "usemap profile codebase archive classid code http-equiv ";
 
 /** HTML changes only A to Z. JavaScript's `toLowerCase` also turns other letters into them, such as "\u212a". */
-const lower = (text: string): string =>
-  /[A-Z]/.test(text) ? text.replaceAll(/[A-Z]+/g, (part) => part.toLowerCase()) : text;
+function lower(text: string): string {
+  // Nearly all names are small already. For a few letters, this is faster than an expression.
+  for (let at = 0; at < text.length; at++) {
+    const code = text.charCodeAt(at);
+    if (code >= 65 && code <= 90) {
+      return text.replaceAll(/[A-Z]+/g, (part) => part.toLowerCase());
+    }
+  }
+  return text;
+}
 
 /** What HTML sees as a space. JavaScript's `\s` has more, which HTML reads as letters. */
 const isSpace = (char: string): boolean => /[\t\n\f\r ]/.test(char);
