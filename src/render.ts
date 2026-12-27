@@ -142,7 +142,8 @@ class Run implements ListState {
   /** Goes on behind this text. */
   goOn(text: string): void {
     this.out = text;
-    // The functions of a list in an address do not count the text before that behind their last value.
+    // The list can have ended an address and started another one, with more text before it.
+    this.room = this.setup.maxOutput - this.held.length;
     this.fit(0);
   }
 

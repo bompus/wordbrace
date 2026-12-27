@@ -151,13 +151,14 @@ class Maker {
     }
     const after = before;
     const write = inOrder(parts);
+    const { isInAddress } = this;
     return (state, item, out) => {
       state.steps += count;
       if (state.steps > maxSteps) {
         throw LEAVE;
       }
       const all = write(state, item, out) + after;
-      leaveOver(maxOutput, all);
+      leaveOver(isInAddress ? maxOutput - state.held.length : maxOutput, all);
       return all;
     };
   }
@@ -247,6 +248,7 @@ class Maker {
         : this.textOf(part, index === 0 ? format : undefined, depth),
     );
     const wrap = this.wrapper(step);
+    const { isInAddress } = this;
     const isLeft = this.setup.missing === "empty";
     const hasBreaks = format === "lines" && writing === "html";
     return (state, item, out) => {
@@ -260,7 +262,7 @@ class Maker {
         }
         const text = choices[index]!(state, item);
         if (text !== null) {
-          if (out.length + text.length > room) {
+          if (out.length + text.length > (isInAddress ? room - state.held.length : room)) {
             throw LEAVE;
           }
           const written = wrap(state, text, parts[index]);

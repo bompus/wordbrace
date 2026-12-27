@@ -892,6 +892,41 @@ describe("the engine", () => {
     }
   });
 
+  test.each([
+    '<a href="/s{{each s in students}}">xxxxxxxxxxxxxxxxxxxx<a href="/s{{/each}}',
+    '<a href="/s{{each s in students}}"><a href="/x{{/each}}{{first_name}}',
+  ])("all text counts when a list ends an address and starts another one: %s", (source) => {
+    const students = Array.from({ length: 60 }, () => ({ name: "x" }));
+    const values = { students, first_name: "z".repeat(400) };
+    const [exact, short] = [0, 1].map((less) => {
+      const all = text(source, values, "html").length;
+      return engine("html", { limits: { output: all - less } }).compile(source);
+    });
+    for (let use = 0; use < 8; use++) {
+      expect(exact.render(values).ok).toBeTrue();
+      expect(short.render(values).problems[0].code).toBe("too-much");
+    }
+  });
+
+  test.each(["{{s.name}}", "ab"])("no item is read behind the limit in an address: %s", (body) => {
+    const source = `0123456789<a href="/{{each s in students}}${body}{{/each}}">`;
+    const template = engine("html", { limits: { output: 23 } }).compile(source);
+    for (const length of [4, 60]) {
+      for (let use = 0; use < 8; use++) {
+        let last = 0;
+        const students = Array.from({ length }, () => ({ name: "ab" }));
+        const seen = new Proxy(students, {
+          get: (all, key) => {
+            last = Math.max(last, typeof key === "string" && /^\d+$/.test(key) ? Number(key) : 0);
+            return Reflect.get(all, key);
+          },
+        });
+        expect(template.render({ students: seen }).problems[0].code).toBe("too-much");
+        expect(last).toBe(1);
+      }
+    }
+  });
+
   test("a long list is written like a short one, whatever is around it", () => {
     const sources = [
       "{{first_name}}{{each s in students}}<b>{{s.name}}</b>{{/each}}{{nickname}}",
