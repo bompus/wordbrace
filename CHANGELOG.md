@@ -6,6 +6,12 @@
 
 - A long link, or one with letters that are not English, is looked at once in a render, and not again each time it is
   used. A small template could take 20 seconds with one.
+- A text or link in an attribute of SVG that can load an address is refused, as in `<path fill="{{color}}">`. A value
+  such as `url(https://…)` could make a browser load it. A number or a choice can stand there.
+- `attributionsrc`, `dynsrc` and `lowsrc` take no value, because they hold an address.
+- A text or link in `sandbox`, `allow` or `csp`, in the `type` or `language` of a `<script>`, or in the `rel` of a
+  `<link>`, is refused. A value could give a frame more rights, or make a browser run data as a script or load a
+  stylesheet. A number or a choice can stand there.
 - A template with many mistakes and many lines is checked in much less time.
 - A condition that compares with a long text counts one more step for each 1,000 characters.
 

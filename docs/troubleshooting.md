@@ -47,6 +47,14 @@ instead, `{{teacher or "your teacher"}}`, or put the sentence into `{{if teacher
 The format `"lines"` can only stand between tags, such as in `<p>{{comment as "lines"}}</p>`. In an attribute or a
 `<title>`, write the name without the format. After an `<svg>` or `<math>` it is refused too. Put the text before it.
 
+### `A text in "fill" could make a browser load something`
+
+In some attributes of SVG, a text such as `url(https://…)` is an address. Declare the name as a choice, with the colors
+that you allow: `{ kind: "choice", of: ["red", "#00aa55"] }`.
+
+`sandbox`, `allow` and `csp` of a frame, `type` and `language` of a `<script>`, and `rel` of a `<link>` need a choice too.
+A text there could give the frame more rights, or make a browser run data as a script or load a stylesheet.
+
 ## Problems with the values
 
 ### `There is no value for "…"`

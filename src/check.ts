@@ -17,6 +17,7 @@ import {
   isDoubtfulEnd,
   startsCdata,
   startsForeign,
+  riskOf,
 } from "./place.ts";
 import type { Problem, ProblemCode, Span } from "./problem.ts";
 import { forgetLines, problemAt } from "./problem.ts";
@@ -111,6 +112,9 @@ export function check(source: string, rules: Rules): Checked {
 
 /** The text itself, without its quotes, so that a suggestion can replace it. */
 const inQuotes = ({ start, end }: Span): Span => ({ start: start + 1, end: end - 1 });
+
+/** Kinds of values that can be any text. */
+const ANY_TEXT: ReadonlySet<Shape["kind"]> = new Set(["text", "link", "html", "list"]);
 
 /** What other languages call the number of items. */
 const LIKE_COUNT: ReadonlySet<string> = new Set(["length", "size"]);
@@ -392,6 +396,21 @@ class Checker {
     }
   }
 
+  /** Refuses a value that could be any text. The host says what the texts of a choice are. */
+  private refuseText(
+    node: Node & { readonly type: "value" },
+    parts: readonly (Access | string)[],
+    risk: string,
+  ): void {
+    for (const [index, part] of parts.entries()) {
+      if (typeof part !== "string" && ANY_TEXT.has(part.shape.kind)) {
+        const message = `A text in "${this.place.attribute}" could ${risk}. Only a number or a choice can stand here.`;
+        const span = index === 0 ? node.first : node.fallbacks[index - 1];
+        this.wrong(span ?? node, "wrong-place", message);
+      }
+    }
+  }
+
   /** Decides how a value is written at this place, and refuses it where none may stand. */
   private writing(
     node: Node & { readonly type: "value" },
@@ -409,6 +428,10 @@ class Checker {
     }
     if (place.at !== "address") {
       this.place = afterValue(place, false);
+      const risk = riskOf(place);
+      if (risk !== undefined) {
+        this.refuseText(node, parts, risk);
+      }
       return "html";
     }
     if (place.whole) {

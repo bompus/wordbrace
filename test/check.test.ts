@@ -465,6 +465,15 @@ describe("ten times as long takes about ten times as long", () => {
     // The first hundred take most of the time.
     expect(growth(wrong(200), wrong(20_000))).toBeLessThan(FAIR);
   });
+
+  test("many fallbacks where no text may stand", () => {
+    const fallbacks = (count: number) => () => {
+      const source = `<p fill="{{nickname${" or nickname".repeat(count)}}}">`;
+      const { mistakes: found } = check(source, rules("html", { maxSource: 1_000_000 }));
+      expect(found).toHaveLength(100);
+    };
+    expect(growth(fallbacks(2000), fallbacks(20_000))).toBeLessThan(FAIR);
+  });
 });
 
 test("nobody looks for a suggestion behind the last mistake", () => {
@@ -658,6 +667,10 @@ describe("places in HTML", () => {
     ["<p>{{first_name}}</p>", ["html"]],
     ["<p>{{body}}</p>", ["html"]],
     ["<p title=\"{{first_name}} x\" class='{{status}}'>", ["html", "html"]],
+    // The host says what a choice can be. "type" matters only in a script.
+    ['<iframe sandbox="{{status}}" src="/x"></iframe>', ["html"]],
+    ['<link rel="{{status}}" href="/x"><a rel="{{first_name}}">x</a>', ["html", "html"]],
+    ['<script type="{{status}}">x</script><input type="{{first_name}}">', ["html", "html"]],
     ["<title>{{first_name}}</title><b>{{grade}}</b>", ["html", "html"]],
     ['<a href="{{site}}">{{site}}</a>', ["address-whole", "html"]],
     ['<a href="{{site or "https://school.example"}}">', ["address-whole"]],
@@ -772,6 +785,21 @@ describe("places in HTML", () => {
     "<title>{{each s in students}}tle><style></ti{{/each}}</title>{{first_name}}",
     "<script>{{if approved}}</scr{{else}}a{{/if}}ipt><style></script>{{first_name}}",
     "<svg><title><a>{{first_name}}",
+    '<img attributionsrc="{{first_name}}">',
+    '<img lowsrc="{{first_name}}">',
+    ...["clip-path", "cursor", "fill", "filter", "marker", "marker-end", "mask", "stroke"].map(
+      (name) => `<svg><path ${name}="{{first_name}}"/></svg>`,
+    ),
+    '<svg><path FILL="{{grade or first_name}}"/></svg>',
+    '<iframe sandbox="{{first_name}}" src="/x"></iframe>',
+    '<iframe sandbox="allow-forms {{first_name}}" src="/x"></iframe>',
+    '<iframe allow="{{first_name}}"></iframe>',
+    '<iframe csp="{{first_name}}"></iframe>',
+    '<script type="{{first_name}}">x</script>',
+    '<script{{if approved}} async{{/if}} TYPE="{{status or first_name}}">x</script>',
+    '<script language="{{first_name}}">x</script>',
+    '<link rel="{{first_name}}" href="/x">',
+    '<LINK href="/x" REL="icon {{first_name}}">',
     '<p title="{{body}}">',
     "<title>{{body}}</title>",
     '<a href="{{first_name}}">',

@@ -515,9 +515,11 @@ interface Problem {
 - **HTML.** Values may stand in two places: in the text between tags, and in an attribute with quotes. They are
   escaped there. Refused: tag and attribute names, attributes without quotes, comments, `script`, `style` and
   other elements whose text is not HTML, attributes that start with `on` or have signs in their name, and those
-  that hold a style, a document or an address. An address may stand only in `href` of `a` and `area`, and in `src`
-  of `img`, `source`, `video`, `audio` and `track`: in others, such as `script` and `iframe`, it would load what
-  runs in the page. `meta`, `param` and SVG animations take no values. All branches of an `if` must end in the
+  that hold a style, a document or an address. In attributes of SVG that can load an address, such as `fill` and `mask`,
+  only a number, a date, yes or no, or a choice may stand. The same holds for `sandbox`, `allow` and `csp`, which say what
+  a frame may do, for `type` and `language` of a `script`, which say whether it runs, and for `rel` of a `link`, which
+  says whether it is a stylesheet. An address may stand only in `href` of `a` and `area`, and in `src` of `img`, `source`, `video`, `audio` and `track`: in others, such as `script`
+  and `iframe`, it would load what runs in the page. `meta`, `param` and SVG animations take no values. All branches of an `if` must end in the
   same kind of place, and a list item must end where it began; otherwise the check says so. A block may add
   whole attributes, as in `<option{{if chosen}} selected{{/if}}>`.
 - **Finished HTML.** Only the host can say that a value is finished HTML, with the kind `html`, and it may stand

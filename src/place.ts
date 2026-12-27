@@ -102,7 +102,44 @@ const holdsAddress = (tag: string, attribute: string): boolean =>
 /** Attributes that hold an address, a style or a document. */
 const REFUSED =
   " href src srcset imagesrcset srcdoc style action formaction data poster background cite ping manifest longdesc " +
-  "usemap profile codebase archive classid code http-equiv ";
+  "usemap profile codebase archive classid code http-equiv attributionsrc dynsrc lowsrc ";
+
+/** What a text could do in these attributes. */
+const RISKS: ReadonlyMap<string, string> = new Map([
+  // In SVG, they can hold an address, as in "url(https://example.com/a.svg)".
+  ...[
+    "clip-path",
+    "cursor",
+    "fill",
+    "filter",
+    "marker",
+    "marker-end",
+    "marker-mid",
+    "marker-start",
+    "mask",
+    "stroke",
+  ].map((name): [string, string] => [name, "make a browser load something"]),
+  // They say what the page in an iframe may do.
+  ...["sandbox", "allow", "csp"].map((name): [string, string] => [
+    name,
+    "give a frame more rights",
+  ]),
+]);
+
+/** What a text at this place could do that the template does not want, or undefined when any text may stand here. */
+export function riskOf({ at, tag, attribute }: Place): string | undefined {
+  if (at !== "attribute") {
+    return undefined;
+  }
+  if (tag === "script" && (attribute === "type" || attribute === "language")) {
+    // A script of a type that the browser does not know is only data. Without a type, "language" says it.
+    return "make a browser run data as a script";
+  }
+  if (tag === "link" && attribute === "rel") {
+    return "make a browser load a stylesheet";
+  }
+  return RISKS.get(attribute);
+}
 
 /** HTML changes only A to Z. JavaScript's `toLowerCase` also turns other letters into them, such as "\u212a". */
 function lower(text: string): string {
