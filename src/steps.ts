@@ -66,11 +66,16 @@ export function endAddress(steps: Step[], span: Span): void {
  */
 function canBeSlash(steps: readonly Step[]): boolean {
   for (let at = steps.length - 1; at >= 0; at--) {
-    const { type } = steps[at]!;
-    if (type === "if" || type === "each") {
+    const step = steps[at]!;
+    const before = steps[at - 1]?.type;
+    if (step.type === "if" || step.type === "each") {
       return true;
     }
-    if (type === "address-start") {
+    if (step.type === "text" && step.text.startsWith("/") && before !== "address-start") {
+      // It was asked for this text, and nothing behind it changes the answer.
+      return before === "slash";
+    }
+    if (step.type === "address-start") {
       const first = steps[at + 1];
       return first !== undefined && (first.type !== "text" || first.text === "/");
     }

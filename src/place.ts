@@ -30,7 +30,7 @@ export interface Place {
   readonly tag: string;
   readonly attribute: string;
   readonly quote: string;
-  /** The part of a closing tag, a comment or an address that was read so far. */
+  /** The part of a closing tag, a comment or an address that was read so far. In a gap: " " behind a space. */
   readonly read: string;
   /** For an address: a value stands for all of it. For "plain": a "<" was read. For a script: "<!--". */
   readonly whole: boolean;
@@ -393,8 +393,14 @@ function step(now: Place, char: string): Place {
         return step({ ...now, at: "tag" }, char);
       }
       return { ...now, tag: now.tag + lower(char) };
-    case "gap":
-      return step({ ...now, at: char === ">" || isSpaceOrSlash(char) ? "tag" : "lost" }, char);
+    case "gap": {
+      if (isSpace(char)) {
+        return { ...now, read: " " };
+      }
+      // A name before the block can still be open, and a "=" would give it a value, also behind a space.
+      const isFree = char === ">" || char === "/" || (now.read !== "" && char !== "=");
+      return step({ ...now, at: isFree ? "tag" : "lost", read: "" }, char);
+    }
     case "lost":
       return now;
     case "tag":

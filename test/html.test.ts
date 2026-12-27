@@ -32,6 +32,8 @@ const PIECES = [
   ..."<!--x>y-->|<!--x--!>|<style type='x'>a>b|<title lang=\"x\">".split("|"),
   ..."{{v}}|{{v}}|{{v}}|{{v}}|{{v}}|{{v}}|{{l}}|{{l}}|{{h}}|{{if b}}|{{if b}}|{{else}}".split("|"),
   ..."{{/if}}|{{/if}}|{{each i in s}}|{{i}}|{{/each}}".split("|"),
+  // A name that a "=" behind the block would give a value.
+  ...'<p{{if b}} x{{/if}}| =| ="'.split("|"),
 ];
 
 /** Every third template has only these: SVG and MathML change how a browser reads the elements in them. */

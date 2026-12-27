@@ -596,6 +596,29 @@ describe("places in HTML", () => {
     expect(types('<a href="/s{{if approved}}"><a href="/{{/if}}/x">')).toContain("slash");
   });
 
+  test("a name in a block does not get its value behind the block", () => {
+    const ok = (source: string): boolean => check(source, rules("html")).mistakes.length === 0;
+    for (const space of ["", " ", "\n", " \t "]) {
+      const name = "{{if approved}} title{{/if}}";
+      expect(ok(`<p${name}${space}=" id="{{first_name}}">`)).toBeFalse();
+      expect(ok(`<p${name}${space}{{if approved}}="{{/if}} id="{{first_name}}">`)).toBeFalse();
+    }
+    expect(ok('<p {{each s in students}} ={{/each}} id="{{first_name}}">')).toBeFalse();
+    expect(ok('<p{{if approved}} hidden{{/if}} id="{{first_name}}">')).toBeTrue();
+    expect(ok('<p{{if approved}} hidden{{/if}}\n  id="{{first_name}}">')).toBeTrue();
+    expect(
+      ok('<p {{if approved}}hidden{{/if}} {{if approved}}lang="en"{{/if}} id="{{first_name}}">'),
+    ).toBeTrue();
+    expect(ok("<br{{if approved}} hidden{{/if}} />{{first_name}}")).toBeTrue();
+  });
+
+  test("every / of an address that can start with a single / has a step", () => {
+    const slashes = (source: string): number =>
+      check(source, rules("html")).steps.filter(({ type }) => type === "slash").length;
+    expect(slashes(`<a href="/${"{{first_name}}/".repeat(4)}">`)).toBe(4);
+    expect(slashes(`<a href="/s${"/{{first_name}}".repeat(4)}">`)).toBe(0);
+  });
+
   const writings = (steps: readonly Step[]): string[] =>
     steps.flatMap((step) => {
       switch (step.type) {

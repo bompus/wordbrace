@@ -8,6 +8,8 @@
   in a `<script>`.
 - An empty value or list between two `/` no longer makes an address to another host, as in
   `<a href="/{{if team}}{{team}}{{/if}}/profile">`. It is a `wrong-value` problem.
+- No value can stand behind a `=` that follows a block with the name of an attribute, as in
+  `<p{{if long}} title{{/if}} ="…">`. There, a value could become an attribute of its own.
 - Small templates can no longer take seconds: with thousands of fallbacks, many addresses, very long links or many
   mistakes. Each fallback that is needed counts as a step, and a link can have 10,000 characters, its host
   name 253.
