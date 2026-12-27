@@ -1,0 +1,81 @@
+import { isLoose } from "./address.ts";
+import type { Step } from "./check.ts";
+import type { Span } from "./problem.ts";
+
+/** Adds fixed text, to the one before it when there is one. */
+export function addText(steps: Step[], text: string): void {
+  const last = steps.at(-1);
+  if (last?.type === "text") {
+    steps[steps.length - 1] = { type: "text", text: last.text + text };
+  } else {
+    steps.push({ type: "text", text });
+  }
+}
+
+/** A number is never empty, "." or "..", so it cannot change where an address goes unless fixed text helps it. */
+const isNumber = ({ parts, format }: Step & { readonly type: "value" }): boolean =>
+  parts.length === 1 &&
+  typeof parts[0] === "object" &&
+  parts[0].shape.kind === "number" &&
+  format === undefined;
+
+/**
+ * Only values that are a part of an address can change where it goes. One that has only numbers in plain text does not
+ * have to be looked at when it is complete. So rendering does not have to know where it starts.
+ */
+function leaveOutMarks(steps: Step[]): boolean {
+  let start = steps.length - 1;
+  let hasPart = false;
+  let hasMark = false;
+  for (; ; start--) {
+    const step = steps[start];
+    if (step?.type === "address-start") {
+      break;
+    }
+    if (step?.type === "value" && isNumber(step)) {
+      hasPart = true;
+    } else if (step?.type === "slash" || step?.type === "loose") {
+      hasMark = true;
+    } else if (step?.type !== "text") {
+      return false;
+    }
+  }
+  if (hasPart && hasMark) {
+    return false;
+  }
+  for (const step of steps.splice(start)) {
+    if (step.type === "text") {
+      addText(steps, step.text);
+    } else if (step.type === "value") {
+      steps.push(step);
+    }
+  }
+  return true;
+}
+
+/** Ends an address that has a step for its start. */
+export function endAddress(steps: Step[], span: Span): void {
+  if (!leaveOutMarks(steps)) {
+    steps.push({ type: "address-end", ...span });
+  }
+}
+
+/** Whether all that was written of the address so far can be a "/". Not when it starts here with any other text. */
+function canBeSlash(steps: readonly Step[]): boolean {
+  const start = steps.findLastIndex((step) => step.type === "address-start");
+  const first = steps[start + 1];
+  return start === -1 || (first !== undefined && (first.type !== "text" || first.text === "/"));
+}
+
+/** Adds fixed text of an address, and what it can do to the values beside it. */
+export function addAddress(steps: Step[], text: string): void {
+  if (text !== "") {
+    if (text.startsWith("/") && canBeSlash(steps)) {
+      steps.push({ type: "slash" });
+    }
+    steps.push({ type: "text", text });
+    if (isLoose(text)) {
+      steps.push({ type: "loose" });
+    }
+  }
+}

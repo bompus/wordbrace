@@ -1,4 +1,4 @@
-import { decidesPlace, isLink, isLoose, oddIn } from "./address.ts";
+import { decidesPlace, isLink, oddIn } from "./address.ts";
 import type { Filled } from "./filled.ts";
 import { isFilled, optionalAround, withFilled } from "./filled.ts";
 import type { Formats } from "./formats.ts";
@@ -21,6 +21,7 @@ import {
 import type { Problem, ProblemCode, Span } from "./problem.ts";
 import { problemAt } from "./problem.ts";
 import { MOST_PROBLEMS } from "./scan.ts";
+import { addAddress, addText, endAddress } from "./steps.ts";
 import { closest } from "./suggest.ts";
 import type { Condition, NameRef, Node, NumberRef, Operand, Quoted } from "./tree.ts";
 import type { Compared } from "./values.ts";
@@ -78,7 +79,7 @@ export type Step =
       readonly body: readonly Step[];
       readonly otherwise: readonly Step[];
     }
-  /** Around the address in an attribute, which is looked at once more when it is complete. */
+  /** Around an address in an attribute that a value is a part of. It is looked at once more when it is complete. */
   | { readonly type: "address-start" }
   /** The fixed text of the address can turn a plain value into a step to another path. */
   | { readonly type: "loose" }
@@ -179,6 +180,8 @@ class Checker {
   private readonly withBreaks: Span[] = [];
   /** Where in the template the address starts that is being read. */
   private addressAt = 0;
+  /** Whether that address has a step for its start. One that goes on behind this block always has. */
+  private isMarked = false;
   /** The address that was refused last for what is odd in it. */
   private refusedAt = -1;
   /** How many addresses ended so far. */
@@ -282,10 +285,11 @@ class Checker {
 
   private steps(nodes: readonly Node[]): readonly Step[] {
     const steps: Step[] = [];
-    for (const node of nodes) {
+    for (let index = 0; index < nodes.length; index++) {
+      const node = nodes[index]!;
       switch (node.type) {
         case "text":
-          this.text(node, steps);
+          this.text(node, steps, nodes[index + 1]?.type === "value" ? nodes[index + 2] : undefined);
           break;
         case "value":
           this.value(node, steps);
@@ -303,7 +307,8 @@ class Checker {
 
   // Text and places
 
-  private text(node: Node & { readonly type: "text" }, steps: Step[]): void {
+  /** When one value comes next, `later` is what stands behind it. */
+  private text(node: Node & { readonly type: "text" }, steps: Step[], later?: Node): void {
     const { output } = this.rules;
     if (output === "text" || output === "line") {
       steps.push({ type: "text", text: node.text });
@@ -332,22 +337,32 @@ class Checker {
         this.doubts.push({ at: here, from: this.loopStart ?? here });
       }
       if (before !== "address" && this.place.at === "address") {
-        steps.push({ type: "text", text: node.text.slice(from, at) }, { type: "address-start" });
         this.addressAt = node.start + at;
-        from = at;
         this.lookForOdd(node, at);
+        // Nothing has to be looked at while rendering when all of the address is fixed text or one value.
+        this.isMarked =
+          at < node.text.length
+            ? !node.text.includes(this.place.quote, at)
+            : later?.type !== "text" || !this.endsAddress(later.text);
+        if (this.isMarked) {
+          addText(steps, node.text.slice(from, at));
+          steps.push({ type: "address-start" });
+          from = at;
+        }
       } else if (before === "address" && this.place.at !== "address") {
-        // Without the quote that ends it.
-        addAddress(steps, node.text.slice(from, at - 1));
         this.ended++;
-        steps.push({ type: "address-end", start: this.addressAt, end: node.start + at - 1 });
-        from = at - 1;
+        if (this.isMarked) {
+          // Without the quote that ends it.
+          addAddress(steps, node.text.slice(from, at - 1));
+          endAddress(steps, { start: this.addressAt, end: node.start + at - 1 });
+          from = at - 1;
+        }
       }
     }
-    if (this.place.at === "address") {
+    if (this.place.at === "address" && (this.isMarked || this.rules.output === "url")) {
       addAddress(steps, node.text.slice(from));
     } else if (from < node.text.length) {
-      steps.push({ type: "text", text: node.text.slice(from) });
+      addText(steps, node.text.slice(from));
     }
   }
 
@@ -973,18 +988,6 @@ class Checker {
       this.meet(node, node.otherwise === undefined ? [start, again] : [again, emptyEnd], start);
     }
     steps.push({ type: "each", access, slot: items.length + 1, body, otherwise });
-  }
-}
-
-function addAddress(steps: Step[], text: string): void {
-  if (text !== "") {
-    if (text.startsWith("/")) {
-      steps.push({ type: "slash" });
-    }
-    steps.push({ type: "text", text });
-    if (isLoose(text)) {
-      steps.push({ type: "loose" });
-    }
   }
 }
 

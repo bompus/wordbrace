@@ -51,7 +51,7 @@ templates that people wrote. `wordbrace/build` writes checked templates as a Jav
 
 ### S1 Reading and checking a template
 
-- paths: `src/index.ts`, `src/scan.ts`, `src/parse.ts`, `src/tree.ts`, `src/check.ts`, `src/plain.ts`, `src/names.ts`, `src/problem.ts`, `src/suggest.ts`, `src/keep.ts`
+- paths: `src/index.ts`, `src/scan.ts`, `src/parse.ts`, `src/tree.ts`, `src/check.ts`, `src/steps.ts`, `src/plain.ts`, `src/names.ts`, `src/problem.ts`, `src/suggest.ts`, `src/keep.ts`
 - reached by: P2
 - input: the template source
 - invariants:

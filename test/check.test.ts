@@ -578,6 +578,22 @@ test("`uses` has every name, with items as their list", () => {
 });
 
 describe("places in HTML", () => {
+  test("only an address that a value is a part of has marks", () => {
+    const types = (source: string): string[] =>
+      check(source, rules("html")).steps.map(({ type }) => type);
+    expect(types('<img src="/logo.png"><a href="https://a.example/">x</a>')).toEqual(["text"]);
+    expect(types('<a href="{{site}}">x</a>')).toEqual(["text", "value", "text"]);
+    expect(types('<a href="/s/{{grade}}/x">x</a>')).toEqual(["text", "value", "text"]);
+    const marked = ["text", "address-start", "text", "value", "address-end", "text"];
+    expect(types('<a href="/{{first_name}}">x</a>')).toEqual(marked);
+    expect(types('<img src="/a"><a href="/{{first_name}}">')).toEqual(marked);
+    // Fixed text that can lead elsewhere together with a number that is missing.
+    expect(types('<a href="/{{grade}}/x">')).toContain("address-end");
+    expect(types('<a href="/.{{grade}}">')).toContain("address-end");
+    expect(types('<a href="/{{first_name}}/x">')).toContain("slash");
+    expect(types('<a href="/s/{{first_name}}/x">')).not.toContain("slash");
+  });
+
   const writings = (steps: readonly Step[]): string[] =>
     steps.flatMap((step) => {
       switch (step.type) {

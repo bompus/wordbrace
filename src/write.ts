@@ -298,6 +298,10 @@ class Writer {
       this.say(`if (${result} === null) ${isLeft ? `${result} = '';` : "return;"}`);
     }
     this.pending.push(result);
+    if (writing === "address-whole") {
+      // Bun writes a long link and the text behind it faster in two steps.
+      this.flush();
+    }
   }
 
   /** What to do with a text that is not there, or is no text. */
