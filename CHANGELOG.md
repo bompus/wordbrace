@@ -1,18 +1,23 @@
 # Changelog
 
-## Unreleased
+## 0.2.2 - 2026-12-27
 
 ### Security
 
-- No value can stand behind a `<![CDATA[` after an `<svg>` or `<math>`. In a template with such text, a value could land
-  in a `<script>`.
+- A template that has a value behind `<![CDATA[` in an `<svg>` or `<math>` is refused. The value could land in a
+  `<script>`.
+- A template that has a value behind a `=` after a block with the name of an attribute, as in
+  `<p{{if long}} title{{/if}} ="…">`, is refused. The value could become an attribute of its own.
 - An empty value or list between two `/` no longer makes an address to another host, as in
   `<a href="/{{if team}}{{team}}{{/if}}/profile">`. It is a `wrong-value` problem.
-- No value can stand behind a `=` that follows a block with the name of an attribute, as in
-  `<p{{if long}} title{{/if}} ="…">`. There, a value could become an attribute of its own.
-- Small templates can no longer take seconds: with thousands of fallbacks, many addresses, very long links or many
-  mistakes. Each fallback that is needed counts as a step, and a link can have 10,000 characters, its host
-  name 253.
+- Templates with thousands of fallbacks, many addresses or many mistakes, and very long links, take much less time.
+- A link can have 10,000 characters, and its host name 253. A longer one is a `wrong-value` problem.
+
+### Changed
+
+- Each fallback after an `or` that is needed counts as a step for `limits.steps`.
+- If you write modules with `toModule`, make them again after the update, so that they have these fixes.
+- Long lists with a text in an address, such as `<a href="/people/{{person.name}}">`, render about 4 times as fast.
 
 ## 0.2.1 - 2026-12-25
 
