@@ -62,7 +62,7 @@ templates that people wrote. `wordbrace/build` writes checked templates as a Jav
 
 ### S2 Where a value stands in HTML or an address
 
-- paths: `src/place.ts`, `src/address.ts`, `src/escape.ts`
+- paths: `src/place.ts`, `src/doubts.ts`, `src/address.ts`, `src/escape.ts`
 - reached by: P1, P2
 - input: fixed template HTML and the values between it
 - invariants:

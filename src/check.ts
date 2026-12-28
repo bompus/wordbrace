@@ -1,4 +1,5 @@
 import { decidesPlace, isLink, oddIn } from "./address.ts";
+import { Doubts } from "./doubts.ts";
 import type { Filled } from "./filled.ts";
 import { isFilled, optionalAround, withFilled } from "./filled.ts";
 import type { Formats } from "./formats.ts";
@@ -12,11 +13,9 @@ import {
   advance,
   afterValue,
   asGap,
+  isTelling,
   join,
   refusal,
-  isDoubtfulEnd,
-  startsCdata,
-  startsForeign,
   riskOf,
 } from "./place.ts";
 import type { Problem, ProblemCode, Span } from "./problem.ts";
@@ -148,10 +147,8 @@ class Checker {
   private readonly isBroken: boolean;
   /** Where the outermost list around this place starts. What stands in it can also come before its start. */
   private loopStart: number | undefined;
-  /** From where on SVG or MathML can be open. */
-  private foreignFrom = Number.POSITIVE_INFINITY;
-  /** Where an element ends that ends somewhere else if it is in SVG or MathML, and what comes after it. */
-  private readonly doubts: { readonly at: number; readonly from: number }[] = [];
+  /** Made when it is needed: most templates have nothing that is in doubt. */
+  private doubts: Doubts | undefined;
   /** The values that were written into the HTML. */
   private readonly placed: (Span & { readonly at: Place["at"] })[] = [];
   /** The formats in the HTML that write `<br>`. */
@@ -191,21 +188,18 @@ class Checker {
 
   /** Refuses the values that can be in another place than it seems, because of SVG or MathML before them. */
   private refuseDoubtful(): void {
+    const { doubts } = this;
+    if (doubts === undefined) {
+      return;
+    }
     for (const format of this.withBreaks) {
       // There, a browser ends the SVG at a <br>, so a value would change what stands around it.
-      if (format.start >= this.foreignFrom) {
+      if (format.start >= doubts.foreignFrom) {
         this.wrong(format, "wrong-place", `${WITH_BREAKS} cannot stand after an <svg> or <math>.`);
       }
     }
-    if (this.doubts.length === 0) {
-      return;
-    }
-    const doubts = this.doubts.filter(({ at }) => at >= this.foreignFrom);
-    const from = doubts.reduce(
-      (least, doubt) => Math.min(least, doubt.from),
-      Number.POSITIVE_INFINITY,
-    );
-    for (const value of this.placed) {
+    const from = doubts.firstUncertain();
+    for (const value of from === Number.POSITIVE_INFINITY ? [] : this.placed) {
       if (value.start >= from) {
         const message =
           'It is not certain where in the HTML this is, because of a "<![CDATA[", or a "<" in a script, style or title, after an <svg> or <math>.';
@@ -304,14 +298,13 @@ class Checker {
       const { place } = this;
       const before = place.at;
       const next = advance(place, node.text, at);
+      if (isTelling(place, next.place)) {
+        const here = node.start + next.at;
+        this.doubts ??= new Doubts();
+        this.doubts.look(place, next.place, this.loopStart ?? here, here);
+      }
       this.place = next.place;
       ({ at } = next);
-      const here = node.start + at;
-      if (startsForeign(place, next.place)) {
-        this.foreignFrom = Math.min(this.foreignFrom, this.loopStart ?? here);
-      } else if (isDoubtfulEnd(place, next.place) || startsCdata(place, next.place)) {
-        this.doubts.push({ at: here, from: this.loopStart ?? here });
-      }
       if (before !== "address" && this.place.at === "address") {
         this.addressAt = node.start + at;
         this.lookForOdd(node, at);
@@ -927,12 +920,13 @@ class Checker {
       return;
     }
     const from = this.loopStart ?? 0;
+    this.doubts ??= new Doubts();
     if (end.opened > start.opened) {
-      this.doubts.push({ at: Number.MAX_SAFE_INTEGER, from });
+      this.doubts.add(Number.MAX_SAFE_INTEGER, from);
     }
     if (end.whole && !start.whole) {
       if (end.at === "raw") {
-        this.doubts.push({ at: Number.POSITIVE_INFINITY, from });
+        this.doubts.add(Number.POSITIVE_INFINITY, from);
       }
       for (const value of placed.filter(({ at }) => at === "plain")) {
         this.wrong(value, "wrong-place", refusal(end) ?? "");

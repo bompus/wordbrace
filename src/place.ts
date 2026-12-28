@@ -74,6 +74,14 @@ const CDATA = "![CDATA[";
 export const startsCdata = (before: Place, now: Place): boolean =>
   now.at === "declaration" && now.read === CDATA && before.read !== CDATA;
 
+/** Whether this step can be one of those that `Doubts` looks for. Most are not. */
+export function isTelling({ at, tag }: Place, now: Place): boolean {
+  if (at === "raw" || at === "plain") {
+    return now.at !== at;
+  }
+  return at === "declaration" || (now === NOWHERE && at !== "text" && AFTER.get(tag) === WATCHED);
+}
+
 /** Whether this step was the end of a tag that starts SVG or MathML. */
 export const startsForeign = (before: Place, now: Place): boolean =>
   (before.tag === "svg" || before.tag === "math") && now.at === "text" && now.tag === "";
@@ -81,17 +89,20 @@ export const startsForeign = (before: Place, now: Place): boolean =>
 export const TEXT = NOWHERE;
 export const ADDRESS: Place = { ...NOWHERE, at: "address", isMarked: true };
 
-/** The elements with text in them that is not HTML. In the last two, a value is still only text. */
-const RAW: ReadonlySet<string> = new Set([
-  "script",
-  "style",
-  "iframe",
-  "noembed",
-  "noframes",
-  "noscript",
-  "xmp",
+/** Stands for text behind a tag whose end `check` has to see, because of what a browser makes of the tags in it. */
+const WATCHED: Place = { ...NOWHERE };
+
+/** What comes after the ">" of these tags. */
+const AFTER: ReadonlyMap<string, Place> = new Map([
+  // Nothing ends it: the rest of the document is its text.
+  ["plaintext", { ...NOWHERE, at: "lost" }],
+  // The elements with text in them that is not HTML. In the last two, a value is still only text.
+  ...["script", "style", "iframe", "noembed", "noframes", "noscript", "xmp"].map(
+    (tag): [string, Place] => [tag, { ...NOWHERE, at: "raw", tag }],
+  ),
+  ...["title", "textarea"].map((tag): [string, Place] => [tag, { ...NOWHERE, at: "plain", tag }]),
+  ...["svg", "math"].map((tag): [string, Place] => [tag, WATCHED]),
 ]);
-const PLAIN: ReadonlySet<string> = new Set(["title", "textarea"]);
 
 /** Where an address may stand. Others, such as in script and iframe, load what runs in the page. */
 const holdsAddress = (tag: string, attribute: string): boolean =>
@@ -202,11 +213,13 @@ export function advance(
         const end = simpleTagEnd(text, start);
         if (end === -1) {
           const name = lower(read(OPENING, text, start + 1));
-          // `startsForeign` has to see the end of these.
-          if (name === "" || name.startsWith("svg") || name.startsWith("math")) {
+          if (name === "") {
             return { place: step(place, "<"), at: start + 1 };
           }
           const tag: Place = { ...NOWHERE, at: "tag", tag: name };
+          if (AFTER.get(name) === WATCHED) {
+            return { place: tag, at: start + 1 + name.length };
+          }
           const next = insideTag(tag, text, start + 1 + name.length);
           if (next.place !== NOWHERE) {
             return next;
@@ -219,12 +232,11 @@ export function advance(
         // letters, such as "p" and "li".
         if (end - start > 3 && text.charCodeAt(start + 1) !== 47) {
           const name = lower(text.slice(start + 1, end));
-          if (name.startsWith("svg") || name.startsWith("math")) {
-            // `startsForeign` has to see these.
-            return { place: step(place, "<"), at: start + 1 };
+          const next = AFTER.get(name);
+          if (next === WATCHED) {
+            return { place: { ...NOWHERE, at: "tag", tag: name }, at: end };
           }
-          const next = inside(name);
-          if (next !== NOWHERE) {
+          if (next !== undefined) {
             return { place: next, at: from };
           }
         }
@@ -497,14 +509,8 @@ function step(now: Place, char: string): Place {
 
 /** What comes after the ">" of a tag. */
 function inside(tag: string): Place {
-  // Nothing ends it: the rest of the document is its text.
-  if (tag === "plaintext") {
-    return { ...NOWHERE, at: "lost" };
-  }
-  if (RAW.has(tag)) {
-    return { ...NOWHERE, at: "raw", tag };
-  }
-  return PLAIN.has(tag) ? { ...NOWHERE, at: "plain", tag } : NOWHERE;
+  const place = AFTER.get(tag);
+  return place === undefined || place === WATCHED ? NOWHERE : place;
 }
 
 const TAG_PARTS = new Set([
