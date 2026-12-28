@@ -9,7 +9,9 @@
 - A text or link in an attribute of SVG that can load an address is refused, as in `<path fill="{{color}}">`. A value
   such as `url(https://…)` could make a browser load it. A number or a choice can stand there.
 - A value behind a `<style>` or `<title>` with a `<` in it is refused after a `<select>`, a `<frameset>`, or a
-  `<template>` with a `<col>`. The value could become an attribute of its own, or stand in a script.
+  `<template>` with a `<col>`, and also behind a `<noscript>` that ends in the middle of a tag, a comment or a style, or
+  in a list that leaves one of these open in a `<noscript>`. The value could become an attribute of its own, or stand
+  in a script.
 - `attributionsrc`, `dynsrc` and `lowsrc` take no value, because they hold an address.
 - A text or link in `sandbox`, `allow` or `csp`, in the `type` or `language` of a `<script>`, or in the `rel` of a
   `<link>`, is refused. A value could give a frame more rights, or make a browser run data as a script or load a

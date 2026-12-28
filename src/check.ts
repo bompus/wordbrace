@@ -202,7 +202,7 @@ class Checker {
     for (const value of from === Number.POSITIVE_INFINITY ? [] : this.placed) {
       if (value.start >= from) {
         const message =
-          'It is not certain where in the HTML this is, because of a "<![CDATA[", or a "<" in a script, style or title, after an <svg>, <math>, <select>, <frameset> or <template>.';
+          'It is not certain where in the HTML this is, because of a "<![CDATA[", or a "<" in a script, style or title, after an <svg>, <math>, <select>, <frameset>, <template> or <noscript>.';
         this.wrong(value, "wrong-place", message);
       }
     }
@@ -255,6 +255,7 @@ class Checker {
 
   private steps(nodes: readonly Node[]): readonly Step[] {
     const steps: Step[] = [];
+    const unscripted = this.doubts?.enter();
     for (let index = 0; index < nodes.length; index++) {
       const node = nodes[index]!;
       switch (node.type) {
@@ -272,6 +273,7 @@ class Checker {
           break;
       }
     }
+    this.doubts?.leave(unscripted, this.loopStart);
     return steps;
   }
 
@@ -301,7 +303,7 @@ class Checker {
       if (isTelling(place, next.place)) {
         const here = node.start + next.at;
         this.doubts ??= new Doubts();
-        this.doubts.look(place, next.place, this.loopStart ?? here, here);
+        this.doubts.see(place, next, node.text, at, this.loopStart ?? here, here);
       }
       this.place = next.place;
       ({ at } = next);

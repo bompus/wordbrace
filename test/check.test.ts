@@ -453,6 +453,13 @@ describe("ten times as long takes about ten times as long", () => {
     expect(growth(branches(1500), branches(15_000))).toBeLessThan(FAIR);
   });
 
+  test("a long name of a tag in a noscript", () => {
+    const names = (count: number) => () => {
+      check(`<noscript>${"<a".repeat(count)}`, rules("html"));
+    };
+    expect(growth(names(4900), names(49_000))).toBeLessThan(FAIR);
+  });
+
   test("many texts that a choice with many texts never has", () => {
     const known = readNames({
       size: { kind: "choice", of: Array.from({ length: 600 }, (_, index) => `size ${index}`) },
@@ -707,6 +714,11 @@ describe("places in HTML", () => {
     ["{{grade}}<svg></svg>{{if approved}}<script>if(a < b) run()</script>{{/if}}", ["html"]],
     ["<svg-icon></svg-icon><math-field></math-field><style>a<b</style>{{grade}}", ["html"]],
     ["<style>a<b</style>{{grade}}<svg></svg>", ["html"]],
+    // Without scripts, a noscript is HTML. These come out at the same place in both ways.
+    ['<noscript><img src="/pixel.gif" alt=""></noscript>{{grade}}', ["html"]],
+    ["<noscript><style>p{}</style><p>a <b>b</b></p></noscript>{{grade}}", ["html"]],
+    ["<noscript>{{if approved}}<p>a</p>{{else}}<i>b</i>{{/if}}</noscript >{{grade}}", ["html"]],
+    ["{{grade}}<noscript><!-- </noscript>", ["html"]],
     ["<select><option>{{grade}}</select><style>a{}</style>{{grade}}", ["html", "html"]],
     ["<template><style>a{}</style><p>{{grade}}</p></template>{{grade}}", ["html", "html"]],
     ["<style>a<b</style>{{grade}}<select></select>", ["html"]],
@@ -718,10 +730,21 @@ describe("places in HTML", () => {
       "<select></select><textarea>{{each s in students}}a < b{{/each}}</textarea>{{grade}}",
       ["html"],
     ],
+    ['<select></select><noscript><img src="/pixel.gif" alt=""></noscript>{{grade}}', ["html"]],
+    [
+      '<noscript><img src="/pixel{{if approved}}2{{/if}}.gif" alt=""></noscript>{{grade}}',
+      ["html"],
+    ],
+    [
+      '<noscript><a href="/{{if approved}}en{{else}}fr{{/if}}/">x</a></noscript>{{grade}}',
+      ["html"],
+    ],
     ["<template><p>x</p></template><script>if (a < b) run()</script>{{grade}}", ["html"]],
     ["<table><col><tr></table><template><style>a<b</style></template>{{grade}}", ["html"]],
     // Only a <col> in the text of the template changes how a browser reads it.
     ["<table><col></table><template></template><style>a<b</style>{{grade}}", ["html"]],
+    // A block in a tag of a noscript that ends where it starts.
+    ['<noscript><p class="{{if approved}}a{{else}}b{{/if}}">x</p></noscript>{{grade}}', ["html"]],
     ['<svg><path fill="{{grade}}" stroke="#{{grade}}"/></svg>', ["html", "html"]],
     ["<title>{{each s in students}}{{s.name}}, {{/each}}</title>", ["html"]],
     [
@@ -810,16 +833,34 @@ describe("places in HTML", () => {
     '<img attributionsrc="{{first_name}}">',
     '<img lowsrc="{{first_name}}">',
     "<select><title><script></title>{{first_name}}",
+    "<noscript><style></noscript><p>{{first_name}}</p>",
     '<frameset><style><frame title="</style><frame title="{{first_name}}"></frameset>',
     '{{each s in students}}<title><a title="</title><a title="{{s.name}}"><select>{{/each}}',
+    '<noscript><img alt="</noscript><img alt="{{first_name}}">',
+    '<noscript><img alt="</noscript ><img alt="{{first_name}}">',
+    "<noscript><!-- </noscript>{{first_name}}",
+    "<noscript><style></noscript>{{first_name}}",
+    "<noscript><plaintext></noscript>{{first_name}}",
+    "<select><noscript><style>a<b</style></noscript>{{first_name}}",
     "<select><iframe><p></iframe>{{first_name}}",
     "<frameset><script>a<b</script>{{first_name}}",
     "<template><col><script><p></script>{{first_name}}",
     "<template>{{if approved}}<col>{{/if}}<script><p></script>{{first_name}}",
     "{{each s in students}}<col><script><p></script>{{s.name}}<template>{{/each}}",
+    '<noscript><p title={{if approved}}"{{/if}}></noscript>{{first_name}}',
+    '<noscript><p title="{{if approved}}" id="{{/if}}"></noscript>{{first_name}}',
+    '<noscript>{{if approved}}<p title="{{else}}<p title="{{/if}}"></noscript>{{first_name}}',
+    '<noscript><p title="{{each s in students}}">{{/each}}</noscript>{{first_name}}',
+    "<noscript><noscript><!-- </noscript>{{first_name}}",
+    // The next item starts in the style or the attribute that this one leaves open for a browser without scripts.
+    "<noscript>{{each s in students}}</noscript>{{s.name}}<noscript><style>{{/each}}",
+    '<noscript>{{each s in students}}</noscript>{{s.name}}<noscript>{{if approved}}<p title="{{/if}}{{/each}}',
     "<template><COL span=2><style><p></style>{{first_name}}",
     "<template><c{{if approved}}{{/if}}ol><style><p></style>{{first_name}}",
     "<c{{each s in students}}ol><style><p></style>{{first_name}}<template><c{{/each}}ol>",
+    '<noscript><p{{if approved}} title="{{/if}}></noscript>{{first_name}}',
+    '{{each s in students}}<noscript><a title="</noscript><a title="{{s.name}}">{{/each}}',
+    "<noscript><svg></noscript><style>a<b</style>{{first_name}}",
     ...["clip-path", "cursor", "fill", "filter", "marker", "marker-end", "mask", "stroke"].map(
       (name) => `<svg><path ${name}="{{first_name}}"/></svg>`,
     ),

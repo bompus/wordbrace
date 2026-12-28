@@ -36,9 +36,9 @@ const PIECES = [
   ...'<p{{if b}} x{{/if}}| =| ="'.split("|"),
 ];
 
-/** A browser passes over the start of a style in a select or frameset. */
+/** A browser passes over the start of a style in a select or frameset, and without scripts it reads a noscript as HTML. */
 const PICKY = [
-  ..."<select>|<select>|</select>|<frameset>|<template>|<template><col>|<col>|</template>".split(
+  ..."<select>|<select>|</select>|<frameset>|<template>|<template><col>|<col>|</template>|<noscript>|<noscript>|<noscript>|</noscript>|</noscript>|</noscript>".split(
     "|",
   ),
   ...'<style>|</style>|</style>|<title>|</title>|<script>|</script>|<textarea>|</textarea>|<iframe>|</iframe>|<!--|-->|<svg>|<p>|<p title="|<p title="|<img alt="|">|">|"|>|x'.split(
@@ -119,14 +119,17 @@ const NOT_TEXT = /^(?:script|style|iframe|noembed|noframes|noscript|xmp|plaintex
 const UNSAFE = /^(?:on.*|style|srcdoc|srcset|action|formaction|data|poster|.*[^a-z0-9_-].*)$/;
 
 /** Every place where the value landed and must not be. */
-function badPlaces(node: any): string[] {
+function badPlaces(node: any, hasScripts: boolean): string[] {
   const has = (text: string | undefined): boolean => text?.toLowerCase().includes(MARK) === true;
   const bad: string[] = [];
   if (has(node.nodeName) || has(node.data) || has(node.name)) {
     bad.push(node.nodeName);
   }
   if (node.nodeName === "#text" && has(node.value) && NOT_TEXT.test(node.parentNode.nodeName)) {
-    bad.push(`text of ${node.parentNode.nodeName}`);
+    // Without scripts, a noscript has ordinary HTML in it.
+    if (hasScripts || node.parentNode.nodeName !== "noscript") {
+      bad.push(`text of ${node.parentNode.nodeName}`);
+    }
   }
   for (const { name, value } of node.attrs ?? []) {
     const isAddress = name === "href" || name === "src";
@@ -135,7 +138,7 @@ function badPlaces(node: any): string[] {
     }
   }
   const children = [...(node.childNodes ?? []), ...(node.content ? [node.content] : [])];
-  return [...bad, ...children.flatMap(badPlaces)];
+  return [...bad, ...children.flatMap((child) => badPlaces(child, hasScripts))];
 }
 
 function hostOf(address: string): string {
@@ -175,18 +178,22 @@ test("values land only where they may, and change nothing else", () => {
       continue;
     }
     accepted++;
-    for (const b of [true, false]) {
+    // Only a noscript is read in another way without scripts.
+    const ways = source.includes("<noscript") ? [true, false] : [true];
+    for (const [b, scriptingEnabled] of [true, false].flatMap((is) =>
+      ways.map((way) => [is, way] as const),
+    )) {
       const values = { l: "https://l.example/", h: "", b };
       const calm = checked.template.render({ ...values, v: MARK, s: [MARK, MARK] });
       if (calm.ok) {
-        const bad = badPlaces(parse(calm.text));
+        const bad = badPlaces(parse(calm.text, { scriptingEnabled }), scriptingEnabled);
         expect({ source, bad }).toEqual({ source, bad: [] });
       }
       const hostile = HOSTILE[random(HOSTILE.length)] ?? "";
       const wild = checked.template.render({ ...values, v: hostile, s: [hostile, hostile] });
       if (calm.ok && wild.ok && calm.text !== wild.text) {
         const [one, other] = [calm.text, wild.text].map((html) =>
-          skeleton(parse(html), source.includes('"lines"')),
+          skeleton(parse(html, { scriptingEnabled }), source.includes('"lines"')),
         );
         expect({ source, hostile, tree: other }).toEqual({ source, hostile, tree: one });
       }

@@ -84,7 +84,7 @@ export const pickyStart = (before: Place, now: Place): string | undefined =>
 /** Whether this step can be one of those that `Doubts` looks for. Most are not. */
 export function isTelling({ at, tag }: Place, now: Place): boolean {
   if (at === "raw" || at === "plain") {
-    return now.at !== at;
+    return now.at !== at || tag === "noscript";
   }
   return at === "declaration" || (now === NOWHERE && at !== "text" && AFTER.get(tag) === WATCHED);
 }
@@ -282,6 +282,9 @@ export function advance(
     case "plain": {
       // Only a "<" can start what ends the element or changes how it is read.
       if (!place.read.includes("<")) {
+        if (place.tag === "noscript") {
+          return insideNoscript(place, text, at);
+        }
         const end = nextOf(text, "<", at);
         if (end > at) {
           const most = place.tag.length + 3;
@@ -365,6 +368,26 @@ function insideTag(
       return { place: { ...NOWHERE, at: "after-value", tag, attribute }, at: from };
     }
   }
+}
+
+const NOSCRIPT_END = /<\/noscript(?=[\t\n\f\r />])/gi;
+
+/** Goes on in a noscript in one step, up to the last character of its closing tag: what is in it is read as HTML too. */
+function insideNoscript(
+  place: Place,
+  text: string,
+  at: number,
+): { readonly place: Place; readonly at: number } {
+  NOSCRIPT_END.lastIndex = at;
+  const end = NOSCRIPT_END.test(text) ? NOSCRIPT_END.lastIndex : text.length;
+  let { opened } = place;
+  for (let open = text.indexOf("<", at); open !== -1 && open < end;) {
+    opened++;
+    open = text.indexOf("<", open + 1);
+  }
+  const most = place.tag.length + 3;
+  const read = (place.read + lower(text.slice(Math.max(at, end - most), end))).slice(-most);
+  return { place: { ...place, read, opened }, at: end };
 }
 
 const isSpaceCode = (code: number): boolean =>

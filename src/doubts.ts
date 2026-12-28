@@ -1,13 +1,23 @@
 import type { Place } from "./place.ts";
-import { isDoubtfulEnd, pickyStart, startsCdata, startsForeign } from "./place.ts";
+import { TEXT, advance, isDoubtfulEnd, pickyStart, startsCdata, startsForeign } from "./place.ts";
 
-/** In a select, a browser reads these as elsewhere. */
-const SAME_IN_SELECT: ReadonlySet<string> = new Set(["script", "textarea"]);
+/** In a select, a browser reads these as elsewhere. A noscript is passed over, and `readUnscripted` looks at that. */
+const SAME_IN_SELECT: ReadonlySet<string> = new Set(["script", "textarea", "noscript"]);
 
 /** A <col> in the text of a template. */
 const COL = /<col[\t\n\f\r />]/gi;
 /** A block in or before the name of a tag that can become "col". Nobody writes one, so it counts as a <col>. */
 const SPLIT_COL = /<(?:c(?:ol?)?)?\{\{/i;
+
+/**
+ * Whether these are the same place, so that a block between them can also be left out. What was read of an address does
+ * not change where it ends.
+ */
+const isSame = (one: Place, other: Place): boolean =>
+  one === other ||
+  (Object.keys(one) as (keyof Place)[]).every(
+    (key) => Object.is(one[key], other[key]) || (key === "read" && one.at === "address"),
+  );
 
 /** Where in the HTML of a template nobody can tell what a browser makes of it. */
 export class Doubts {
@@ -25,12 +35,46 @@ export class Doubts {
     readonly from: number;
     readonly isSameInSelect: boolean;
   }[] = [];
+  /** Where a browser without scripts is in the HTML of the noscript that is being read. */
+  private unscripted: Place = TEXT;
+
+  /** A part of a block starts. What this returns is for `leave`. */
+  enter(): Place {
+    return this.unscripted;
+  }
 
   /**
-   * Looks at one step through the HTML, which ends at `here` in the template. In a list, `from` is where the outermost
-   * one starts, because what stands in it can also come before its start.
+   * The part ends. Another part, or none, can stand in its place, so all have to end in a noscript where they start. In
+   * a list, the next item starts with what this one leaves, so nothing in it is certain from `loopStart` on.
    */
-  look(before: Place, now: Place, from: number, here: number): void {
+  leave(start: Place = TEXT, loopStart?: number): void {
+    if (!isSame(this.unscripted, start)) {
+      this.unscripted = { ...TEXT, at: "lost" };
+      if (loopStart !== undefined) {
+        this.add(Number.POSITIVE_INFINITY, loopStart);
+      }
+    }
+  }
+
+  /**
+   * Looks at one step through the HTML, from `at` in the text to `next`, which is `here` in the template. In a list, `from` is where the outermost one starts, because what
+   * stands in it can also come before its start.
+   */
+  see(
+    before: Place,
+    next: { readonly place: Place; readonly at: number },
+    text: string,
+    at: number,
+    from: number,
+    here: number,
+  ): void {
+    if (before.at === "raw" && before.tag === "noscript") {
+      this.readUnscripted(next.place, text.slice(at, next.at), from, here);
+    }
+    this.look(before, next.place, from, here);
+  }
+
+  private look(before: Place, now: Place, from: number, here: number): void {
     if (startsForeign(before, now)) {
       this.foreignFrom = Math.min(this.foreignFrom, from);
       this.anyFrom = Math.min(this.anyFrom, from);
@@ -54,6 +98,30 @@ export class Doubts {
           this.add(here, from);
         }
     }
+  }
+
+  /**
+   * A browser without scripts reads what is in a noscript as HTML. When it does not come out at the same place, such as
+   * for a "</noscript>" in an attribute, nobody can tell what stands behind it.
+   */
+  private readUnscripted(now: Place, text: string, from: number, here: number): void {
+    for (let at = 0; at < text.length;) {
+      const next = advance(this.unscripted, text, at);
+      const now = here - text.length + next.at;
+      this.look(this.unscripted, next.place, Math.min(from, now), now);
+      // Without scripts, a noscript in it is an element like any other.
+      const isNoscript = next.place.at === "raw" && next.place.tag === "noscript";
+      this.unscripted = isNoscript ? TEXT : next.place;
+      ({ at } = next);
+    }
+    if (now.at === "raw") {
+      return;
+    }
+    if (this.unscripted.at !== now.at || this.unscripted.tag !== now.tag) {
+      this.anyFrom = Math.min(this.anyFrom, from);
+      this.add(here, from);
+    }
+    this.unscripted = TEXT;
   }
 
   add(at: number, from: number, tag = ""): void {
