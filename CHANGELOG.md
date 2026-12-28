@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.3 - 2026-12-27
 
 ### Security
 
@@ -21,6 +21,15 @@
 - A template with many mistakes and many lines is checked in much less time.
 - A message cuts a tag or name after 100 characters. The messages for one template could have millions of characters.
 - A condition that compares with a long text counts one more step for each 1,000 characters.
+
+### Changed
+
+- If you write modules with `toModule`, make them again after the update, so that they have these fixes.
+- Designed e-mails that are used again, and long lists with a fallback or a text in an address, render faster.
+- In a Worker, the first renders of an e-mail with a condition and a fallback are a little slower.
+- The check of a template, once before its first render, takes a little longer.
+- In a `<noscript>`, a condition or list around a whole attribute, as in `<img {{if wide}}width="600" {{/if}}src="…">`, now
+  makes the values behind it refused, as everywhere else in the HTML. Put it inside the value or around the whole tag.
 
 ## 0.2.2 - 2026-12-27
 
