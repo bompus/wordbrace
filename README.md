@@ -83,6 +83,9 @@ Then the program needs only 4.9 kB of Wordbrace.
 [Make a first template](docs/first-template.md) goes through this step by step. If you get a message that you do not
 understand, see [Troubleshooting](docs/troubleshooting.md).
 
+If Wordbrace is useful to you, please [star it on GitHub](https://github.com/bompus/wordbrace). It helps other
+people find it.
+
 ## Speed
 
 <picture>
