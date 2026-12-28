@@ -74,6 +74,13 @@ const CDATA = "![CDATA[";
 export const startsCdata = (before: Place, now: Place): boolean =>
   now.at === "declaration" && now.read === CDATA && before.read !== CDATA;
 
+/** In these, a browser can pass over the start of a style or title: in a template, that is behind a <col>. */
+const PICKY: ReadonlySet<string> = new Set(["select", "frameset", "template"]);
+
+/** The tag, when this step was the end of such a one. The name is looked up last: while it is read, it grows with each step. */
+export const pickyStart = (before: Place, now: Place): string | undefined =>
+  now.at === "text" && now.tag === "" && PICKY.has(before.tag) ? before.tag : undefined;
+
 /** Whether this step can be one of those that `Doubts` looks for. Most are not. */
 export function isTelling({ at, tag }: Place, now: Place): boolean {
   if (at === "raw" || at === "plain") {
@@ -101,7 +108,7 @@ const AFTER: ReadonlyMap<string, Place> = new Map([
     (tag): [string, Place] => [tag, { ...NOWHERE, at: "raw", tag }],
   ),
   ...["title", "textarea"].map((tag): [string, Place] => [tag, { ...NOWHERE, at: "plain", tag }]),
-  ...["svg", "math"].map((tag): [string, Place] => [tag, WATCHED]),
+  ...["svg", "math", ...PICKY].map((tag): [string, Place] => [tag, WATCHED]),
 ]);
 
 /** Where an address may stand. Others, such as in script and iframe, load what runs in the page. */

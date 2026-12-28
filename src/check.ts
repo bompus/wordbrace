@@ -198,11 +198,11 @@ class Checker {
         this.wrong(format, "wrong-place", `${WITH_BREAKS} cannot stand after an <svg> or <math>.`);
       }
     }
-    const from = doubts.firstUncertain();
+    const from = doubts.firstUncertain(this.source);
     for (const value of from === Number.POSITIVE_INFINITY ? [] : this.placed) {
       if (value.start >= from) {
         const message =
-          'It is not certain where in the HTML this is, because of a "<![CDATA[", or a "<" in a script, style or title, after an <svg> or <math>.';
+          'It is not certain where in the HTML this is, because of a "<![CDATA[", or a "<" in a script, style or title, after an <svg>, <math>, <select>, <frameset> or <template>.';
         this.wrong(value, "wrong-place", message);
       }
     }
@@ -922,7 +922,7 @@ class Checker {
     const from = this.loopStart ?? 0;
     this.doubts ??= new Doubts();
     if (end.opened > start.opened) {
-      this.doubts.add(Number.MAX_SAFE_INTEGER, from);
+      this.doubts.add(Number.MAX_SAFE_INTEGER, from, end.tag);
     }
     if (end.whole && !start.whole) {
       if (end.at === "raw") {

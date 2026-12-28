@@ -36,6 +36,17 @@ const PIECES = [
   ...'<p{{if b}} x{{/if}}| =| ="'.split("|"),
 ];
 
+/** A browser passes over the start of a style in a select or frameset. */
+const PICKY = [
+  ..."<select>|<select>|</select>|<frameset>|<template>|<template><col>|<col>|</template>".split(
+    "|",
+  ),
+  ...'<style>|</style>|</style>|<title>|</title>|<script>|</script>|<textarea>|</textarea>|<iframe>|</iframe>|<!--|-->|<svg>|<p>|<p title="|<p title="|<img alt="|">|">|"|>|x'.split(
+    "|",
+  ),
+  ..."{{v}}|{{v}}|{{v}}|{{v}}|{{if b}}|{{else}}|{{/if}}|{{each i in s}}|{{i}}|{{/each}}".split("|"),
+];
+
 /** Every third template has only these: SVG and MathML change how a browser reads the elements in them. */
 const FOREIGN = [
   ..."<svg>|<svg>|<svg>|</svg>|<math>|<style>|<style>|<style>|</style>|</style>|</style>".split(
@@ -149,12 +160,12 @@ test("values land only where they may, and change nothing else", () => {
   const random = randomFrom(Number(process.env.SEED ?? 20_261_223));
   let accepted = 0;
   for (let round = 0; round < 60_000; round++) {
-    const pieces = round % 3 === 0 ? PIECES : FOREIGN;
+    const pieces = round % 4 === 3 ? PICKY : round % 3 === 0 ? PIECES : FOREIGN;
     const mixed = Array.from(
       { length: 2 + random(9) + (round % 3) * 3 },
       () => pieces[random(pieces.length)] ?? "",
     ).join("");
-    const plain = round % 3 === 2 ? splitTemplate(random) : mixed;
+    const plain = round % 3 === 2 && pieces !== PICKY ? splitTemplate(random) : mixed;
     // With "lines", a value may add <br>, and nothing else.
     const source = plain.replaceAll(/\{\{([vi])\}\}/g, (tag, name) =>
       random(4) === 0 ? `{{${name} as "lines"}}` : tag,

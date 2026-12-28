@@ -527,6 +527,8 @@ interface Problem {
 - **Line breaks.** The format `"lines"` puts `<br>` into a value after it is escaped, so nothing in the value can be a
   tag. It may stand only between tags. After an `<svg>` or `<math>` it is refused, because a browser ends those at a
   `<br>`, and a value would change what stands around it.
+- **Two ways to read the same HTML.** A browser passes over the start of a `<style>` in SVG, MathML, a `<select>`, a
+  `<frameset>`, or a `<template>` behind a `<col>`. Where that could end in another place, no value may stand behind it.
 - **Web addresses**, in those attributes and in the output `url`, have two forms. Either one value of the kind `link` is
   the whole address; it must be a valid `http`, `https`, `mailto` or `tel` address when it is used, and it stays
   as it is. Or the template itself writes the start, up to and including the first `/`, `?` or `#` after the host, or
