@@ -78,7 +78,7 @@ if (result.ok) {
 
 You can give the engine the text from your database each time: it remembers the 500 templates that are used most.
 Templates in your own code can become functions [when you build](docs/guide.md#templates-that-are-known-when-you-build).
-Then the program needs only 4.5 kB of Wordbrace.
+Then the program needs only 4.9 kB of Wordbrace.
 
 [Make a first template](docs/first-template.md) goes through this step by step. If you get a message that you do not
 understand, see [Troubleshooting](docs/troubleshooting.md).
@@ -86,8 +86,8 @@ understand, see [Troubleshooting](docs/troubleshooting.md).
 ## Speed
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bompus/wordbrace/HEAD/docs/assets/speed-dark.svg?v=11">
-  <img src="docs/assets/speed-light.svg?v=11" alt="E-mails per second for an e-mail with a condition, used again and again, in Bun: Wordbrace 6,700,000, Tempura 6,290,000, Pug 5,210,000, Eta 4,410,000, EJS 4,220,000, Nunjucks 2,850,000, Handlebars 1,800,000, Mustache 1,670,000, LiquidJS 899,000 and Goatee 165,000. Tempura, Pug, Eta, EJS, Nunjucks and Handlebars generate code." width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bompus/wordbrace/HEAD/docs/assets/speed-dark.svg?v=12">
+  <img src="docs/assets/speed-light.svg?v=12" alt="E-mails per second for an e-mail with a condition, used again and again, in Bun: Wordbrace 7,200,000, Tempura 6,440,000, Pug 5,440,000, Eta 4,450,000, EJS 4,330,000, Nunjucks 2,920,000, Handlebars 1,850,000, Mustache 1,700,000, LiquidJS 924,000 and Goatee 169,000. Tempura, Pug, Eta, EJS, Nunjucks and Handlebars generate code." width="100%">
 </picture>
 
 This is one of 36 tests: six templates, each used again and also read and used once, in Bun, in a compiled Bun program
@@ -101,7 +101,7 @@ order of the size:
 
 | Engine        | Stored templates in a Worker | Minified and gzip, kB ↓ |
 | ------------- | ---------------------------- | ----------------------: |
-| **Wordbrace** | yes                          |                    21.4 |
+| **Wordbrace** | yes                          |                    23.7 |
 | Mustache      | yes                          |                     2.8 |
 | Eta           | no, it generates code        |                     5.1 |
 | EJS           | no, it generates code        |                     7.2 |
@@ -113,12 +113,12 @@ order of the size:
 Where it loses:
 
 - **Long e-mails with much HTML that are read and used once.** Wordbrace looks at all of the HTML, to know where a value
-  is safe. For an e-mail with a style block and styles in its tags, it does that 116,000 times a second in Bun, where Eta
-  does 203,000 and Tempura 301,000. When the e-mail is used again, no engine is faster, and there is no clear difference
+  is safe. For an e-mail with a style block and styles in its tags, it does that 121,000 times a second in Bun, where Eta
+  does 210,000 and Tempura 312,000. When the e-mail is used again, no engine is faster, and there is no clear difference
   from Tempura.
 - **Size and start.** Wordbrace brings its checker, its safety rules and its messages, so Mustache, Eta, EJS, Tempura and
-  Goatee are smaller. A process that loads Wordbrace and renders one title takes 5.2 ms. With Mustache it takes 3.4 ms,
-  and Tempura, Goatee, Eta and EJS start sooner too. With LiquidJS it takes 10.6 ms.
+  Goatee are smaller. A process that loads Wordbrace and renders one title takes 5.3 ms. With Mustache it takes 3.2 ms,
+  and Tempura, Goatee, Eta and EJS start sooner too. With LiquidJS it takes 10.5 ms.
 - **Memory of templates that are kept.** 1,000 different templates take 1.6 MB, and 0.6 MB with Goatee.
 - **Titles, and some links that are read and used once.** micromustache has higher numbers there. It does not escape HTML
   and remembers names from one template to the next, so our rules do not compare it in these tests. For a

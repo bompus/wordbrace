@@ -6,7 +6,10 @@ claim.
 
 ## What is compared
 
-Every engine is the newest stable release on the day of the run, with its version in the result.
+Every engine is the newest stable release that is at least three days old on the day of the run, with its version in the
+result. Until 2026-12-27 this rule said "the newest stable release on the day of the run". But this repository installs a
+new version of a package only after three days, because a harmful one is usually found by then, so runs before that date
+could also be some days behind.
 
 | Group            | What it means                                                                           | Engines                                                                                                                                             |
 | ---------------- | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -66,7 +69,7 @@ tag that calls a function, and no template here has one.
 | Size                     | Minified and gzip-compressed bundle from `bun build`, for everything and for rendering only                                                                                                        |
 
 - Runtimes: the newest stable Bun, a program that it compiled with `bun build --compile --aot`, and the newest
-  `workerd` run locally. Generated code that needs
+  `workerd` that is at least three days old, run locally. Generated code that needs
   `new Function` is reported as "does not run" in a `workerd` request and in a compiled program that forbids it; it is not measured somewhere else
   instead.
 - In Bun and in the compiled program, Tinybench times the operations. The engines take turns in one process in short blocks of a few
