@@ -37,8 +37,9 @@ Entries describe completed changes.
 Publishing, tagging and announcing wait for the maintainer's go.
 
 A release is one commit: the version in `package.json`, a dated `## <version> - <YYYY-MM-DD>` section in `CHANGELOG.md`
-in place of `Unreleased`, and a README whose figures and addresses are right. The benchmark was measured with the `src/`
-that ships. `bun scripts/check-release.ts v<version>` checks the version, the date, the benchmark and the addresses, and
+in place of `Unreleased`, and a README whose figures and addresses are right. The benchmark was measured with the code
+that ships: a release whose `src/` differs only in comments or formatting needs no new run, and neither does a change
+between releases. `bun scripts/check-release.ts v<version>` checks the version, the date, the benchmark and the addresses, and
 the tests compare the text of the chart with the chart. Compare the other figures of README § Speed and § Quick start with
 `docs/benchmarks.md` by hand. When the commit is on `main`, the tag `v<version>` starts the publish workflow.
 
