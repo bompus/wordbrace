@@ -4,25 +4,25 @@ What each JavaScript template engine in the benchmark cohort supports, read from
 
 ## Safety and Workers
 
-An engine that compiles templates with `eval` or `new Function` at runtime cannot render database-stored templates in Cloudflare Workers, strict CSP environments or `bun build --compile --aot` binaries.
+An engine that compiles templates with `eval` or `new Function` at runtime cannot render database-stored templates in Cloudflare Workers, strict CSP environments or binaries built with `bun build --compile --aot --disallow-code-generation-from-strings=strict`.
 
-| Engine             | Stored templates in Workers | HTML escaping           | URL encoding           | Built-in resource limits        |
-| ------------------ | --------------------------- | ----------------------- | ---------------------- | ------------------------------- |
-| **Wordbrace**      | Yes                         | Context-aware           | Yes, with scheme check | Parse, render and output limits |
-| EJS                | No (generates code)         | Yes (`<%= %>`)          | No                     | No                              |
-| Eta                | No (generates code)         | Yes (`<%= %>`)          | No                     | No                              |
-| Goatee             | Yes                         | Opt-in (`{{%x}}`)       | Opt-in (`{{%%x}}`)     | No                              |
-| Handlebars         | No (generates code)         | Yes (`{{x}}`)           | No                     | No                              |
-| @huggingface/jinja | Yes                         | No                      | No                     | No                              |
-| LiquidJS           | Yes                         | Opt-in (`outputEscape`) | Filter (`url_encode`)  | Parse, render and memory limits |
-| micromustache      | Yes                         | No                      | No                     | No                              |
-| model-language     | Yes                         | No                      | No                     | No                              |
-| Mustache           | Yes                         | Yes (`{{x}}`)           | No                     | No                              |
-| Nunjucks           | No (generates code)         | Opt-in (`autoescape`)   | Filter (`urlencode`)   | No                              |
-| Pug                | No (generates code)         | Yes (`#{x}`)            | No                     | No                              |
-| Tempura            | No (generates code)         | Yes (`{{x}}`)           | No                     | No                              |
+| Engine             | Stored templates in Workers      | HTML escaping                      | URL encoding           | Built-in resource limits        |
+| ------------------ | -------------------------------- | ---------------------------------- | ---------------------- | ------------------------------- |
+| **Wordbrace**      | Yes                              | Context-aware                      | Yes, with scheme check | Parse, render and output limits |
+| EJS                | No (generates code)              | Yes (`<%= %>`)                     | No                     | No                              |
+| Eta                | No (generates code)              | Yes (`<%= %>`)                     | No                     | No                              |
+| Goatee             | Yes (without function-call tags) | Opt-in (`{{%x}}`)                  | Opt-in (`{{%%x}}`)     | No                              |
+| Handlebars         | No (generates code)              | Yes (`{{x}}`)                      | No                     | No                              |
+| @huggingface/jinja | Yes                              | No                                 | No                     | No                              |
+| LiquidJS           | Yes                              | Opt-in (`outputEscape`)            | Filter (`url_encode`)  | Parse, render and memory limits |
+| micromustache      | Yes                              | No                                 | No                     | No                              |
+| model-language     | Yes                              | No                                 | No                     | No                              |
+| Mustache           | Yes                              | Yes (`{{x}}`)                      | No                     | No                              |
+| Nunjucks           | No (generates code)              | Yes (default; `autoescape` option) | Filter (`urlencode`)   | No                              |
+| Pug                | No (generates code)              | Yes (`#{x}`)                       | No                     | No                              |
+| Tempura            | No (generates code)              | Yes (`{{x}}`)                      | No                     | No                              |
 
-Handlebars and Wordbrace can also precompile fixed templates at build time (`handlebars/runtime` is 6.4 kB min+gzip; `wordbrace/build` runtime is 4.9 kB min+gzip). Precompiled templates run in Workers, but templates stored in a database cannot be precompiled ahead of time.
+Goatee generates code only for a tag that calls a function, so stored Goatee templates run in Workers only when they contain no function-call tags. Handlebars and Wordbrace can also precompile fixed templates at build time (`handlebars/runtime` is 6.4 kB min+gzip; `wordbrace/build` precompiles templates for `wordbrace/runtime`, which is 4.9 kB min+gzip without template code). Precompiled templates run in Workers, but templates stored in a database cannot be precompiled ahead of time.
 
 ## Checking and language
 
@@ -31,16 +31,16 @@ Handlebars and Wordbrace can also precompile fixed templates at build time (`han
 | **Wordbrace**      | Names, types, formats and HTML context | Yes                    | Yes                  | No                        |
 | EJS                | No                                     | Yes                    | No                   | Yes                       |
 | Eta                | No                                     | Yes                    | No                   | Yes                       |
-| Goatee             | No                                     | Yes                    | No                   | No                        |
+| Goatee             | No                                     | Yes                    | No                   | Function-call tags only   |
 | Handlebars         | No                                     | Yes                    | No                   | No (custom helpers)       |
 | @huggingface/jinja | No                                     | Yes                    | No                   | No                        |
-| LiquidJS           | Top-level names only                   | Yes                    | Yes (`date` filter)  | No                        |
+| LiquidJS           | Lists top-level names (host checks)    | Yes                    | Yes (`date` filter)  | No                        |
 | micromustache      | No                                     | No                     | No                   | No                        |
 | model-language     | Top-level names only                   | Yes                    | No                   | No                        |
 | Mustache           | No                                     | Sections only          | No                   | No                        |
 | Nunjucks           | No                                     | Yes                    | No                   | No (custom filters)       |
 | Pug                | No                                     | Yes                    | No                   | Yes                       |
-| Tempura            | Parameter list (`#expect`)             | Yes                    | No                   | Yes (expressions)         |
+| Tempura            | No (`#expect` declares params only)    | Yes                    | No                   | Yes (expressions)         |
 
 Wordbrace also reports typos with their line, column and suggested name, and lets the host decide whether a missing value renders empty, uses a fallback or holds the message back. See [Guide](guide.md) for the template language and checking API.
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- The documentation has a feature comparison page (`docs/comparison.md`).
+
 ## 0.2.3 - 2026-12-27
 
 ### Security
