@@ -26,21 +26,21 @@ Goatee generates code only for a tag that calls a function, so stored Goatee tem
 
 ## Checking and language
 
-| Engine             | Checks names before render             | Conditionals and loops | Built-in date format | Arbitrary JS in templates |
-| ------------------ | -------------------------------------- | ---------------------- | -------------------- | ------------------------- |
-| **Wordbrace**      | Names, types, formats and HTML context | Yes                    | Yes                  | No                        |
-| EJS                | No                                     | Yes                    | No                   | Yes                       |
-| Eta                | No                                     | Yes                    | No                   | Yes                       |
-| Goatee             | No                                     | Yes                    | No                   | Function-call tags only   |
-| Handlebars         | No                                     | Yes                    | No                   | No (custom helpers)       |
-| @huggingface/jinja | No                                     | Yes                    | No                   | No                        |
-| LiquidJS           | Lists top-level names (host checks)    | Yes                    | Yes (`date` filter)  | No                        |
-| micromustache      | No                                     | No                     | No                   | No                        |
-| model-language     | Top-level names only                   | Yes                    | No                   | No                        |
-| Mustache           | No                                     | Sections only          | No                   | No                        |
-| Nunjucks           | No                                     | Yes                    | No                   | No (custom filters)       |
-| Pug                | No                                     | Yes                    | No                   | Yes                       |
-| Tempura            | No (`#expect` declares params only)    | Yes                    | No                   | Yes (expressions)         |
+| Engine             | Checks names before render             | Conditionals and loops | Built-in date format | Arbitrary JS in templates                      |
+| ------------------ | -------------------------------------- | ---------------------- | -------------------- | ---------------------------------------------- |
+| **Wordbrace**      | Names, types, formats and HTML context | Yes                    | Yes                  | No                                             |
+| EJS                | No                                     | Yes                    | No                   | Yes                                            |
+| Eta                | No                                     | Yes                    | No                   | Yes                                            |
+| Goatee             | No                                     | Yes                    | No                   | Function-call tags only                        |
+| Handlebars         | No                                     | Yes                    | No                   | No (custom helpers)                            |
+| @huggingface/jinja | No                                     | Yes                    | No                   | No                                             |
+| LiquidJS           | Lists top-level names (host checks)    | Yes                    | Yes (`date` filter)  | No                                             |
+| micromustache      | No                                     | No                     | No                   | No                                             |
+| model-language     | Top-level names only                   | Yes                    | No                   | No                                             |
+| Mustache           | No                                     | Sections only          | No                   | No                                             |
+| Nunjucks           | No                                     | Yes                    | No                   | Yes (unsandboxed expressions; trusted authors) |
+| Pug                | No                                     | Yes                    | No                   | Yes                                            |
+| Tempura            | No (`#expect` declares params only)    | Yes                    | No                   | Yes (expressions)                              |
 
 Wordbrace also reports typos with their line, column and suggested name, and lets the host decide whether a missing value renders empty, uses a fallback or holds the message back. See [Guide](guide.md) for the template language and checking API.
 
@@ -66,7 +66,7 @@ Bundle sizes come from [Benchmarks § Size](benchmarks.md#size) (browser bundle 
 
 ## When another engine fits better
 
-- Use `Eta`, `EJS`, `Tempura` or `Pug` when developers write trusted templates, you want JavaScript expressions or full page layouts, and you do not render user-stored templates in Workers.
+- Use `Eta`, `EJS`, `Tempura`, `Nunjucks` or `Pug` when developers write trusted templates, you want JavaScript expressions or full page layouts, and you do not render user-stored templates in Workers.
 - Use `Mustache` or `Goatee` when you want a smaller bundle without save-time schema checking or context-aware HTML rules.
 - Use `LiquidJS` when your authors already write Shopify-compatible Liquid templates and filters.
 - Use `Wordbrace` when non-developers edit stored templates for e-mails, messages or titles, and you want mistakes caught on save with Workers safety and no `eval`.
