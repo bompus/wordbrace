@@ -14,8 +14,9 @@
 <p align="center">
   <a href="https://docs.bompus.com/wordbrace/">Documentation</a>&nbsp;·
   <a href="#quick-start">Check your first template</a>&nbsp;·
+  <a href="docs/benchmarks.md">Benchmarks</a>&nbsp;·
+  <a href="docs/comparison.md">Feature comparison</a>&nbsp;·
   <a href="docs/guide.md#what-people-can-write">Write a template</a>&nbsp;·
-  <a href="#speed">Compare speed</a>&nbsp;·
   <a href="docs/guide.md">Read the guide</a>
 </p>
 
@@ -129,11 +130,13 @@ Where it loses:
   difference in `workerd`.
 
 [All results](docs/benchmarks.md) have every test, the versions, the computer and how to repeat them.
+[Feature comparison](docs/comparison.md) compares Workers support, escaping, save-time checking and bundle size across
+all thirteen engines.
 
 ## Documentation
 
 Read it on [docs.bompus.com](https://docs.bompus.com/wordbrace/), with search, or here: the [overview](docs/README.md) lists every page: a first template, the guide, troubleshooting, the
-benchmarks and the design.
+benchmarks, the feature comparison and the design.
 
 ## Development
 

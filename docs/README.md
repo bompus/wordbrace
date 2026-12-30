@@ -15,4 +15,6 @@ New to Wordbrace? Do these two in order:
 
 - [Benchmarks](benchmarks.md): speed, size and memory beside other engines, and [the rules](benchmark-rules.md) of the
   tests.
+- [Feature comparison](comparison.md): Worker support, escaping, save-time checking and bundle size beside twelve other
+  engines.
 - [Brief](brief.md) and [design](design.md): what Wordbrace is for, and why it works as it does.
