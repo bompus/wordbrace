@@ -8,7 +8,8 @@ name, which is settled.
 - **Build it.** No engine that was found does all of what the brief asks. The closest finished
   alternative is LiquidJS with a checker of our own. For the e-mails of one CMS that would be good enough;
   it falls short on simplicity, on clear messages, on size and on speed.
-- **Syntax:** the draft in the brief, with one change: a list names its item, `{{each student in students}}`.
+- **Syntax:** double braces, plain names and words instead of signs. A list names its item,
+  `{{each student in students}}`.
 - **Safety:** a template can only reach names that the host declared. Escaping follows the output and
   cannot be switched off inside a template.
 - **Speed:** a throwaway experiment without `new Function` was faster than the engines tested that also

@@ -33,20 +33,10 @@ benchmark in this repository shows, and say where another engine is faster.
 - Formats, such as for dates, that the host can add to.
 - Plain text and HTML output from the same syntax.
 
-## Draft of the syntax, not decided
+## Syntax
 
-The owner remembers [Goatee](https://github.com/simpleviewinc/goatee) as easy to use and understand, and
-allows something better. The draft keeps the double braces, plain names and closing tags, and uses words
-instead of signs:
-
-|               | Goatee                                  | Draft                                  |
-| ------------- | --------------------------------------- | -------------------------------------- |
-| Value         | `{{first_name}}`                        | `{{first_name}}`                       |
-| If, else      | `{{:approved}} … {{?}} … {{/approved}}` | `{{if approved}} … {{else}} … {{/if}}` |
-| List          | `{{#students}} … {{/students}}`         | `{{each students}} … {{/each}}`        |
-| Safe for HTML | `{{%name}}`                             | always, unless switched off            |
-| Fallback      | none seen                               | `{{first_name or "there"}}`            |
-| Format        | helper                                  | `{{start_date as "long date"}}`        |
+The owner approved the syntax on 2026-12-23: see [the design](design.md) for why it looks as it does and
+[the guide](guide.md) for how to write it.
 
 Not wanted: calculations, code, nested templates that load others, more than one way to write a thing.
 
