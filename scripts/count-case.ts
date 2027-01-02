@@ -1,11 +1,10 @@
 // Renders one case many times, for scripts/count.ts, which counts the instructions of this process. Runs in Bun and in
 // Node, with the dist/ of any version: `<dist> <case> <first|again|built> <renders>`. With 0 renders, it does only
 // what comes before them.
-import { CASES, load } from "./count-cases.ts";
+import { isCase, load } from "./count-cases.ts";
 
 const [dist = "", name = "", mode = "", renders = "0"] = process.argv.slice(2);
-const found = Object.entries(CASES).find(([one]) => one === name)?.[1];
-const render = found && (await load(dist, found))[mode];
+const render = isCase(name) ? (await load(dist, name))[mode] : undefined;
 if (render === undefined) {
   throw new Error(`There is no case "${name}", ${mode}.`);
 }

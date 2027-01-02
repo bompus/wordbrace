@@ -6,7 +6,7 @@ import path from "node:path";
 import workerd from "workerd";
 import type { toModule as ToModule } from "../src/build.ts";
 import type { templates as Templates } from "../src/index.ts";
-import { CASES, names, valuesWith } from "../scripts/count-cases.ts";
+import { CASES, EXPECTED, names, textOf, valuesWith } from "../scripts/count-cases.ts";
 import { middle } from "./turns.ts";
 
 const [version = "", what = "", runtime = "bun"] = process.argv.slice(2);
@@ -62,6 +62,9 @@ async function modules(): Promise<{ readonly read: string; readonly built: strin
   const { templates }: { templates: typeof Templates } = await import(path.join(dist, "index.js"));
   const { toModule }: { toModule: typeof ToModule } = await import(path.join(dist, "build.js"));
   const template = templates(options).compile(text);
+  if (textOf(template.render(valuesWith(0))) !== EXPECTED.designed) {
+    throw new Error("the e-mail is not right");
+  }
   const settings = JSON.stringify(options);
   return {
     read: await write(
@@ -181,6 +184,7 @@ export default { fetch(request) {
   const query = new URL(request.url).searchParams;
   const render = modes[query.get("mode")];
   if (!render) return new Response(${JSON.stringify(work)});
+  if (!query.has("turns")) return new Response(render());
   let used = 0;
   for (let turn = Number(query.get("turns")); turn > 0; turn--) used += render().charCodeAt(3);
   return new Response(String(used), { status: used > 0 ? 200 : 500 });
@@ -207,8 +211,8 @@ const config :Workerd.Config = (
     stderr: "inherit",
   });
   try {
-    const answer = (): Promise<string> =>
-      fetch(`http://${address}/`).then(
+    const answer = (query = ""): Promise<string> =>
+      fetch(`http://${address}/${query}`).then(
         (response) => response.text(),
         () => "",
       );
@@ -237,6 +241,9 @@ const config :Workerd.Config = (
       ["first", "first use"],
       ["built", "built"],
     ] as const) {
+      if ((await answer(`?mode=${mode}`)) !== EXPECTED.designed) {
+        throw new Error(`${mode}: the e-mail is not right`);
+      }
       // The first requests are slow, so they are not measured.
       await ask(mode, 20);
       result[`designed, ${name}, Cloudflare Worker`] = await ask(mode, REQUESTS);

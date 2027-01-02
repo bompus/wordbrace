@@ -3,7 +3,7 @@
 import path from "node:path";
 import type { toModule as ToModule } from "../src/build.ts";
 import type { templates as Templates } from "../src/index.ts";
-import { CASES, load, names, textOf, valuesWith } from "../scripts/count-cases.ts";
+import { CASES, isCase, load, names, textOf, valuesWith } from "../scripts/count-cases.ts";
 import { compare } from "./turns.ts";
 
 const [dist = "", what = ""] = process.argv.slice(2);
@@ -63,17 +63,13 @@ async function speed(): Promise<Record<string, number>> {
       result[label(arm)] = one.fast;
     }
   };
-  for (const [name, source] of Object.entries(CASES)) {
+  for (const name of Object.keys(CASES).filter(isCase)) {
     if (LEFT_OUT.has(name)) {
       continue;
     }
     const label = (mode: string): string =>
       `${name}, ${MODES[mode as keyof typeof MODES]}, ${runtime}`;
-    const arms = await load(dist, source);
-    const texts = new Set(Object.values(arms).map((render) => render()));
-    if (texts.size !== 1) {
-      throw new Error(`${name}: not every way writes the same text`);
-    }
+    const arms = await load(dist, name);
     await add(label, arms);
   }
   await add((arm) => `${arm}, ${runtime}`, await others());

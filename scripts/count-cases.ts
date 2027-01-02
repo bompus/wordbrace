@@ -4,15 +4,6 @@ import path from "node:path";
 import type { toModule as ToModule } from "../src/build.ts";
 import type { templates as Templates } from "../src/index.ts";
 
-type Run = (
-  dist: string,
-  source: {
-    readonly output: "html" | "text" | "url";
-    readonly text: string;
-    readonly rows: number;
-  },
-) => Promise<Record<string, () => string>>;
-
 const mail = (last: string): string =>
   `<style>p { margin: 0 }</style>${'<table width="600" style="margin:0"><tr><td style="padding:0 24px">Hello {{first_name}},</td></tr></table>'.repeat(8)}${last}`;
 const each = (row: string): string => `{{each row in rows}}${row}{{/each}}`;
@@ -85,6 +76,38 @@ export const valuesWith = (rows: number) => ({
   })),
 });
 
+const range = Array.from({ length: 1000 }, (_, index) => index);
+const addressOf = (index: number): string => `${index % 2 === 0 ? "a%20b" : "ab"}${index}`;
+/** What each case writes, without Wordbrace, so that a version cannot get faster by leaving work out. */
+export const EXPECTED: Readonly<Record<keyof typeof CASES, string>> = {
+  title: "Ann & Bo at North <Hill",
+  fallback: "Hello there",
+  address: "https://school.example/s/a1b2/edit",
+  link: '<a href="https://school.example/start?x=1">Open</a>',
+  date: "January 5, 2027",
+  condition: "<p>Hello Ann &amp; Bo,</p><p>Confirmed.</p><p>North &lt;Hill</p>",
+  "empty fallback": "Hello ",
+  designed: CASES.designed.text
+    .replaceAll("{{first_name}}", "Ann &amp; Bo")
+    .replace("{{id}}", "a1b2"),
+  "10 items": range
+    .slice(0, 10)
+    .map((index) => `<li>Student &amp; ${index}: grade ${index % 12}</li>`)
+    .join(""),
+  "1,000 items": range
+    .map((index) => `<li>Student &amp; ${index}: grade ${index % 12}</li>`)
+    .join(""),
+  "1,000 addresses": range
+    .map((index) => `<a href="/s/${addressOf(index)}/x">Student &amp; ${index}</a>`)
+    .join(""),
+  "1,000 links": range
+    .map((index) => `<a href="https://school.example/s/${index}">Student &amp; ${index}</a>`)
+    .join(""),
+  "1,000 fallbacks": range
+    .map((index) => `<p>${index % 3 === 0 ? "ok" : `Student &amp; ${index}`}</p>`)
+    .join(""),
+};
+
 export const textOf = (result: { readonly ok: boolean; readonly text?: string }): string => {
   if (!result.ok || result.text === undefined) {
     throw new Error("Wordbrace gave no text");
@@ -94,7 +117,12 @@ export const textOf = (result: { readonly ok: boolean; readonly text?: string })
 
 let loads = 0;
 
-export const load: Run = async (dist, { output, text, rows }) => {
+/** The ways to render a case, after a check of what each one writes. */
+export async function load(
+  dist: string,
+  name: keyof typeof CASES,
+): Promise<Record<string, () => string>> {
+  const { output, text, rows } = CASES[name];
   const { templates }: { templates: typeof Templates } = await import(path.join(dist, "index.js"));
   const { toModule }: { toModule: typeof ToModule } = await import(path.join(dist, "build.js"));
   const engine = templates({ names, output, locale: "en-US", timeZone: "UTC", keep: 0 });
@@ -105,9 +133,17 @@ export const load: Run = async (dist, { output, text, rows }) => {
   writeFileSync(file, toModule({ template }, { runtime: path.join(dist, "runtime.js") }));
   const built: { template: typeof template } = await import(file);
   rmSync(file);
-  return {
+  const ways = {
     first: () => textOf(engine.compile(text).render(values)),
     again: () => textOf(template.render(values)),
     built: () => textOf(built.template.render(values)),
   };
-};
+  for (const [way, render] of Object.entries(ways)) {
+    if (render() !== EXPECTED[name]) {
+      throw new Error(`${name}, ${way}: wrong text`);
+    }
+  }
+  return ways;
+}
+
+export const isCase = (name: string): name is keyof typeof CASES => Object.hasOwn(CASES, name);
