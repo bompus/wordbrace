@@ -364,6 +364,13 @@ describe("a template with a mistake", () => {
     expect(problems).toHaveLength(1);
   });
 
+  test("a long condition with many wrong signs is read in one pass", () => {
+    const start = performance.now();
+    expect(read(`{{if a${" || b".repeat(100_000)}}}{{/if}}`).problems).toHaveLength(1);
+    // Reading all words again for each sign would take about 10 seconds.
+    expect(performance.now() - start).toBeLessThan(2000);
+  });
+
   test("reading stops after 100 mistakes", () => {
     expect(read("{{a b}}".repeat(14_000)).problems).toHaveLength(100);
   });

@@ -273,7 +273,8 @@ function readTag(source: string, start: number, lineEnd: number, problems: Probl
       at = textEnd;
       continue;
     }
-    if (char.trim() !== "") {
+    // What to say depends on all that stands before the sign, so it is looked up only for the first mistake.
+    if (problems.length === before && char.trim() !== "") {
       const isTwice = next === char || next === "=";
       report({ start: at, end: at + (isTwice ? 2 : 1) }, aboutSign(char, next, tokens));
     }
