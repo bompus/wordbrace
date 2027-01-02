@@ -50,18 +50,18 @@ Bundle sizes come from [Benchmarks § Size](benchmarks.md#size) (browser bundle 
 
 | Engine             | Version | Direct deps ↓ | Minified + gzip, kB ↓ | License      |
 | ------------------ | ------- | ------------: | --------------------: | ------------ |
-| **Wordbrace**      | 0.2.3   |             0 |                  23.7 | MIT          |
+| **Wordbrace**      | 0.2.4   |             0 |                  24.2 | MIT          |
 | EJS                | 7.0.2   |             0 |                   7.2 | Apache-2.0   |
-| Eta                | 4.6.1   |             0 |                   5.1 | MIT          |
+| Eta                | 4.6.2   |             0 |                   5.3 | MIT          |
 | Goatee             | 2.0.2   |             0 |                   3.5 | MIT          |
 | Handlebars         | 4.7.10  |             5 |                  32.6 | MIT          |
 | @huggingface/jinja | 0.5.13  |             0 |                  15.3 | MIT          |
-| LiquidJS           | 10.31.1 |             1 |                  25.5 | MIT          |
+| LiquidJS           | 10.31.2 |             1 |                  25.5 | MIT          |
 | micromustache      | 8.0.3   |             0 |                   2.2 | MIT          |
 | model-language     | 1.1.0   |             0 |                   9.4 | MIT          |
 | Mustache           | 4.2.0   |             0 |                   2.8 | MIT          |
-| Nunjucks           | 3.2.4   |             3 |                  30.7 | BSD-2-Clause |
-| Pug                | 3.0.4   |             8 |                 228.8 | MIT          |
+| Nunjucks           | 3.2.5   |             3 |                  30.7 | BSD-2-Clause |
+| Pug                | 3.0.4   |             8 |                 228.9 | MIT          |
 | Tempura            | 1.0.1   |             0 |                   2.6 | MIT          |
 
 ## When another engine fits better
