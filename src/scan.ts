@@ -28,8 +28,8 @@ const CLOSE = /\/\s*([A-Za-z]*)/y;
 const NUMBER = /-?\d+(?:\.\d+)?/y;
 const CURLY = /[“”„«»]/;
 /** A whole text in quotes that are not the right ones. What is in it could stand between the right ones. */
-const IN_SINGLE = /'([^'"{}\r\n]*)'(?=[ }])/y;
-const IN_CURLY = /[“”„«»]([^“”„«»"{}\r\n]*)[“”„«»"](?=[ }])/y;
+const IN_SINGLE = /'((?:[^'"{}\r\n]|\{(?!\{)|\}(?!\}))*)'(?=[ }])/y;
+const IN_CURLY = /[“”„«»]((?:[^“”„«»"{}\r\n]|\{(?!\{)|\}(?!\}))*)[“”„«»"](?=[ }])/y;
 
 /** After this many mistakes, reading stops. */
 export const MOST_PROBLEMS = 100;
@@ -71,8 +71,14 @@ const nameAt = (token: Token | undefined): string | undefined =>
 /** Whether a tag that starts like this asks a condition, also when it is written as in another template language. */
 function isCondition(tokens: readonly Token[]): boolean {
   const word = nameAt(tokens[0]) ?? "";
-  // The words of other languages can be names too, when they stand alone.
-  return word === "if" || word === "else" || (tokens.length > 1 && FOREIGN_CONDITION.has(word));
+  if (word === "if" || word === "else") {
+    return true;
+  }
+  // Alone, or with "or" or "as" behind it, a word of another language is a name.
+  const next = nameAt(tokens[1]);
+  return (
+    FOREIGN_CONDITION.has(word) && tokens[1]?.type === "name" && next !== "or" && next !== "as"
+  );
 }
 
 /** What to say about a sign that no tag has. People bring many of them from other template languages. */
@@ -85,7 +91,7 @@ function aboutSign(sign: string, next: string | undefined, tokens: readonly Toke
   if (isCondition(tokens)) {
     if (isDouble && (sign === "|" || sign === "?")) {
       return tokens.some((one) => nameAt(one) === "is")
-        ? 'Write "or", as in {{if status is "open" or "paid"}}.'
+        ? 'Write "or" between texts, as in {{if status is "open" or "paid"}}. To ask about another name, use {{else if …}}.'
         : `A condition asks one thing. Use {{else if …}} in place of "${sign}${sign}".`;
     }
     if (isDouble && sign === "!") {
@@ -217,9 +223,10 @@ function readTag(source: string, start: number, lineEnd: number, problems: Probl
     if (char === '"') {
       const end = source.indexOf('"', at + 1);
       if (end === -1 || end >= lineEnd) {
-        report({ start: at, end: lineEnd }, 'This text has no closing ".');
         // The next tag is not a part of this text.
-        return skipTag(source, start, at, Math.min(nextOf(source, "{{", at), lineEnd), tokens);
+        const textEnd = Math.min(nextOf(source, "{{", at), lineEnd);
+        report({ start: at, end: textEnd }, 'This text has no closing ".');
+        return skipTag(source, start, at, textEnd, tokens);
       }
       tokens.push({ type: "quoted", text: source.slice(at + 1, end), start: at, end: end + 1 });
       at = end + 1;
@@ -244,7 +251,9 @@ function readTag(source: string, start: number, lineEnd: number, problems: Probl
     if ((char === "!" || char === ">") && tokens.length === 0) {
       // A comment of another language, or the name of another template. What is in it means nothing.
       report({ start: at, end: at + 1 }, aboutSign(char, undefined, tokens));
-      return skipTag(source, start, at, lineEnd, tokens);
+      // A comment can have tags in it.
+      const last = char === "!" ? lineEnd : Math.min(nextOf(source, "{{", at), lineEnd);
+      return skipTag(source, start, at, last, tokens);
     }
     const next = source[at + 1];
     if (char === "{" && next === "{" && tokens.length > 0) {

@@ -155,7 +155,11 @@ describe("a template with a mistake", () => {
       "{{if a}}1{{elseif b || c}}2{{/if}}",
       'A condition asks one thing. Use {{else if …}} in place of "||".',
     ],
-    ['{{if a is "x" || "y"}}1{{/if}}', 'Write "or", as in {{if status is "open" or "paid"}}.'],
+    [
+      '{{if a is "x" || "y"}}1{{/if}}',
+      'Write "or" between texts, as in {{if status is "open" or "paid"}}. To ask about another name, use {{else if …}}.',
+    ],
+    ['{{unless or a || "x"}}', 'Write a fallback with "or", as in {{nickname or "there"}}.'],
     ['{{unless || "x"}}', 'Write a fallback with "or", as in {{nickname or "there"}}.'],
     [
       "{{if (a)}}1{{/if}}",
@@ -253,6 +257,7 @@ describe("a template with a mistake", () => {
     ["{{if a x {{/if}}{{b}}", "[?: ]<b>", 1],
     ['{{if a is "x {{/if}}{{b}}', "[?: ]<b>", 1],
     ["{{if a} x", "[?:  x]", 2],
+    ["{{if a}}{{> b} x {{/if}}{{c}}", "[a: ]<c>", 1],
     // Its end is there, also when nothing or a new line comes after it.
     ['{{if a is "x}}', "[?: ]", 2],
     ['{{if a is "x}}y', "[?: y]", 2],
@@ -304,6 +309,7 @@ describe("a template with a mistake", () => {
     ["{{a or ''}}", '{{a or ""}}'],
     ["{{a or 'x y'}}", '{{a or "x y"}}'],
     ["{{a or “x y”}}", '{{a or "x y"}}'],
+    ["{{a or “Dear {name}”}}", '{{a or "Dear {name}"}}'],
     ["{{if a is 'x'}}{{/if}}", '{{if a is "x"}}{{/if}}'],
   ])("the suggestion for other quotes has both of them: %s", (source, repaired) => {
     const [{ start, length, suggestion } = { start: 0, length: 0 }] = read(source).problems;
@@ -362,6 +368,11 @@ describe("a template with a mistake", () => {
     const problems: Problem[] = [];
     parse(deep, 10, problems);
     expect(problems).toHaveLength(1);
+  });
+
+  test("a text without its closing quote is marked up to the next tag", () => {
+    const [problem] = read('{{if a is "x {{/if}}').problems;
+    expect([problem?.start, problem?.length]).toEqual([10, 3]);
   });
 
   test("a long condition with many wrong signs is read in one pass", () => {
