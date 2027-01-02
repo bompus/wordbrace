@@ -46,7 +46,9 @@ A mistake has a `message` for people and a `code` for programs. It marks `length
 
 ```ts
 const { start, length, suggestion } = checked.mistakes[0];
-const repaired = source.slice(0, start) + suggestion + source.slice(start + length);
+if (suggestion !== undefined) {
+  const repaired = source.slice(0, start) + suggestion + source.slice(start + length);
+}
 ```
 
 [All codes](#codes-of-mistakes) are below.

@@ -27,6 +27,9 @@ export type Token =
 const CLOSE = /\/\s*([A-Za-z]*)/y;
 const NUMBER = /-?\d+(?:\.\d+)?/y;
 const CURLY = /[“”„«»]/;
+/** A whole text in quotes that are not the right ones. What is in it could stand between the right ones. */
+const IN_SINGLE = /'([^'"{}\r\n]*)'(?=[ }])/y;
+const IN_CURLY = /[“”„«»]([^“”„«»"{}\r\n]*)[“”„«»"](?=[ }])/y;
 
 /** After this many mistakes, reading stops. */
 export const MOST_PROBLEMS = 100;
@@ -62,11 +65,41 @@ function nextOf(source: string, char: string, start: number): number {
   return at === -1 ? source.length : at;
 }
 
-/** What to say about a sign that no tag has. People bring many of them from other template languages. */
-function aboutSign(sign: string, isFirst: boolean, isTwice: boolean): string {
-  const instead = isFirst ? AT_START[sign] : isTwice ? (TWICE[sign] ?? INSIDE[sign]) : INSIDE[sign];
-  return instead ?? `"${sign}" cannot be used in a tag.`;
+const nameAt = (token: Token | undefined): string | undefined =>
+  token?.type === "name" && token.path.length === 1 ? token.path[0] : undefined;
+
+/** Whether a tag that starts like this asks a condition, also when it is written as in another template language. */
+function isCondition(tokens: readonly Token[]): boolean {
+  const word = nameAt(tokens[0]) ?? "";
+  // The words of other languages can be names too, when they stand alone.
+  return word === "if" || word === "else" || (tokens.length > 1 && FOREIGN_CONDITION.has(word));
 }
+
+/** What to say about a sign that no tag has. People bring many of them from other template languages. */
+function aboutSign(sign: string, next: string | undefined, tokens: readonly Token[]): string {
+  const unknown = `"${sign}" cannot be used in a tag.`;
+  if (tokens.length === 0) {
+    return AT_START[sign] ?? unknown;
+  }
+  const isDouble = next === sign;
+  if (isCondition(tokens)) {
+    if (isDouble && (sign === "|" || sign === "?")) {
+      return tokens.some((one) => nameAt(one) === "is")
+        ? 'Write "or", as in {{if status is "open" or "paid"}}.'
+        : `A condition asks one thing. Use {{else if …}} in place of "${sign}${sign}".`;
+    }
+    if (isDouble && sign === "!") {
+      return "Write only the name, as in {{if approved}}.";
+    }
+    const instead = IN_CONDITION[sign];
+    if (instead !== undefined) {
+      return instead;
+    }
+  }
+  return (isDouble || next === "=" ? TWICE[sign] : undefined) ?? INSIDE[sign] ?? unknown;
+}
+
+const FOREIGN_CONDITION: ReadonlySet<string> = new Set(["unless", "elseif", "elsif", "elif"]);
 
 const SIZE =
   "A tag cannot compare sizes. Ask for a name that has the answer, such as {{if is_late}}.";
@@ -98,8 +131,12 @@ const INSIDE: Signs = {
   "*": SUM,
   "-": "A name has only letters, digits and _.",
   "[": "Write a list as {{each student in students}}.",
-  "'": 'Use double quotes: ".',
   "}": "A tag ends with two braces.",
+};
+/** For signs that mean something else in a condition, which has no format. */
+const IN_CONDITION: Signs = {
+  "|": 'After the name comes nothing, or is "…", or is not "…".',
+  "(": 'A condition has no parentheses. Write {{if approved}}, or {{if status is "paid"}}.',
 };
 /** For signs that mean something else when there are two of them, or with "=" behind them. */
 const TWICE: Signs = {
@@ -142,6 +179,7 @@ export function scan(source: string, problems: Problem[]): (Text | Tag)[] {
 function readTag(source: string, start: number, lineEnd: number, problems: Problem[]): Tag {
   const tokens: Token[] = [];
   let at = start + 2;
+  let end = lineEnd;
   // Only the first mistake in a tag is reported, because the others often follow from it.
   const before = problems.length;
   const report = (span: Span, message: string, suggestion?: string): void => {
@@ -180,7 +218,8 @@ function readTag(source: string, start: number, lineEnd: number, problems: Probl
       const end = source.indexOf('"', at + 1);
       if (end === -1 || end >= lineEnd) {
         report({ start: at, end: lineEnd }, 'This text has no closing ".');
-        return skipTag(source, start, at, lineEnd, tokens);
+        // The next tag is not a part of this text.
+        return skipTag(source, start, at, Math.min(nextOf(source, "{{", at), lineEnd), tokens);
       }
       tokens.push({ type: "quoted", text: source.slice(at + 1, end), start: at, end: end + 1 });
       at = end + 1;
@@ -202,37 +241,57 @@ function readTag(source: string, start: number, lineEnd: number, problems: Probl
       at = end;
       continue;
     }
-    if (char === "!" && tokens.length === 0) {
-      // A comment of another language. What is in it means nothing.
-      report({ start: at, end: at + 1 }, aboutSign(char, true, false));
+    if ((char === "!" || char === ">") && tokens.length === 0) {
+      // A comment of another language, or the name of another template. What is in it means nothing.
+      report({ start: at, end: at + 1 }, aboutSign(char, undefined, tokens));
       return skipTag(source, start, at, lineEnd, tokens);
     }
-    if (char.trim() !== "") {
-      if (CURLY.test(char)) {
-        report({ start: at, end: at + 1 }, `Use straight quotes: ".`, '"');
-      } else {
-        const next = source[at + 1];
-        const isTwice = next === char || next === "=";
-        const message = aboutSign(char, tokens.length === 0, isTwice);
-        report({ start: at, end: at + (isTwice ? 2 : 1) }, message, char === "'" ? '"' : undefined);
+    const next = source[at + 1];
+    if (char === "{" && next === "{" && tokens.length > 0) {
+      // The next tag starts here, so this one has no end.
+      end = at;
+      break;
+    }
+    if (char === "}") {
+      // This was meant as the end.
+      report({ start: at, end: at + 1 }, aboutSign(char, next, tokens));
+      return { type: "tag", start, end: at + 1, tokens, hasMistake: true, hasEnd: true };
+    }
+    const isCurly = CURLY.test(char);
+    if (isCurly || char === "'") {
+      const message = isCurly ? 'Use straight quotes: ".' : 'Use double quotes: ".';
+      const whole = isCurly ? IN_CURLY : IN_SINGLE;
+      whole.lastIndex = at;
+      // One mistake is enough, and looking for the end again and again could take long.
+      const found = problems.length === before ? whole.exec(source) : null;
+      const textEnd = at + (found?.[0].length ?? 1);
+      const text = found?.[1];
+      report({ start: at, end: textEnd }, message, text === undefined ? undefined : `"${text}"`);
+      if (text !== undefined) {
+        tokens.push({ type: "quoted", text, start: at, end: textEnd });
       }
+      at = textEnd;
+      continue;
+    }
+    if (char.trim() !== "") {
+      const isTwice = next === char || next === "=";
+      report({ start: at, end: at + (isTwice ? 2 : 1) }, aboutSign(char, next, tokens));
     }
     at++;
   }
   const last = tokens.at(-1);
   if (problems.length === before) {
     const after = last === undefined ? "" : say` after ${source.slice(last.start, last.end)}`;
-    const end = last?.end ?? start + 2;
     problems.push(
       problemAt(
         source,
-        { start, end },
+        { start, end: last?.end ?? start + 2 },
         "not-closed",
         say`This tag is never closed. Add }}${after}.`,
       ),
     );
   }
-  return { type: "tag", start, end: lineEnd, tokens, hasMistake: true, hasEnd: false };
+  return { type: "tag", start, end, tokens, hasMistake: true, hasEnd: false };
 }
 
 /** A tag that cannot be read to its end. It ends at the next }} on this line, or with the line. */

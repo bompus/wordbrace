@@ -518,8 +518,16 @@ class Parser {
       return true;
     }
     if (second !== undefined && last !== undefined && ELSE_IF.has(wordOf(first) ?? "")) {
+      const block = this.open.at(-1);
+      if (block?.type !== "if" || block.otherwise !== undefined) {
+        // No {{else if …}} can stand here either.
+        this.otherwise(tag, tag.tokens);
+        return true;
+      }
       const instead = `{{else if ${this.source.slice(second.start, last.end)}}}`;
       this.bad(tag, say`Write ${instead}.`, instead);
+      this.into = [];
+      block.branches.push({ when: undefined, body: this.into });
       return true;
     }
     return false;

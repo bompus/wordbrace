@@ -140,6 +140,8 @@ describe("a template with a mistake", () => {
     ["{{{a}}}", "Write two braces, not three. HTML in a value is always escaped."],
     ["{{&a}}", "Write only the name. HTML in a value is always escaped."],
     ["{{> header}}", "A template cannot load another one."],
+    ["{{> each}}", "A template cannot load another one."],
+    ["{{if a}}1{{> else nothing }}2{{else}}3{{/if}}", "A template cannot load another one."],
     ["{{a | upper}}", 'Write a format as {{start_date as "long date"}}.'],
     ["{{a.format()}}", 'Write a format as {{start_date as "long date"}}.'],
     ['{{a || "x"}}', 'Write a fallback with "or", as in {{nickname or "there"}}.'],
@@ -147,6 +149,19 @@ describe("a template with a mistake", () => {
     ['{{if a == "x"}}1{{else}}2{{/if}}', 'Write "is", as in {{if status is "paid"}}.'],
     ['{{if a != "x"}}1{{/if}}', 'Write "is not", as in {{if status is not "paid"}}.'],
     ["{{if !a}}1{{/if}}", 'Write "not", as in {{if not approved}}.'],
+    ["{{if !!a}}1{{/if}}", "Write only the name, as in {{if approved}}."],
+    ["{{if a || b}}1{{/if}}", 'A condition asks one thing. Use {{else if …}} in place of "||".'],
+    [
+      "{{if a}}1{{elseif b || c}}2{{/if}}",
+      'A condition asks one thing. Use {{else if …}} in place of "||".',
+    ],
+    ['{{if a is "x" || "y"}}1{{/if}}', 'Write "or", as in {{if status is "open" or "paid"}}.'],
+    ['{{unless || "x"}}', 'Write a fallback with "or", as in {{nickname or "there"}}.'],
+    [
+      "{{if (a)}}1{{/if}}",
+      'A condition has no parentheses. Write {{if approved}}, or {{if status is "paid"}}.',
+    ],
+    ["{{if a | b}}1{{/if}}", 'After the name comes nothing, or is "…", or is not "…".'],
     [
       "{{if a > b}}1{{else if c}}2{{/if}}",
       "A tag cannot compare sizes. Ask for a name that has the answer, such as {{if is_late}}.",
@@ -160,6 +175,12 @@ describe("a template with a mistake", () => {
     ["{{a or 'x'}}", 'Use double quotes: ".'],
     ["{{first-name}}", "A name has only letters, digits and _."],
     ["{{if a}}1{{elseif b}}2{{/if}}", "Write {{else if b}}."],
+    ["{{elseif a}}", "This {{else}} is not inside an {{if …}} or {{each …}}."],
+    ["{{each a in b}}{{elseif c}}{{/each}}", "A list has only {{else}}, for when it is empty."],
+    [
+      "{{if a}}{{else}}{{elseif b}}{{/if}}",
+      "This comes after the {{else}} of {{if a}}, which must be last.",
+    ],
     ["{{a as long}}", 'After "as" comes a format in quotes, such as "long date".'],
     ['{{a or "b" as "c"}}', 'There is one "as", and it comes before "or".'],
     ["{{a or}}", 'After "or" comes a name, or text in quotes.'],
@@ -227,6 +248,11 @@ describe("a template with a mistake", () => {
     ["{{#if a", "[?: ]", 1],
     ["{{if a\nx\n{{/if}}", "[?: x\n]", 1],
     ["{{#if a}}x", "[?: x]", 2],
+    // It does not take the end of the next tag, or what is between them.
+    ["{{if a} x {{/if}}{{b}}", "[?:  x ]<b>", 1],
+    ["{{if a x {{/if}}{{b}}", "[?: ]<b>", 1],
+    ['{{if a is "x {{/if}}{{b}}', "[?: ]<b>", 1],
+    ["{{if a} x", "[?:  x]", 2],
     // Its end is there, also when nothing or a new line comes after it.
     ['{{if a is "x}}', "[?: ]", 2],
     ['{{if a is "x}}y', "[?: y]", 2],
@@ -245,6 +271,7 @@ describe("a template with a mistake", () => {
     ["{{if a}}1{{! else}}2{{else}}3{{/if}}", "[a: 12 | else: 3]", 1],
     ["{{! if a}}hello{{!-- /if --}}", "hello", 2],
     // What is in a branch stays in it.
+    ["{{if a}}1{{elseif b}}2{{else}}3{{/if}}", "[a: 1 | ?: 2 | else: 3]", 1],
     ["{{if a}}1{{else foo}}2{{else}}3{{/if}}", "[a: 1 | ?: 2 | else: 3]", 1],
     ["{{each a in b}}1{{else if c}}2{{/each}}", "(a in b: 1 | else: 2)", 1],
     ["{{if a}}1{{else +}}2{{/if}}", "[a: 1 | else: 2]", 1],
@@ -270,6 +297,26 @@ describe("a template with a mistake", () => {
     expect(suggested("{{if a}}{{elseif not b.c}}{{/if}}")).toBe("{{else if not b.c}}");
     expect(suggested('{{if a}}{{elif b is "x"}}{{/if}}')).toBe('{{else if b is "x"}}');
   });
+
+  test.each([
+    ["{{a or ''}}", '{{a or ""}}'],
+    ["{{a or 'x y'}}", '{{a or "x y"}}'],
+    ["{{a or “x y”}}", '{{a or "x y"}}'],
+    ["{{if a is 'x'}}{{/if}}", '{{if a is "x"}}{{/if}}'],
+  ])("the suggestion for other quotes has both of them: %s", (source, repaired) => {
+    const [{ start, length, suggestion } = { start: 0, length: 0 }] = read(source).problems;
+    expect(source.slice(0, start) + suggestion + source.slice(start + length)).toBe(repaired);
+    expect(read(repaired).problems).toEqual([]);
+  });
+
+  test.each(["{{a's}}", "{{a or 'x}}", "{{a or 'say \"x\"'}}", "{{a or “x}}"])(
+    "quotes that cannot be repaired get no suggestion: %s",
+    (source) => {
+      const { problems } = read(source);
+      expect(problems).toHaveLength(1);
+      expect(problems[0]?.suggestion).toBeUndefined();
+    },
+  );
 
   test("blocks of other languages are two mistakes, one for each end", () => {
     const messages = (source: string): string[] => read(source).problems.map((one) => one.message);

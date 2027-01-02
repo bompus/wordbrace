@@ -6,6 +6,16 @@
 
 - The documentation has a feature comparison page (`docs/comparison.md`).
 
+### Fixed
+
+- A tag without its `}}`, or with one `}`, as in `{{if approved} yes {{/if}}`, no longer takes the next tag with it, so the
+  block is not also reported as never closed. `{{> each}}` no longer opens a block.
+- The suggestion for `'…'` or `“…”` replaces the whole text in quotes. Before, it replaced only the first quote, and the
+  repaired template had another mistake.
+- `||`, `!!`, `|` and parentheses in a condition get advice that works in a condition.
+- `{{elseif …}}` is told to be `{{else if …}}` only where that can stand.
+- The guide's example for repairing a mistake looks whether there is a suggestion.
+
 ## 0.2.3 - 2026-12-27
 
 ### Security
