@@ -19,7 +19,7 @@ const mail = (last: string): string =>
   `<style>p { margin: 0 }</style>${'<table width="600" style="margin:0"><tr><td style="padding:0 24px">Hello {{first_name}},</td></tr></table>'.repeat(8)}${last}`;
 const each = (row: string): string => `{{each row in rows}}${row}{{/each}}`;
 const item = each("<li>{{row.name}}: grade {{row.grade}}</li>");
-const CASES = {
+export const CASES = {
   title: { output: "text", text: "{{first_name}} at {{school}}", rows: 0 },
   fallback: { output: "text", text: 'Hello {{nickname or "there"}}', rows: 0 },
   address: { output: "url", text: "https://school.example/s/{{id}}/edit", rows: 0 },
@@ -51,7 +51,7 @@ const CASES = {
   "1,000 fallbacks": { output: "html", text: each("<p>{{row.note or row.name}}</p>"), rows: 1000 },
 } as const;
 
-const names = {
+export const names = {
   first_name: "text",
   nickname: { kind: "text", optional: true },
   school: "text",
@@ -70,7 +70,7 @@ const names = {
   },
 } as const;
 
-const valuesWith = (rows: number) => ({
+export const valuesWith = (rows: number) => ({
   first_name: "Ann & Bo",
   nickname: "",
   school: "North <Hill",
@@ -87,20 +87,23 @@ const valuesWith = (rows: number) => ({
   })),
 });
 
-const textOf = (result: { readonly ok: boolean; readonly text?: string }): string => {
+export const textOf = (result: { readonly ok: boolean; readonly text?: string }): string => {
   if (!result.ok || result.text === undefined) {
     throw new Error("Wordbrace gave no text");
   }
   return result.text;
 };
 
-const load: Run = async (dist, { output, text, rows }) => {
+let loads = 0;
+
+export const load: Run = async (dist, { output, text, rows }) => {
   const { templates }: { templates: typeof Templates } = await import(path.join(dist, "index.js"));
   const { toModule }: { toModule: typeof ToModule } = await import(path.join(dist, "build.js"));
   const engine = templates({ names, output, locale: "en-US", timeZone: "UTC", keep: 0 });
   const values = valuesWith(rows);
   const template = engine.compile(text);
-  const file = path.join(dist, `count-${process.pid}.mjs`);
+  // A module is loaded once for each name, so each case needs a name of its own.
+  const file = path.join(dist, `count-${process.pid}-${loads++}.mjs`);
   writeFileSync(file, toModule({ template }, { runtime: path.join(dist, "runtime.js") }));
   const built: { template: typeof template } = await import(file);
   rmSync(file);
@@ -111,22 +114,24 @@ const load: Run = async (dist, { output, text, rows }) => {
   };
 };
 
-const [dist = "", name = "", mode = "", renders = "0"] = process.argv.slice(2);
-const found = Object.entries(CASES).find(([one]) => one === name)?.[1];
-const render = found && (await load(dist, found))[mode];
-if (render === undefined) {
-  throw new Error(`There is no case "${name}", ${mode}.`);
-}
-// In 100 parts, so that the runtime can compile the code between them.
-let used = 0;
-for (let part = 0; part < 100; part++) {
-  for (let turn = 0; turn < Number(renders) / 100; turn++) {
-    used += render().charCodeAt(3);
+if (import.meta.main) {
+  const [dist = "", name = "", mode = "", renders = "0"] = process.argv.slice(2);
+  const found = Object.entries(CASES).find(([one]) => one === name)?.[1];
+  const render = found && (await load(dist, found))[mode];
+  if (render === undefined) {
+    throw new Error(`There is no case "${name}", ${mode}.`);
   }
-  await new Promise((resolve) => {
-    setTimeout(resolve, 0);
-  });
-}
-if (used === 0 && Number(renders) > 0) {
-  throw new Error("nothing was rendered");
+  // In 100 parts, so that the runtime can compile the code between them.
+  let used = 0;
+  for (let part = 0; part < 100; part++) {
+    for (let turn = 0; turn < Number(renders) / 100; turn++) {
+      used += render().charCodeAt(3);
+    }
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0);
+    });
+  }
+  if (used === 0 && Number(renders) > 0) {
+    throw new Error("nothing was rendered");
+  }
 }

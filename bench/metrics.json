@@ -1,0 +1,611 @@
+{
+  "install": "bun install --frozen-lockfile --ignore-scripts && bun install --frozen-lockfile --ignore-scripts --cwd bench",
+  "build": {
+    "command": "bun run build",
+    "change": "src/index.ts"
+  },
+  "rows": [
+    {
+      "name": "title, first use, Bun",
+      "kind": "time",
+      "unit": "renders per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed bun"
+    },
+    {
+      "name": "title, read before, Bun",
+      "kind": "time",
+      "unit": "renders per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed bun"
+    },
+    {
+      "name": "title, built, Bun",
+      "kind": "time",
+      "unit": "renders per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed bun"
+    },
+    {
+      "name": "address, first use, Bun",
+      "kind": "time",
+      "unit": "renders per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed bun"
+    },
+    {
+      "name": "address, read before, Bun",
+      "kind": "time",
+      "unit": "renders per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed bun"
+    },
+    {
+      "name": "address, built, Bun",
+      "kind": "time",
+      "unit": "renders per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed bun"
+    },
+    {
+      "name": "link, first use, Bun",
+      "kind": "time",
+      "unit": "renders per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed bun"
+    },
+    {
+      "name": "link, read before, Bun",
+      "kind": "time",
+      "unit": "renders per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed bun"
+    },
+    {
+      "name": "link, built, Bun",
+      "kind": "time",
+      "unit": "renders per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed bun"
+    },
+    {
+      "name": "date, first use, Bun",
+      "kind": "time",
+      "unit": "renders per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed bun"
+    },
+    {
+      "name": "date, read before, Bun",
+      "kind": "time",
+      "unit": "renders per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed bun"
+    },
+    {
+      "name": "date, built, Bun",
+      "kind": "time",
+      "unit": "renders per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed bun"
+    },
+    {
+      "name": "condition, first use, Bun",
+      "kind": "time",
+      "unit": "renders per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed bun"
+    },
+    {
+      "name": "condition, read before, Bun",
+      "kind": "time",
+      "unit": "renders per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed bun"
+    },
+    {
+      "name": "condition, built, Bun",
+      "kind": "time",
+      "unit": "renders per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed bun"
+    },
+    {
+      "name": "designed, first use, Bun",
+      "kind": "time",
+      "unit": "renders per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed bun"
+    },
+    {
+      "name": "designed, read before, Bun",
+      "kind": "time",
+      "unit": "renders per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed bun"
+    },
+    {
+      "name": "designed, built, Bun",
+      "kind": "time",
+      "unit": "renders per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed bun"
+    },
+    {
+      "name": "1,000 items, first use, Bun",
+      "kind": "time",
+      "unit": "renders per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed bun"
+    },
+    {
+      "name": "1,000 items, read before, Bun",
+      "kind": "time",
+      "unit": "renders per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed bun"
+    },
+    {
+      "name": "1,000 items, built, Bun",
+      "kind": "time",
+      "unit": "renders per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed bun"
+    },
+    {
+      "name": "1,000 addresses, first use, Bun",
+      "kind": "time",
+      "unit": "renders per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed bun"
+    },
+    {
+      "name": "1,000 addresses, read before, Bun",
+      "kind": "time",
+      "unit": "renders per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed bun"
+    },
+    {
+      "name": "1,000 addresses, built, Bun",
+      "kind": "time",
+      "unit": "renders per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed bun"
+    },
+    {
+      "name": "1,000 links, first use, Bun",
+      "kind": "time",
+      "unit": "renders per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed bun"
+    },
+    {
+      "name": "1,000 links, read before, Bun",
+      "kind": "time",
+      "unit": "renders per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed bun"
+    },
+    {
+      "name": "1,000 links, built, Bun",
+      "kind": "time",
+      "unit": "renders per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed bun"
+    },
+    {
+      "name": "1,000 fallbacks, first use, Bun",
+      "kind": "time",
+      "unit": "renders per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed bun"
+    },
+    {
+      "name": "1,000 fallbacks, read before, Bun",
+      "kind": "time",
+      "unit": "renders per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed bun"
+    },
+    {
+      "name": "1,000 fallbacks, built, Bun",
+      "kind": "time",
+      "unit": "renders per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed bun"
+    },
+    {
+      "name": "check an e-mail, Bun",
+      "kind": "time",
+      "unit": "per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed bun"
+    },
+    {
+      "name": "check 100 mistakes, Bun",
+      "kind": "time",
+      "unit": "per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed bun"
+    },
+    {
+      "name": "e-mail from the same text, Bun",
+      "kind": "time",
+      "unit": "renders per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed bun"
+    },
+    {
+      "name": "write the code of a built e-mail, Bun",
+      "kind": "time",
+      "unit": "per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed bun"
+    },
+    {
+      "name": "title, first use, Node",
+      "kind": "time",
+      "unit": "renders per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed node"
+    },
+    {
+      "name": "title, read before, Node",
+      "kind": "time",
+      "unit": "renders per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed node"
+    },
+    {
+      "name": "title, built, Node",
+      "kind": "time",
+      "unit": "renders per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed node"
+    },
+    {
+      "name": "address, first use, Node",
+      "kind": "time",
+      "unit": "renders per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed node"
+    },
+    {
+      "name": "address, read before, Node",
+      "kind": "time",
+      "unit": "renders per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed node"
+    },
+    {
+      "name": "address, built, Node",
+      "kind": "time",
+      "unit": "renders per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed node"
+    },
+    {
+      "name": "link, first use, Node",
+      "kind": "time",
+      "unit": "renders per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed node"
+    },
+    {
+      "name": "link, read before, Node",
+      "kind": "time",
+      "unit": "renders per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed node"
+    },
+    {
+      "name": "link, built, Node",
+      "kind": "time",
+      "unit": "renders per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed node"
+    },
+    {
+      "name": "date, first use, Node",
+      "kind": "time",
+      "unit": "renders per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed node"
+    },
+    {
+      "name": "date, read before, Node",
+      "kind": "time",
+      "unit": "renders per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed node"
+    },
+    {
+      "name": "date, built, Node",
+      "kind": "time",
+      "unit": "renders per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed node"
+    },
+    {
+      "name": "condition, first use, Node",
+      "kind": "time",
+      "unit": "renders per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed node"
+    },
+    {
+      "name": "condition, read before, Node",
+      "kind": "time",
+      "unit": "renders per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed node"
+    },
+    {
+      "name": "condition, built, Node",
+      "kind": "time",
+      "unit": "renders per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed node"
+    },
+    {
+      "name": "designed, first use, Node",
+      "kind": "time",
+      "unit": "renders per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed node"
+    },
+    {
+      "name": "designed, read before, Node",
+      "kind": "time",
+      "unit": "renders per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed node"
+    },
+    {
+      "name": "designed, built, Node",
+      "kind": "time",
+      "unit": "renders per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed node"
+    },
+    {
+      "name": "1,000 items, first use, Node",
+      "kind": "time",
+      "unit": "renders per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed node"
+    },
+    {
+      "name": "1,000 items, read before, Node",
+      "kind": "time",
+      "unit": "renders per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed node"
+    },
+    {
+      "name": "1,000 items, built, Node",
+      "kind": "time",
+      "unit": "renders per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed node"
+    },
+    {
+      "name": "1,000 addresses, first use, Node",
+      "kind": "time",
+      "unit": "renders per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed node"
+    },
+    {
+      "name": "1,000 addresses, read before, Node",
+      "kind": "time",
+      "unit": "renders per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed node"
+    },
+    {
+      "name": "1,000 addresses, built, Node",
+      "kind": "time",
+      "unit": "renders per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed node"
+    },
+    {
+      "name": "1,000 links, first use, Node",
+      "kind": "time",
+      "unit": "renders per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed node"
+    },
+    {
+      "name": "1,000 links, read before, Node",
+      "kind": "time",
+      "unit": "renders per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed node"
+    },
+    {
+      "name": "1,000 links, built, Node",
+      "kind": "time",
+      "unit": "renders per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed node"
+    },
+    {
+      "name": "1,000 fallbacks, first use, Node",
+      "kind": "time",
+      "unit": "renders per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed node"
+    },
+    {
+      "name": "1,000 fallbacks, read before, Node",
+      "kind": "time",
+      "unit": "renders per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed node"
+    },
+    {
+      "name": "1,000 fallbacks, built, Node",
+      "kind": "time",
+      "unit": "renders per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed node"
+    },
+    {
+      "name": "check an e-mail, Node",
+      "kind": "time",
+      "unit": "per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed node"
+    },
+    {
+      "name": "check 100 mistakes, Node",
+      "kind": "time",
+      "unit": "per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed node"
+    },
+    {
+      "name": "e-mail from the same text, Node",
+      "kind": "time",
+      "unit": "renders per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed node"
+    },
+    {
+      "name": "write the code of a built e-mail, Node",
+      "kind": "time",
+      "unit": "per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} speed node"
+    },
+    {
+      "name": "start with an e-mail that is read, Bun",
+      "kind": "time",
+      "unit": "ms",
+      "better": "lower",
+      "command": "bun bench/metric.ts {dir} start bun"
+    },
+    {
+      "name": "start with an e-mail that is built, Bun",
+      "kind": "time",
+      "unit": "ms",
+      "better": "lower",
+      "command": "bun bench/metric.ts {dir} start bun"
+    },
+    {
+      "name": "start with an e-mail that is read, Node",
+      "kind": "time",
+      "unit": "ms",
+      "better": "lower",
+      "command": "bun bench/metric.ts {dir} start node"
+    },
+    {
+      "name": "start with an e-mail that is built, Node",
+      "kind": "time",
+      "unit": "ms",
+      "better": "lower",
+      "command": "bun bench/metric.ts {dir} start node"
+    },
+    {
+      "name": "designed, first use, Cloudflare Worker",
+      "kind": "time",
+      "unit": "renders per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} worker"
+    },
+    {
+      "name": "designed, built, Cloudflare Worker",
+      "kind": "time",
+      "unit": "renders per second",
+      "better": "higher",
+      "command": "bun bench/metric.ts {dir} worker"
+    },
+    {
+      "name": "peak after one e-mail, Bun",
+      "kind": "memory",
+      "unit": "MB",
+      "better": "lower",
+      "command": "bun bench/metric.ts {dir} peak bun"
+    },
+    {
+      "name": "peak after 1,000 items 2,000 times, Bun",
+      "kind": "memory",
+      "unit": "MB",
+      "better": "lower",
+      "command": "bun bench/metric.ts {dir} peak bun"
+    },
+    {
+      "name": "peak after one e-mail, Node",
+      "kind": "memory",
+      "unit": "MB",
+      "better": "lower",
+      "command": "bun bench/metric.ts {dir} peak node"
+    },
+    {
+      "name": "peak after 1,000 items 2,000 times, Node",
+      "kind": "memory",
+      "unit": "MB",
+      "better": "lower",
+      "command": "bun bench/metric.ts {dir} peak node"
+    },
+    {
+      "name": "kept for an e-mail that was read",
+      "kind": "memory",
+      "unit": "kB",
+      "better": "lower",
+      "command": "bun bench/metric.ts {dir} kept"
+    },
+    {
+      "name": "browser bundle, everything, minified",
+      "kind": "size",
+      "unit": "kB",
+      "better": "lower",
+      "command": "bun bench/metric.ts {dir} size"
+    },
+    {
+      "name": "browser bundle, everything, minified and gzip",
+      "kind": "size",
+      "unit": "kB",
+      "better": "lower",
+      "command": "bun bench/metric.ts {dir} size"
+    },
+    {
+      "name": "browser bundle, runtime, minified",
+      "kind": "size",
+      "unit": "kB",
+      "better": "lower",
+      "command": "bun bench/metric.ts {dir} size"
+    },
+    {
+      "name": "browser bundle, runtime, minified and gzip",
+      "kind": "size",
+      "unit": "kB",
+      "better": "lower",
+      "command": "bun bench/metric.ts {dir} size"
+    },
+    {
+      "name": "browser bundle, one built e-mail, minified",
+      "kind": "size",
+      "unit": "kB",
+      "better": "lower",
+      "command": "bun bench/metric.ts {dir} size"
+    },
+    {
+      "name": "browser bundle, one built e-mail, minified and gzip",
+      "kind": "size",
+      "unit": "kB",
+      "better": "lower",
+      "command": "bun bench/metric.ts {dir} size"
+    },
+    {
+      "name": "JavaScript and types in the package",
+      "kind": "size",
+      "unit": "kB",
+      "better": "lower",
+      "command": "bun bench/metric.ts {dir} size"
+    }
+  ]
+}

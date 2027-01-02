@@ -23,12 +23,16 @@ bun run check
    with the types.
 
 A pull request that changes `src/` also gets the check "No more work than in the last release". It counts the processor
-instructions of 12 templates in Bun and Node, and fails when one needs over 3% more than in the last release. On Linux with
+instructions of 13 templates in Bun and Node, and fails when one needs over 3% more than in the last release. On Linux with
 `perf`, `bun run count` does the same in about half a minute. Fewer instructions are mostly, but not always, less time: a
 claim about speed still needs the benchmark.
 
 If the extra work is needed, say why in the pull request, with the time it takes, and put the case with its own limit in
 `scripts/count-accepted.json`, under the tag of the last release. It ends with the next release.
+
+Before a release, the maintainer also compares the time, the memory, the sizes and the build with those of the last
+release. [bench/metrics.json](bench/metrics.json) lists each figure with the command that prints it, where `{dir}` is a
+folder with a built version: `bun bench/metric.ts . size` prints the sizes of your working tree after `bun run build`.
 
 ## Pull requests
 

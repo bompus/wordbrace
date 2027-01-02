@@ -6,7 +6,8 @@ import { ENGINES } from "./engines.ts";
 import type { Results } from "./run.ts";
 import { renderChart } from "../scripts/make-chart.mjs";
 import type { Runs, Table } from "./verdict.ts";
-import { fromSpeeds, fromTimes, middle, verdict, isComparable } from "./verdict.ts";
+import { middle } from "./turns.ts";
+import { fromSpeeds, fromTimes, verdict, isComparable } from "./verdict.ts";
 
 const here = import.meta.dir;
 const file = path.join(here, "../docs/benchmarks.md");

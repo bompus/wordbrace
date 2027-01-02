@@ -3,18 +3,11 @@ import { CASES } from "./cases.ts";
 import type { Engine } from "./engines.ts";
 import { ENGINES } from "./engines.ts";
 import type { Speeds } from "./speed.ts";
+import { middle } from "./turns.ts";
 
 /** Renders per second in each run, in the order of the runs, or why there are none. */
 export type Runs = readonly number[] | string;
 export type Table = Readonly<Record<string, Readonly<Record<string, Runs>>>>;
-
-/** The median. */
-export function middle(all: readonly number[]): number {
-  const sorted = all.toSorted((one, other) => one - other);
-  const half = sorted.length / 2;
-  const [low, high] = [sorted[Math.ceil(half) - 1], sorted[Math.floor(half)]];
-  return ((low ?? Number.NaN) + (high ?? Number.NaN)) / 2;
-}
 
 const RENDERS = CASES.flatMap((name) => [`${name} repeated`, `${name} first`]);
 

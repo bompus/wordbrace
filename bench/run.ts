@@ -8,7 +8,8 @@ import { wordbrace } from "../src/build.ts";
 import { CASES } from "./cases.ts";
 import { checkLinks, ENGINES } from "./engines.ts";
 import type { Speeds } from "./speed.ts";
-import { fromSpeeds, fromTimes, isOpen, middle, overlaps, turnsOf } from "./verdict.ts";
+import { middle } from "./turns.ts";
+import { fromSpeeds, fromTimes, isOpen, overlaps, turnsOf } from "./verdict.ts";
 
 const here = import.meta.dir;
 const dist = path.join(here, "dist");
