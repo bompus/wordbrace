@@ -47,17 +47,19 @@ export function parse(source: string, maxDepth: number, problems: Problem[]): re
 const wordOf = (token: Token | undefined): string | undefined =>
   token?.type === "name" && token.path.length === 1 ? token.path[0] : undefined;
 
+/** Whether a name or "not" comes here, so that the word before it is not a name itself, with "or" or "as" behind it. */
+function asksName(token: Token | undefined): boolean {
+  const word = wordOf(token) ?? "";
+  return token?.type === "name" && (word === "not" || !isWord(word));
+}
+
 /** Which block a tag opens, also when it is written as in another template language. */
 function blockOf([first, second]: readonly Token[]): "if" | "each" | undefined {
   const word = wordOf(first) ?? "";
   if (word === "if" || word === "each") {
     return word;
   }
-  // Alone, or with "or" or "as" behind it, it is a name.
-  const next = wordOf(second) ?? "";
-  return second?.type === "name" && (next === "not" || !isWord(next))
-    ? FOREIGN.get(word)
-    : undefined;
+  return asksName(second) ? FOREIGN.get(word) : undefined;
 }
 
 const isBlockTag = (part: Text | Tag | undefined): boolean => {
@@ -210,10 +212,15 @@ class Parser {
       return;
     }
     const block = this.open.at(-1);
-    if (wordOf(first) !== "else" || block === undefined) {
+    const isElseIf = ELSE_IF.has(wordOf(first) ?? "") && asksName(second);
+    if ((wordOf(first) !== "else" && !isElseIf) || block === undefined) {
       return;
     }
-    if (wordOf(second) === "if" && block.type === "if" && block.otherwise === undefined) {
+    if (
+      (isElseIf || wordOf(second) === "if") &&
+      block.type === "if" &&
+      block.otherwise === undefined
+    ) {
       this.into = [];
       block.branches.push({ when: undefined, body: this.into });
     } else {

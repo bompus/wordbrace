@@ -272,6 +272,8 @@ describe("a template with a mistake", () => {
     ["{{! if a}}hello{{!-- /if --}}", "hello", 2],
     // What is in a branch stays in it.
     ["{{if a}}1{{elseif b}}2{{else}}3{{/if}}", "[a: 1 | ?: 2 | else: 3]", 1],
+    ["{{if a}}1{{elseif b || c}}2{{else}}3{{/if}}", "[a: 1 | ?: 2 | else: 3]", 1],
+    ["{{if a}}1{{elseif +}}2{{else}}3{{/if}}", "[a: 12 | else: 3]", 1],
     ["{{if a}}1{{else foo}}2{{else}}3{{/if}}", "[a: 1 | ?: 2 | else: 3]", 1],
     ["{{each a in b}}1{{else if c}}2{{/each}}", "(a in b: 1 | else: 2)", 1],
     ["{{if a}}1{{else +}}2{{/if}}", "[a: 1 | else: 2]", 1],
