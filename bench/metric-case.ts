@@ -1,17 +1,15 @@
-// One process of metric.ts, in Bun or in Node, with the dist/ of any version: `<dist> speed|peak|kept`. Prints one
-// JSON object.
-import { readFileSync } from "node:fs";
+// One process of metric.ts, in Bun or in Node, with the dist/ of any version: `<dist> speed|kept`. Prints one JSON
+// object.
 import path from "node:path";
 import type { toModule as ToModule } from "../src/build.ts";
 import type { templates as Templates } from "../src/index.ts";
-import { CASES, load, names, textOf, valuesWith } from "../scripts/count-case.ts";
+import { CASES, load, names, textOf, valuesWith } from "../scripts/count-cases.ts";
 import { compare } from "./turns.ts";
 
 const [dist = "", what = ""] = process.argv.slice(2);
 const runtime = "Bun" in globalThis ? "Bun" : "Node";
 /** As steady as long ones, so metric.ts can take more processes, which vary more than the blocks in one. */
 const SHORT = { passes: 20, warm: 20 };
-const NOT_SUPPORTED = "not supported";
 const MODES = { first: "first use", again: "read before", built: "built" } as const;
 const { text, output } = CASES.designed;
 const place = { locale: "en-US", timeZone: "UTC" };
@@ -52,14 +50,17 @@ async function others(): Promise<Record<string, () => string>> {
   };
 }
 
-async function speed(): Promise<Record<string, number | string>> {
-  const result: Record<string, number | string> = {};
+async function speed(): Promise<Record<string, number>> {
+  const result: Record<string, number> = {};
   const add = async (
     label: (arm: string) => string,
     arms: Readonly<Record<string, () => string>>,
   ): Promise<void> => {
     for (const [arm, one] of Object.entries(await compare(arms, SHORT))) {
-      result[label(arm)] = typeof one === "string" ? one : one.fast;
+      if (typeof one === "string") {
+        throw new Error(`${arm}: ${one}`);
+      }
+      result[label(arm)] = one.fast;
     }
   };
   for (const [name, source] of Object.entries(CASES)) {
@@ -68,17 +69,7 @@ async function speed(): Promise<Record<string, number | string>> {
     }
     const label = (mode: string): string =>
       `${name}, ${MODES[mode as keyof typeof MODES]}, ${runtime}`;
-    let arms: Record<string, () => string>;
-    try {
-      arms = await load(dist, source);
-    } catch (error) {
-      // An older version can lack what a case uses. The newer one may not: then measure-release.ts stops.
-      console.error(name, error);
-      for (const mode of Object.keys(MODES)) {
-        result[label(mode)] = NOT_SUPPORTED;
-      }
-      continue;
-    }
+    const arms = await load(dist, source);
     const texts = new Set(Object.values(arms).map((render) => render()));
     if (texts.size !== 1) {
       throw new Error(`${name}: not every way writes the same text`);
@@ -87,25 +78,6 @@ async function speed(): Promise<Record<string, number | string>> {
   }
   await add((arm) => `${arm}, ${runtime}`, await others());
   return result;
-}
-
-/** The peak of this process in MB. Not maxRSS, which starts at the peak of the process that started this one. */
-const peakOf = (): number =>
-  Number(/VmHWM:\s+(\d+) kB/.exec(readFileSync("/proc/self/status", "utf8"))?.[1]) / 1024;
-
-async function peak(): Promise<Record<string, number>> {
-  const engine = (await enginesOf())(0);
-  const values = valuesWith(1000);
-  textOf(engine.compile(text).render(values));
-  const start = peakOf();
-  const template = engine.compile(CASES["1,000 items"].text);
-  for (let turn = 0; turn < 2000; turn++) {
-    textOf(template.render(values)).charCodeAt(3);
-  }
-  return {
-    [`peak after one e-mail, ${runtime}`]: start,
-    [`peak after 1,000 items 2,000 times, ${runtime}`]: peakOf(),
-  };
 }
 
 /** What 1,000 different e-mails that were read and written take, in kB each. */
@@ -137,7 +109,7 @@ async function kept(): Promise<Record<string, number>> {
   return { "kept for an e-mail that was read": size / 1000 / 1024 };
 }
 
-const run = { speed, peak, kept }[what];
+const run = { speed, kept }[what];
 if (run === undefined) {
   throw new Error(`There is no "${what}".`);
 }

@@ -6,7 +6,7 @@ import path from "node:path";
 import workerd from "workerd";
 import type { toModule as ToModule } from "../src/build.ts";
 import type { templates as Templates } from "../src/index.ts";
-import { CASES, names, valuesWith } from "../scripts/count-case.ts";
+import { CASES, names, valuesWith } from "../scripts/count-cases.ts";
 import { middle } from "./turns.ts";
 
 const [version = "", what = "", runtime = "bun"] = process.argv.slice(2);
@@ -33,7 +33,7 @@ async function run(...command: readonly string[]): Promise<string> {
 
 const program = (): string => (runtime === "node" ? "node" : process.execPath);
 const label = runtime === "node" ? "Node" : "Bun";
-type Row = Readonly<Record<string, number | string>>;
+type Row = Readonly<Record<string, number>>;
 const inChild = async (): Promise<Row> =>
   JSON.parse(await run(program(), path.join(import.meta.dir, "metric-case.ts"), dist, what)) as Row;
 
@@ -44,9 +44,9 @@ async function middleOf(times: number, one: () => Promise<Row>): Promise<Row> {
     rows.push(await one());
   }
   return Object.fromEntries(
-    Object.entries(rows[0] ?? {}).map(([name, first]) => [
+    Object.keys(rows[0] ?? {}).map((name) => [
       name,
-      typeof first === "string" ? first : middle(rows.map((row) => Number(row[name]))),
+      middle(rows.map((row) => row[name] ?? Number.NaN)),
     ]),
   );
 }
@@ -66,7 +66,7 @@ async function modules(): Promise<{ readonly read: string; readonly built: strin
   return {
     read: await write(
       "read.mjs",
-      `import { templates } from "../index.js";\nexport const template = templates(${settings}).compile(${JSON.stringify(text)});\n`,
+      `import { templates } from "../index.js";\nexport const engine = templates(${settings});\nexport const template = engine.compile(${JSON.stringify(text)});\n`,
     ),
     built: await write("built.mjs", toModule({ template }, { runtime: "../runtime.js" })),
   };
@@ -79,6 +79,35 @@ async function bundle(entry: string): Promise<Uint8Array<ArrayBuffer>> {
     throw new Error(`${entry} was not built`);
   }
   return new Uint8Array(code);
+}
+
+/**
+ * The highest memory of a process so far, in MB. The process is plain JavaScript that loads only the package, because
+ * a peak never goes down: what else it loads would hide what the package takes. Not maxRSS, which starts at the peak
+ * of the process that started this one.
+ */
+async function peak(): Promise<Row> {
+  await modules();
+  const values = await write("list.json", JSON.stringify(valuesWith(1000)));
+  const entry = await write(
+    "peak.mjs",
+    `import { readFileSync } from "node:fs";
+import { engine, template } from "./read.mjs";
+const write = (one, values) => { const result = one.render(values); if (!result.ok) throw new Error("no text"); return result.text.charCodeAt(3); };
+const peak = () => Number(/VmHWM:\\s+(\\d+) kB/.exec(readFileSync("/proc/self/status", "utf8"))[1]) / 1024;
+write(template, ${JSON.stringify(valuesWith(0))});
+const mail = peak();
+const values = JSON.parse(readFileSync(${JSON.stringify(values)}, "utf8"));
+const list = engine.compile(${JSON.stringify(CASES["1,000 items"].text)});
+for (let turn = 0; turn < 2000; turn++) write(list, values);
+console.log(JSON.stringify([mail, peak()]));
+`,
+  );
+  const [mail, list] = JSON.parse(await run(program(), entry)) as [number, number];
+  return {
+    [`peak after one e-mail, ${label}`]: mail,
+    [`peak after 1,000 items 2,000 times, ${label}`]: list,
+  };
 }
 
 /** In kB, and what a browser or a Worker loads also after gzip. */
@@ -221,7 +250,7 @@ const config :Workerd.Config = (
 
 const jobs: Readonly<Record<string, () => Promise<Row>>> = {
   speed: () => middleOf(runtime === "node" ? 5 : 9, inChild),
-  peak: inChild,
+  peak,
   kept: inChild,
   size,
   start,
